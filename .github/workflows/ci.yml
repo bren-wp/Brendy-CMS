@@ -98,6 +98,24 @@ jobs:
           for f in tests/browser-bootstrap5.py tests/browser-cloud-sort.py tests/browser-sortable-compat.py tests/browser-editor.py tests/browser-icons-datepicker.py tests/browser-content-order.py; do
             "$RUNNER_TEMP/brendy-browser/bin/python" "$f"
           done
+  installed-content:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Install isolated CMS runtime and browser
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y apache2 libapache2-mod-php8.3 php8.3-cli php8.3-mbstring php8.3-gd php8.3-xml php8.3-curl php8.3-zip
+          python3 -m venv "$RUNNER_TEMP/brendy-content-venv"
+          "$RUNNER_TEMP/brendy-content-venv/bin/pip" install playwright==1.55.0
+          command -v google-chrome
+      - name: Installed CMS cross-parent transaction acceptance
+        env:
+          BRENDY_VERIFY_CONTENT_MOVE: '1'
+        run: |
+          export CHROMIUM="$(command -v google-chrome)"
+          "$RUNNER_TEMP/brendy-content-venv/bin/python" tests/capture-product-screens.py
   security:
     runs-on: ubuntu-24.04
     timeout-minutes: 10

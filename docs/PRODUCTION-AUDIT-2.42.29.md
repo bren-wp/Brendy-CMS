@@ -60,3 +60,5 @@ Statusi ispod predstavljaju stanje pregledanih dijelova, a ne kompletan audit sv
 - Pages: query, field i scheduler metode izdvojene u tri guarded trait modula; zadržana klasa Pages i vidljivost metoda. Konačan CI nove strukture nije potvrđen.
 
 - Filesystem: bounded reads/digests, ZIP/AES archive operations and content snapshot validation extracted into guarded traits. RecoveryLedger: retirement/GC, derived lookup and checkpoints extracted into guarded traits. Source bodies unchanged, private/public method visibility preserved; no format/key migration. New CI verification pending.
+
+- Isolated HTTP fixtures now include the six extracted Filesystem/RecoveryLedger modules. Native cross-parent browser test covers source selection, invalid destination options, explicit confirmation and submitted payload at all eight widths. Added installed-content CI job using real Apache/PHP installation, login, page creation, rejected CSRF/origin/stale/replayed requests and persisted subtree/UUID/content checks. Results pending; no crash-safe cross-database move journal claim.

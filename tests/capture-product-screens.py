@@ -5,6 +5,7 @@ Only the generated PNG files and README gallery are published. No site data,
 credentials, sessions, server logs or installation configuration are committed.
 """
 import os
+import json
 import pathlib
 import re
 import secrets
@@ -17,6 +18,7 @@ from playwright.sync_api import sync_playwright
 
 root = pathlib.Path(__file__).resolve().parent.parent
 out = root / 'branding/screenshots'
+verify_content = os.environ.get('BRENDY_VERIFY_CONTENT_MOVE') == '1'
 names = ('installer', 'login', 'dashboard', 'content', 'editor', 'themes', 'extensions', 'website', 'website-mobile')
 with tempfile.TemporaryDirectory(prefix='brendy-capture-') as tmp:
     temp = pathlib.Path(tmp)
@@ -70,6 +72,7 @@ with tempfile.TemporaryDirectory(prefix='brendy-capture-') as tmp:
                     raise RuntimeError(f'Page unavailable: {url}, {response.status if response else "no response"}')
                 page.locator(selector).first.wait_for(state='visible')
             def shot(name):
+                if verify_content: return
                 page.evaluate('document.fonts.ready')
                 page.wait_for_timeout(250)
                 page.screenshot(path=str(captured/(name+'.png')),animations='disabled')
@@ -133,6 +136,78 @@ with tempfile.TemporaryDirectory(prefix='brendy-capture-') as tmp:
             print('[LOGIN] HTTP status '+str(login.value.status),flush=True)
             page.locator('#dashboard').wait_for(state='visible',timeout=20000)
             shot('dashboard')
+            if verify_content:
+                # Stvarni HTTP zahtjevi, instalirani CMS, stvarne datoteke i JSON.
+                # Testni sadržaj i privremene vjerodajnice nikada se ne objavljuju.
+                data = site / 'sadrzaj'
+                def read_file(path):
+                    return subprocess.check_output(['sudo','cat',str(path)])
+                def page_db():
+                    raw=read_file(data/'databases/pages.php')
+                    return json.loads(raw.split(b'\n',1)[1])
+                def create_static(slug, parent=''):
+                    open_page('/admin/new-content','#jstitle')
+                    token=page.locator('#jsform input[name=tokenCSRF]').input_value()
+                    uuid=page.locator('#jsform input[name=uuid]').input_value()
+                    content='<p>Acceptance '+slug+'</p>'
+                    response=context.request.post(base+'/admin/new-content',form={
+                        'tokenCSRF':token,'uuid':uuid,'type':'static','title':slug,
+                        'slug':slug,'parent':parent,'content':content
+                    },headers={'Origin':base,'Sec-Fetch-Site':'same-origin'},max_redirects=0)
+                    assert response.status in (301,302,303), ('Create HTTP',response.status)
+                    key=parent+'/'+slug if parent else slug
+                    row=page_db()[key]
+                    assert row['uuid']==uuid and row['type']=='static', 'Create identity or type mismatch'
+                    assert content.encode() in read_file(data/'pages'/key/'index.txt'), 'Content not persisted'
+                    return key
+                source=create_static('qa-move-source')
+                child=create_static('qa-move-child',source)
+                target=create_static('qa-move-target')
+                before=page_db()
+                source_bytes=read_file(data/'pages'/source/'index.txt')
+                child_bytes=read_file(data/'pages'/child/'index.txt')
+                open_page('/admin/content?order_parent=','#brendy-move-form')
+                form=page.locator('#brendy-move-form')
+                csrf=form.locator('input[name=tokenCSRF]').input_value()
+                src=form.locator('#brendy-move-source option[data-page-key="'+source+'"]').get_attribute('value')
+                dst=form.locator('#brendy-move-target option[data-page-key="'+target+'"]').get_attribute('value')
+                payload={'tokenCSRF':csrf,'move_source':src,'move_target':dst,'move_confirm':'1'}
+                def move_post(fields,origin=base):
+                    return context.request.post(base+'/admin/content',form=fields,
+                        headers={'Origin':origin,'Sec-Fetch-Site':'same-origin'},max_redirects=0)
+                bad=move_post({**payload,'tokenCSRF':'0'*64})
+                assert bad.status==403 and page_db()==before, 'Invalid CSRF modified content'
+                bad.dispose()
+                bad=move_post(payload,'https://example.invalid')
+                assert bad.status==403 and page_db()==before, 'Foreign origin modified content'
+                bad.dispose()
+                bad=move_post({**payload,'move_source':source+':'+('0'*64)})
+                assert bad.status in (301,302,303) and page_db()==before, 'Stale token modified content'
+                bad.dispose()
+                result=move_post(payload)
+                assert result.status in (301,302,303), ('Move HTTP',result.status)
+                result.dispose()
+                new_source=target+'/'+source
+                new_child=new_source+'/qa-move-child'
+                after=page_db()
+                assert source not in after and child not in after, 'Old metadata survived'
+                assert after[new_source]['uuid']==before[source]['uuid'], 'Root UUID changed'
+                assert after[new_child]['uuid']==before[child]['uuid'], 'Child UUID changed'
+                assert after[new_source]['type']==after[new_child]['type']=='static', 'Type changed'
+                assert read_file(data/'pages'/new_source/'index.txt')==source_bytes, 'Root bytes changed'
+                assert read_file(data/'pages'/new_child/'index.txt')==child_bytes, 'Child bytes changed'
+                assert not (data/'pages'/source).exists(), 'Old directory survived'
+                for key in [new_source,new_child]:
+                    assert (data/'uploads/pages'/after[key]['uuid']).is_dir(), 'UUID media directory lost'
+                    assert after[key]['contentHash']==before[source if key==new_source else child]['contentHash'], 'Content digest changed'
+                replay=move_post(payload)
+                assert replay.status in (301,302,303) and page_db()==after, 'Replay modified content'
+                replay.dispose()
+                open_page('/admin/edit-content/'+new_child,'#jstitle')
+                assert page.locator('#jstitle').input_value()=='qa-move-child', 'Moved child unavailable'
+                print('[PASS] Installed CMS: CSRF, same-origin, stale/replay rejection, persisted subtree move, UUID media and content preservation',flush=True)
+                browser.close()
+                raise SystemExit(0)
             for route,name in [('content','content'),('themes','themes'),('plugins','extensions')]:
                 open_page('/admin/'+route,'.brendy-admin-main')
                 if page.locator('#jsusername').is_visible() or page.url.split('?')[0].rstrip('/') != base+'/admin/'+route:
