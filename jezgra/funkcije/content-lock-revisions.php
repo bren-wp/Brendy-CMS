@@ -64,7 +64,8 @@ function pageVersionFingerprint($key, $row)
     isset($row['contentHash']) && is_string($row['contentHash']) && preg_match('/^[a-f0-9]{64}$/iD', $row['contentHash']) === 1
       ? strtolower($row['contentHash'])
       : (isset($row['md5file']) && is_string($row['md5file']) ? $row['md5file'] : ''),
-    isset($row['type']) && is_string($row['type']) ? $row['type'] : ''
+    isset($row['type']) && is_string($row['type']) ? $row['type'] : '',
+    isset($row['position']) && is_int($row['position']) ? (string)$row['position'] : ''
   );
   return hash('sha256', implode("\n", $parts));
 }

@@ -1243,3 +1243,9 @@ html[data-brendy-admin-theme="dark"] .xdsoft_datetimepicker .xdsoft_timepicker .
 .brendy-bulk-toolbar > p { grid-column: 1 / -1; }
 .brendy-bulk-form .brendy-filter-results td:first-child, .brendy-bulk-form .brendy-filter-results th:first-child { min-width: 0; width: 3rem; }
 @media (max-width: 767.98px) { .brendy-bulk-toolbar { grid-template-columns: minmax(0,1fr); } }
+
+/* Uređivanje redoslijeda: izvorni HTML drag/drop i dostupne tipke. */
+.brendy-order-row { display:flex; gap:.75rem; align-items:center; flex-wrap:wrap; }
+.brendy-order-row > .bi-grip-vertical { cursor:grab; }
+.brendy-order-label { min-width:0; flex:1 1 12rem; overflow-wrap:anywhere; }
+.brendy-order-actions { display:flex; gap:.35rem; flex-wrap:wrap; }

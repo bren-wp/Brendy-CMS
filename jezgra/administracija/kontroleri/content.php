@@ -36,6 +36,17 @@ function filterContentOwner($list) {
 // ============================================================================
 
 require_once dirname(__DIR__, 2).'/pomocnici/admin-content-bulk.class.php';
+require_once dirname(__DIR__, 2).'/pomocnici/admin-content-order.class.php';
+$canOrderContent = checkRole(array('admin','editor'), false);
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && array_key_exists('order_parent', $_POST)) {
+    $result = $canOrderContent ? BrendyAdminContentOrder::execute(
+        $_POST['order_parent'], $_POST['order_tokens'] ?? null, $login->username()
+    ) : false;
+    if ($result === false) Alert::set($L->g('Content order rejected. Reload the complete group.'), ALERT_STATUS_FAIL);
+    elseif (!$result['derived']) Alert::set($L->g('Content saved but derived indexes or settings need repair.'), ALERT_STATUS_FAIL);
+    else Alert::set(sprintf($L->g('Changed content items: %d'), $result['changed']));
+    Redirect::page('content');
+}
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && array_key_exists('bulk_type', $_POST)) {
     $result = ($_POST['bulk_confirm'] ?? null) === '1' ? BrendyAdminContentBulk::execute(
         $_POST['bulk_selection'] ?? null, $_POST['bulk_type'], $login->username()
@@ -56,6 +67,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && array_key_exists('bulk_type
 
 $isAuthor = checkRole(array('author'), false);
 require_once dirname(__DIR__, 2).'/pomocnici/admin-content-search.class.php';
+$contentOrderActive = array_key_exists('order_parent', $_GET);
+if ($contentOrderActive) {
+    $orderParent = $_GET['order_parent'];
+    $orderRows = $canOrderContent ? BrendyAdminContentOrder::group($pages->db,$orderParent,$login->role()) : false;
+    $layout['title'] .= ' - '.$L->g('Reorder static pages');
+    return;
+}
 $contentFilterActive = array_key_exists('content_q', $_GET) || array_key_exists('content_type', $_GET);
 $contentFilter = null;
 if ($contentFilterActive) {

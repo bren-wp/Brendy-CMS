@@ -3,6 +3,7 @@ if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require_once dirname(__DIR__).'/jezgra/functions.php';
 require_once dirname(__DIR__).'/jezgra/pomocnici/admin-content-search.class.php';
 require_once dirname(__DIR__).'/jezgra/pomocnici/admin-content-bulk.class.php';
+require_once dirname(__DIR__).'/jezgra/pomocnici/admin-content-order.class.php';
 
 return array(
     'Admin content search matches Unicode title and hierarchical key' => static function () {
@@ -121,6 +122,45 @@ return array(
         $a = 'one:'.pageVersionFingerprint('one',$db['one']);
         brendyTestAssert(BrendyAdminContentBulk::plan($db,array($a),'autosave','admin','ana') === false, 'Unsupported target accepted');
         brendyTestAssert(BrendyAdminContentBulk::plan($db,array_fill(0,31,$a),'published','admin','ana') === false, 'Unbounded selection accepted');
+    },
+    'Static ordering rejects stale incomplete foreign group and author requests' => static function () {
+        $db = array('parent'=>array('type'=>'static','position'=>1),
+            'parent/a'=>array('type'=>'static','position'=>10),
+            'parent/b'=>array('type'=>'static','position'=>20),
+            'outside'=>array('type'=>'static','position'=>30));
+        $rows = BrendyAdminContentOrder::group($db,'parent','admin');
+        $tokens = array_column($rows,'token');
+        brendyTestAssert(count($rows) === 2 && $rows[0]['key'] === 'parent/a','Wrong group');
+        brendyTestAssert(BrendyAdminContentOrder::plan($db,'parent',$tokens,'author') === false,'Author accepted');
+        brendyTestAssert(BrendyAdminContentOrder::plan($db,'parent',array($tokens[0]),'admin') === false,'Partial group accepted');
+        brendyTestAssert(BrendyAdminContentOrder::plan($db,'',array_reverse($tokens),'admin') === false,'Foreign group accepted');
+        brendyTestAssert(BrendyAdminContentOrder::plan($db,'parent',array($tokens[0],$tokens[0]),'admin') === false,'Duplicate accepted');
+        $db['parent/a']['position'] = 11;
+        brendyTestAssert(BrendyAdminContentOrder::plan($db,'parent',$tokens,'admin') === false,'Stale position accepted');
+    },
+    'Static sibling order commits once and rolls back failed save' => static function () {
+        $pages = new class {
+            public $db = array('a'=>array('type'=>'static','position'=>10),
+                'b'=>array('type'=>'static','position'=>20),
+                'a/child'=>array('type'=>'static','position'=>30),
+                'draft'=>array('type'=>'draft','position'=>40));
+            public $writes = 0;
+            public $allow = false;
+            public function save() { $this->writes++; return $this->allow; }
+        };
+        $before = $pages->db;
+        $tokens = array_reverse(array_column(BrendyAdminContentOrder::group($before,'','editor'),'token'));
+        brendyTestAssert(BrendyAdminContentOrder::apply($pages,'',$tokens,'editor') === false && $pages->db === $before,'Failed order save mutated rows');
+        $pages->allow = true;
+        brendyTestAssert(BrendyAdminContentOrder::apply($pages,'',$tokens,'editor') === array('b'=>10,'a'=>20) &&
+            $pages->writes === 2 && $pages->db['a/child'] === $before['a/child'] && $pages->db['draft'] === $before['draft'],'Incorrect order or scope');
+        $fresh = array_column(BrendyAdminContentOrder::group($pages->db,'','editor'),'token');
+        brendyTestAssert(BrendyAdminContentOrder::apply($pages,'',$fresh,'editor') === array() && $pages->writes === 2,'No-op wrote');
+    },
+    'Static order normalizes tied legacy positions within the selected group' => static function () {
+        $db = array('b'=>array('type'=>'static','position'=>0),'a'=>array('type'=>'static','position'=>0));
+        $tokens = array_reverse(array_column(BrendyAdminContentOrder::group($db,'','admin'),'token'));
+        brendyTestAssert(BrendyAdminContentOrder::plan($db,'',$tokens,'admin') === array('b'=>1,'a'=>2),'Tied positions not normalized');
     },
     'Admin content result view escapes hostile metadata and retains filters' => static function () {
         require_once dirname(__DIR__).'/jezgra/administracija/teme/brendy-admin/init.php';

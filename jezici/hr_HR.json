@@ -1133,5 +1133,13 @@
   "select-all-descendants-when-changing-a-parent-scheduled-and-autosave-content-cannot-be-changed-in-bulk": "Pri promjeni roditeljske stranice odaberite sve podstranice. Zakazani sadržaj i automatske nacrte nije moguće mijenjati masovno.",
   "bulk-change-rejected-select-all-descendants-and-reload-stale-content": "Masovna promjena odbijena. Odaberite sve podstranice i ponovno učitajte zastarjeli sadržaj.",
   "content-saved-but-derived-indexes-or-settings-need-repair": "Sadržaj je spremljen, ali pomoćne indekse ili postavke treba obnoviti.",
-  "changed-content-items:-%d": "Promijenjenih sadržajnih jedinica: %d"
+  "changed-content-items:-%d": "Promijenjenih sadržajnih jedinica: %d",
+  "reorder-static-pages": "Uredi redoslijed statičnih stranica",
+  "content-order-rejected-reload-the-complete-group": "Promjena redoslijeda odbijena. Ponovno učitajte cijelu skupinu.",
+  "drag-pages-or-use-the-move-buttons-only-the-order-within-this-parent-changes": "Povucite stranice ili koristite tipke za pomicanje. Mijenja se samo redoslijed unutar ovog roditelja.",
+  "root-pages": "Korijenske stranice",
+  "parent-group": "Nadređena skupina",
+  "child-pages": "Podstranice",
+  "save-order": "Spremi redoslijed",
+  "javascript-is-required-to-reorder-pages": "Za promjenu redoslijeda potreban je JavaScript."
 }

@@ -1,6 +1,13 @@
 <?php defined('BRENDY') or die('Brendy CMS.');
 
 echo BrendyAdminUi::pageTitle(array('title'=>$L->g('Content'), 'icon'=>'archive'));
+if (!empty($contentOrderActive)) {
+    include __DIR__.'/content-order.php';
+    return;
+}
+if (!empty($canOrderContent)) {
+    echo '<p><a class="btn btn-outline-secondary" href="'.Theme::escape(HTML_PATH_ADMIN_ROOT.'content?order_parent=').'"><i class="bi bi-arrows-move" aria-hidden="true"></i> '.Theme::escape($L->g('Reorder static pages')).'</a></p>';
+}
 
 function moveTypeIcon($type) {
 	$icons = array(
@@ -89,7 +96,10 @@ $contentUrl = HTML_PATH_ADMIN_ROOT.'content';
                     <?php else: ?><span aria-hidden="true">—</span><?php endif; ?>
                     </td><?php endif; ?><td><a class="brendy-content-title-link" href="<?php echo Theme::escape($editUrl) ?>"><?php echo Theme::escape($row['title'] !== '' ? $row['title'] : $L->g('Empty title')) ?></a><div class="small text-muted brendy-code-break"><?php echo Theme::escape($row['key']) ?></div></td>
                     <td><?php echo Theme::escape($L->g($statusLabels[$row['type']])) ?></td>
-                    <td><a class="btn btn-sm btn-outline-secondary" href="<?php echo Theme::escape($editUrl) ?>"><?php echo Theme::escape($L->g('Edit')) ?></a></td></tr>
+                    <td><a class="btn btn-sm btn-outline-secondary" href="<?php echo Theme::escape($editUrl) ?>"><?php echo Theme::escape($L->g('Edit')) ?></a>
+                    <?php if (!empty($canOrderContent) && $row['type'] === 'static'): ?>
+                    <a class="btn btn-sm btn-outline-secondary" href="<?php echo Theme::escape($contentUrl.'?'.http_build_query(array('order_parent'=>BrendyAdminContentOrder::parentOf($row['key'])), '', '&', PHP_QUERY_RFC3986)) ?>"><?php echo Theme::escape($L->g('Reorder static pages')) ?></a>
+                    <?php endif; ?></td></tr>
                 <?php endforeach; ?>
                 </tbody></table></div>
             <?php if ($bulkEnabled): ?></form><?php endif; ?>
