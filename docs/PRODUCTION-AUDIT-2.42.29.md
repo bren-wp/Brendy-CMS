@@ -70,3 +70,6 @@ Statusi ispod predstavljaju stanje pregledanih dijelova, a ne kompletan audit sv
 - Candidate packaging creates and verifies seven ZIP groups, a manifest and SHA-256 checksums in an ephemeral CI directory from tracked Git blobs. This is not a published release. The product version remains 2.42.28 until release metadata and upgrade acceptance are reconciled. License approval, standard SBOM and a trusted release signature remain required; no release or signature is fabricated.
 
 - Candidate SBOM now uses CycloneDX 1.6 with declared dependencies, exact bundled file hashes and explicitly incomplete transitive coverage. Ed25519 signing/verification utility requires an independently trusted public key; CI exercises a temporary key, tampered manifest and wrong-key rejection. No permanent signature or license approval is asserted. Full and documentation archives retain README branding assets.
+
+- Installed-content acceptance now also requires real TinyMCE layout creation, a normal UI save, reload from flat-file storage, stable block IDs and public theme rendering. No claim until CI succeeds.
+- PHP source audit now fails on direct eval, halt-compiler, shell backticks and listed command-execution/dynamic-code calls. Existing dynamic calls, file operations and network candidates remain subject to separate review; this is not a proof of no backdoors.

@@ -244,6 +244,51 @@ with tempfile.TemporaryDirectory(prefix='brendy-capture-') as tmp:
                 assert replay.status==429 and read_file(mail_capture/'messages')==delivered, 'Contact replay delivered twice'
                 replay.dispose()
                 print('[PASS] Installed CMS contact form: fixed recipient, escaped message, scoped token, rejected origin and replay; local test transport',flush=True)
+                # Stvarni lokalni TinyMCE, ne fallback: primjena, spremanje,
+                # ponovno otvaranje i prikaz iste strukture u javnoj temi.
+                layout_key=create_static('qa-layout')
+                route='/admin/edit-content/'+layout_key
+                open_page(route,'#jstitle')
+                page.wait_for_function("window.tinymce && tinymce.get('jseditor') && tinymce.get('jseditor').initialized",timeout=30000)
+                page.locator('.brendy-block-panel summary').first.click()
+                page.locator('.brendy-block-panel summary').nth(1).click()
+                page.locator('[data-layout-action=load]').click()
+                page.locator('[data-layout-action=section]').click()
+                page.locator('[data-kind=section] > .brendy-layout-row > button').first.click()
+                page.locator('[data-layout-action=columns]').click()
+                page.locator('[data-kind=column] > .brendy-layout-row > button').first.click()
+                page.locator('#brendy-block-type').select_option('paragraph')
+                page.locator('#brendy-block-text').fill('Layout acceptance first')
+                page.locator('#brendy-block-queue').click()
+                page.locator('[data-kind=column] > .brendy-layout-row > button').nth(1).click()
+                page.locator('#brendy-block-text').fill('Layout acceptance second')
+                page.locator('#brendy-block-queue').click()
+                page.locator('[data-layout-action=apply]').click()
+                content=page.evaluate("window.BrendyEditor.getContent()")
+                assert 'brendy-layout-columns' in content and 'Layout acceptance first' in content and 'Layout acceptance second' in content, 'TinyMCE layout serialization failed'
+                ids=sorted(set(re.findall(r'brendy-layout-id-[a-f0-9]{16}',content)))
+                assert len(ids)==7, ('Unexpected layout node count',len(ids))
+                original=page_db()[layout_key]
+                with page.expect_response(lambda r:r.request.method=='POST' and r.url.startswith(base+route),timeout=20000) as saved:
+                    page.locator('#jsbuttonSave').click()
+                assert saved.value.status in (301,302,303), ('Layout save',saved.value.status)
+                page.wait_for_load_state('load')
+                open_page(route,'#jstitle')
+                page.wait_for_function("window.tinymce && tinymce.get('jseditor') && tinymce.get('jseditor').initialized",timeout=30000)
+                content=page.evaluate("window.BrendyEditor.getContent()")
+                assert sorted(set(re.findall(r'brendy-layout-id-[a-f0-9]{16}',content)))==ids,'Layout identities changed on reload'
+                page.locator('.brendy-block-panel summary').nth(1).click()
+                page.locator('[data-layout-action=load]').click()
+                assert page.locator('[data-kind=column]').count()==2 and page.locator('[data-kind=block]').count()==2,'Stored layout cannot be reloaded'
+                persisted=page_db()[layout_key]
+                assert persisted['uuid']==original['uuid'] and persisted['type']=='static' and persisted['contentHash']!=original['contentHash'],'Persisted content identity or digest incorrect'
+                stored=read_file(data/'pages'/layout_key/'index.txt').decode()
+                assert all(i in stored for i in ids) and 'Acceptance '+layout_key in stored,'Stored layout or existing content lost'
+                open_page('/'+layout_key,'.brendy-layout-root')
+                assert page.locator('.brendy-layout-column').count()==2
+                assert 'Layout acceptance first' in page.locator('.brendy-layout-column').first.inner_text()
+                assert 'Layout acceptance second' in page.locator('.brendy-layout-column').nth(1).inner_text()
+                print('[PASS] Installed TinyMCE structured layout save/reload/public rendering, stable node identities and preserved original content',flush=True)
                 browser.close()
                 raise SystemExit(0)
             for route,name in [('content','content'),('themes','themes'),('plugins','extensions')]:
