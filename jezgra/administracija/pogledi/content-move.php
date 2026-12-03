@@ -18,7 +18,6 @@
             <option value="<?php echo Theme::escape($item['token']) ?>" data-page-key="<?php echo Theme::escape($item['key']) ?>"><?php echo Theme::escape($item['key']==='' ? $L->g('Root pages') : ($item['title'] !== '' ? $item['title'].' — ' : '').$item['key']) ?></option>
         <?php endforeach; ?>
     </select>
-    <div id="brendy-move-drop" class="brendy-move-drop my-3" role="status"><?php echo Theme::escape($L->g('Drop a page here to select it for moving')) ?></div>
     <label class="form-check"><input class="form-check-input" type="checkbox" name="move_confirm" value="1" required>
     <span class="form-check-label"><?php echo Theme::escape($L->g('Confirm URL change for the complete subtree')) ?></span></label>
     <button type="submit" class="btn btn-primary mt-2"><?php echo Theme::escape($L->g('Move content')) ?></button>

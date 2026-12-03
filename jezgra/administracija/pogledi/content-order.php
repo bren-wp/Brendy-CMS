@@ -30,6 +30,9 @@
             </li>
         <?php endforeach; ?>
         </ol>
+        <?php if (!empty($moveChoices['sources'])): ?>
+    <div id="brendy-move-drop" class="brendy-move-drop my-3" role="status"><?php echo Theme::escape($L->g('Drop a page here to select it for moving')) ?></div>
+        <?php endif; ?>
         <p class="visually-hidden" role="status" id="brendy-order-status"></p>
         <button class="btn btn-primary mt-3" type="submit" id="brendy-order-save" disabled><?php echo Theme::escape($L->g('Save order')) ?></button>
         <noscript><p class="text-muted"><?php echo Theme::escape($L->g('JavaScript is required to reorder pages.')) ?></p></noscript>
@@ -67,6 +70,7 @@
             if (!dragged || !e.dataTransfer) return;
             e.dataTransfer.effectAllowed = 'move';
             e.dataTransfer.setData('text/plain','brendy-order');
+            e.dataTransfer.setData('application/x-brendy-page',dragged.querySelector('input').value);
         });
         list.addEventListener('dragover', function(e) { if (dragged) e.preventDefault(); });
         list.addEventListener('drop', function(e) {
@@ -102,6 +106,7 @@
             drop.addEventListener('drop',function(e) {
                 if (!dragged) return;
                 e.preventDefault();
+                if (!e.dataTransfer || e.dataTransfer.getData('application/x-brendy-page') !== dragged.querySelector('input').value) { dragged = null; return; }
                 const key = dragged.querySelector('input').value.split(':')[0];
                 const option = Array.from(source.options).find(function(item) { return item.dataset.pageKey === key; });
                 if (option) { source.value = option.value; filterDestinations(); destination.focus(); }
