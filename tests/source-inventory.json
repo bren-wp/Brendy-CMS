@@ -210,6 +210,7 @@
     "jezgra/pokretanje/variables.php",
     "jezgra/pomocnici/admin-content-bulk.class.php",
     "jezgra/pomocnici/admin-content-order.class.php",
+    "jezgra/pomocnici/admin-content-search.class.php",
     "jezgra/pomocnici/alert.class.php",
     "jezgra/pomocnici/cookie.class.php",
     "jezgra/pomocnici/core-integrity.class.php",

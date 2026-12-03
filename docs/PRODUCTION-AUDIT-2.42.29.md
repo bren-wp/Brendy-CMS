@@ -46,3 +46,11 @@ Statusi ispod predstavljaju stanje pregledanih dijelova, a ne kompletan audit sv
 - Trenutni repozitorij ne potvrđuje zaseban ugovor koji dopušta planiranu komercijalnu redistribuciju TinyMCE-a.
 - Prije javnog stabilnog paketa potrebno je potvrditi prava za konkretan način distribucije, sačuvati obavijesti i provjeriti obveze izvornog koda. Ne spremati ključeve ili povjerljive ugovore u javni repozitorij.
 - Sigurnosni CI nije dokaz licencijske usklađenosti. Nema odobrenja za stabilnu objavu na temelju ovog dokumenta.
+
+## Dodatne izmjene (PR #5)
+
+- CI 47198308070: uspješan; sljedeći ciklusi s modularizacijom i bulk operacijama zasebno se verificiraju.
+- Jezgra functions.php: 16 fiksno učitanih modula; zadržane javne funkcije.
+- Masovna promjena statusa: pojedinačna autorizacija, eksplicitna selekcija podstabla i jedan atomski zapis DB_PAGES; pomoćni indeksi obnavljaju se nakon commita.
+- Uređivanje redoslijeda statičnih stranica: admin/editor, jedna skupina istog roditelja (najviše 100), native HTML drag/drop i dostupne tipke, zaštita od zastarjelog stanja. Ne mijenja roditelja, URL ni identitet stranice. Potpuni browser/HTTP acceptance još nije potvrđen.
+- Inventar odbija neevidentirane izvršne datoteke unutar runtime direktorija, praćene simboličke poveznice i submodule. Postojeći izvorni scan je inventar indikatora, ne jamstvo odsutnosti backdoora.
