@@ -58,3 +58,5 @@ Statusi ispod predstavljaju stanje pregledanih dijelova, a ne kompletan audit sv
 - CI 47198965391 (modularna jezgra) i 47199447758 (bulk status): uspješno. Browser posao 47200434411 potvrdio je komponentni test redoslijeda na osam širina; cjelokupan runtime još se verificira.
 - Dodatna autorizacija editPageUnlocked: autor ne može uređivati mješovito podstablo; provjera prije revizije, site konfiguracije i spremanja. Pages::edit provjerava ciljne ključeve potomaka prije premještanja. Promjena statusa podstabla odbija zakazane i automatske nacrte.
 - Pages: query, field i scheduler metode izdvojene u tri guarded trait modula; zadržana klasa Pages i vidljivost metoda. Konačan CI nove strukture nije potvrđen.
+
+- Filesystem: bounded reads/digests, ZIP/AES archive operations and content snapshot validation extracted into guarded traits. RecoveryLedger: retirement/GC, derived lookup and checkpoints extracted into guarded traits. Source bodies unchanged, private/public method visibility preserved; no format/key migration. New CI verification pending.
