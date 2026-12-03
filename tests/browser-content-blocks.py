@@ -35,7 +35,13 @@ cases=[
 ("opening-hours",{"text":"Hours","extra":"Monday | 09:00-17:00"},"brendy-block-opening-hours"),
 ("statistics",{"text":"Facts","extra":"Projects | 20"},"brendy-block-statistics"),
 ("timeline",{"text":"History","extra":"2020 | Founded"},"brendy-block-timeline"),
-("portfolio",{"text":"Project","extra":"Description","url":"/uploads/project.jpg"},"brendy-block-portfolio")]
+("portfolio",{"text":"Project","extra":"Description","url":"/uploads/project.jpg"},"brendy-block-portfolio"),
+("slider",{"text":"Slides","extra":"One | /one.jpg\nTwo | /two.jpg"},"brendy-block-slider-track"),
+("video",{"text":"Video","url":"/clip.mp4"},"<video"),
+("audio",{"text":"Audio","url":"/clip.mp3"},"<audio"),
+("tabs",{"text":"Info","extra":"One | First\nTwo | Second"},"brendy-block-tabs"),
+("modal",{"text":"Open","extra":"Dialog content"},"brendy-block-modal"),
+("countdown",{"text":"Launch","extra":"2099-01-01T12:00:00Z"},"datetime=\"2099-01-01T12:00:00Z\"")]
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM',shutil.which('chromium') or ''),args=['--no-sandbox'])
     for width in (360,768,1440):
@@ -63,6 +69,32 @@ with sync_playwright() as pw:
             page.locator('#brendy-block-url').fill(bad)
             page.locator('#brendy-block-insert').click()
             assert page.locator('#jseditor').input_value()=='' and page.locator('#brendy-block-status').inner_text()=='Enter valid block fields'
-        print(f'[PASS] 27 block insertions, actual fallback, public sanitizer and unsafe URL rejection {width}px')
+        print(f'[PASS] 33 block insertions, actual fallback, public sanitizer and unsafe URL rejection {width}px')
+        # Stvarni javni JS: interaktivne kontrole rade na sanitiziranom izlazu.
+        public=(ROOT/'jezgra/js/content-blocks.js').read_text()
+        htmls=[]
+        for kind,values,_ in cases[-6:]:
+            page.locator('#brendy-block-type').select_option(kind)
+            page.locator('#jseditor').fill('')
+            for key,val in values.items(): page.locator('#brendy-block-'+key).fill(val)
+            page.locator('#brendy-block-insert').click()
+            htmls.append(page.locator('#jseditor').input_value())
+        safe=subprocess.check_output(['php','-r',"require 'tests/bootstrap.php'; define('BRENDY_MAX_CONTENT_BYTES',2097152); require 'jezgra/functions.php'; echo brendySanitizeContentHtml(stream_get_contents(STDIN));"],input=''.join(htmls),cwd=ROOT,text=True)
+        page.set_content('<html lang="en"><style>'+ (ROOT/'jezgra/css/brendy-theme.css').read_text() +'</style><body>'+safe+'<script>'+public+'</script></body></html>')
+        assert page.locator('video').get_attribute('controls') is not None
+        assert page.locator('audio').get_attribute('preload')=='none'
+        tabs=page.locator('.brendy-block-tabs')
+        assert tabs.locator('[role=tab]').count()==2
+        tabs.locator('[role=tab]').nth(1).click()
+        assert tabs.locator('[role=tabpanel]').nth(1).is_visible() and not tabs.locator('[role=tabpanel]').nth(0).is_visible()
+        page.locator('details.brendy-block-modal summary').click()
+        assert page.locator('dialog').evaluate('(el)=>el.open')
+        page.locator('dialog button').click()
+        assert not page.locator('dialog').evaluate('(el)=>el.open')
+        assert page.locator('.brendy-block-countdown-value').inner_text()!=''
+        slider=page.locator('.brendy-block-slider')
+        slider.locator('button').nth(1).click()
+        assert slider.locator('.brendy-block-slider-track').evaluate('(el)=>el.scrollLeft')>0
+        print(f'[PASS] Public native media controls, slider, tabs, modal and countdown {width}px')
         page.close()
     browser.close()

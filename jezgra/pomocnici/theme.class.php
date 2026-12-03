@@ -850,6 +850,7 @@ class Theme
 		}
 		if ($includeBootstrap) $output .= self::cssBootstrap();
 		if (!empty($styles)) $output .= self::css($styles);
+        $output .= '<script defer src="' . self::escape(HTML_PATH_ROOT . 'jezgra/js/content-blocks.js?v=' . rawurlencode(BRENDY_BUILD)) . '"></script>' . PHP_EOL;
 		return $output . self::brendyDesignSystem();
 	}
 

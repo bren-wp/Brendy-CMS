@@ -456,6 +456,7 @@
 			convert_unsafe_embeds: true,
 			allow_html_in_comments: false,
 			invalid_elements: 'script,iframe,object,embed,form,input,button,textarea,select,option,meta,link,base,style',
+			extended_valid_elements: 'video[src|controls|preload|playsinline|class],audio[src|controls|preload|class],time[datetime|class],details[class],summary[class]',
 			content_css: String(config.contentCss || ''),
 			cache_suffix: '?v=' + encodeURIComponent(String(config.build || '1')),
 			image_description: true,

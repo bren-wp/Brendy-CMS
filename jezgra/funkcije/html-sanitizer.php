@@ -30,7 +30,7 @@ function brendySanitizeContentHtml($html)
 		'p','br','h1','h2','h3','h4','h5','h6','strong','b','em','i','u','s','del','ins',
 		'blockquote','ul','ol','li','a','img','figure','figcaption','table','thead','tbody',
 		'tfoot','tr','th','td','hr','pre','code','span','div','sup','sub','mark','small',
-		'kbd','samp','var','section','article','aside','header','footer','main','details','summary','time'
+		'kbd','samp','var','section','article','aside','header','footer','main','details','summary','time','video','audio'
 	), true);
 	$dropWithChildren = array_fill_keys(array(
 		'script','style','iframe','object','embed','form','input','button','textarea','select','option',
@@ -124,7 +124,16 @@ function brendySanitizeContentHtml($html)
 				$tokens = array_values(array_unique(array_intersect($tokens ?: array(), array('noopener','noreferrer','nofollow','ugc','sponsored'))));
 				$clean = implode(' ', $tokens);
 				$keep = ($clean !== '');
-			} elseif ($tag === 'img' && $name === 'src') {
+			} elseif (in_array($tag, array('video','audio'), true) && $name === 'src') {
+                $clean = brendySanitizeContentUrl($value, true);
+                $keep = $clean !== false && $clean[0] !== '#';
+            } elseif (in_array($tag, array('video','audio'), true) && $name === 'controls') {
+                $clean = 'controls'; $keep = true;
+            } elseif (in_array($tag, array('video','audio'), true) && $name === 'preload') {
+                $clean = 'none'; $keep = true;
+            } elseif ($tag === 'video' && $name === 'playsinline') {
+                $clean = 'playsinline'; $keep = true;
+            } elseif ($tag === 'img' && $name === 'src') {
 				$clean = brendySanitizeContentUrl($value, true);
 				$keep = ($clean !== false);
 			} elseif ($tag === 'img' && in_array($name, array('width','height'), true)) {
@@ -156,6 +165,11 @@ function brendySanitizeContentHtml($html)
 			if ($keep) $node->setAttribute($name, $clean);
 			else $node->removeAttributeNode($attribute);
 		}
+
+        if (in_array($tag, array('video','audio'), true)) {
+            $node->setAttribute('controls','controls');
+            $node->setAttribute('preload','none');
+        }
 
 		if ($tag === 'a' && strtolower($node->getAttribute('target')) === '_blank') {
 			$rel = preg_split('/\s+/', strtolower(trim($node->getAttribute('rel')))) ?: array();

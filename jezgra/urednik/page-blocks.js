@@ -20,7 +20,9 @@
         'opening-hours':["text","extra"],
         'statistics':["text","extra"],
         'timeline':["text","extra"],
-        'portfolio':["text","extra","url"]
+        'portfolio':["text","extra","url"],
+        slider:['text','extra'], video:['text','url'], audio:['text','url'],
+        tabs:['text','extra'], modal:['text','extra'], countdown:['text','extra']
     });
     function node(tag, text, className) {
         const element = document.createElement(tag);
@@ -84,16 +86,49 @@
                 el=node('span',icons[text],'brendy-block-icon brendy-block-icon-'+values.size);
                 el.setAttribute('aria-hidden','true'); return el;
             }
+            case 'slider':
             case 'gallery': {
                 const rows=pairs(extra,12); if (!rows) return null;
-                el=node('section',null,'brendy-block-gallery');
+                el=node('section',null,type==='slider'?'brendy-block-slider':'brendy-block-gallery');
                 if(text) el.append(node('h3',text));
-                const grid=node('div',null,'brendy-block-gallery-grid');
+                const grid=node('div',null,type==='slider'?'brendy-block-slider-track':'brendy-block-gallery-grid');
                 for (const [alt,address] of rows) {
                     const img=image(address,alt); if(!img) return null;
                     const fig=node('figure'); fig.append(img,node('figcaption',alt)); grid.append(fig);
                 }
                 el.append(grid); return el;
+            }
+            case 'video':
+            case 'audio': {
+                const src=url(values.url,true);
+                // Media files are loaded by the browser, never fetched by the server.
+                if (!src || !text || src.startsWith('#')) return null;
+                el=node('figure',null,'brendy-block-media');
+                const media=node(type); media.setAttribute('src',src);
+                media.setAttribute('controls',''); media.setAttribute('preload','none');
+                if(type==='video') media.setAttribute('playsinline','');
+                const fallback=node('a',text);fallback.setAttribute('href',src);
+                media.append(fallback);el.append(media,node('figcaption',text));return el;
+            }
+            case 'tabs': {
+                const rows=pairs(extra,8); if(!rows) return null;
+                el=node('section',null,'brendy-block-tabs');
+                if(text)el.append(node('h3',text));
+                for(const [label,body] of rows){
+                    const item=node('section',null,'brendy-block-tab');
+                    item.append(node('h4',label),node('p',body));el.append(item);
+                }
+                return el;
+            }
+            case 'modal':
+                if(!text||!extra)return null;
+                el=node('details',null,'brendy-block-modal');el.append(node('summary',text),node('p',extra));return el;
+            case 'countdown': {
+                if(!text||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(extra))return null;
+                const date=new Date(extra);
+                if(!Number.isFinite(date.getTime()) || date.toISOString().replace('.000Z','Z')!==extra)return null;
+                el=node('section',null,'brendy-block-countdown');el.append(node('h3',text));
+                const time=node('time',extra);time.setAttribute('datetime',extra);el.append(time);return el;
             }
             case 'document': {
                 const target=url(values.url,false); if(!target||!text) return null;

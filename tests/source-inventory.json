@@ -184,6 +184,7 @@
     "jezgra/js/bootstrap.bundle.min.js",
     "jezgra/js/brendy-ajax.php",
     "jezgra/js/brendy-theme.js",
+    "jezgra/js/content-blocks.js",
     "jezgra/js/functions.js",
     "jezgra/js/jquery-ui-license.txt",
     "jezgra/js/jquery-ui.min.js",

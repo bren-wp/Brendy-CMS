@@ -10,7 +10,8 @@
             <?php foreach (array('heading'=>'Heading','paragraph'=>'Paragraph','image'=>'Image','button'=>'Button',
                 'section'=>'Section','container'=>'Container','columns'=>'Columns','spacer'=>'Spacer','divider'=>'Divider',
                 'faq'=>'FAQ','table'=>'Table','cta'=>'Call to action',
-                'icon'=>'Icon','gallery'=>'Gallery','document'=>'Document','services'=>'Services','pricing'=>'Pricing','team'=>'Team','testimonials'=>'Testimonials','partners'=>'Partners','accordion'=>'Accordion','contact-details'=>'Contact details','social-links'=>'Social links','opening-hours'=>'Opening hours','statistics'=>'Statistics','timeline'=>'Timeline','portfolio'=>'Portfolio') as $id=>$label): ?>
+                'icon'=>'Icon','gallery'=>'Gallery','document'=>'Document','services'=>'Services','pricing'=>'Pricing','team'=>'Team','testimonials'=>'Testimonials','partners'=>'Partners','accordion'=>'Accordion','contact-details'=>'Contact details','social-links'=>'Social links','opening-hours'=>'Opening hours','statistics'=>'Statistics','timeline'=>'Timeline','portfolio'=>'Portfolio',
+                'slider'=>'Slider','video'=>'Video','audio'=>'Audio','tabs'=>'Tabs','modal'=>'Modal','countdown'=>'Countdown') as $id=>$label): ?>
                 <option value="<?php echo Theme::escape($id) ?>"><?php echo Theme::escape($L->g($label)) ?></option>
             <?php endforeach; ?>
         </select></div>
@@ -34,6 +35,11 @@
         <p data-block-help="opening-hours" class="small text-muted mb-0"><?php echo Theme::escape($L->g('Enter one item per line as label | value.')) ?></p>
         <p data-block-help="statistics" class="small text-muted mb-0"><?php echo Theme::escape($L->g('Enter one item per line as label | value.')) ?></p>
         <p data-block-help="timeline" class="small text-muted mb-0"><?php echo Theme::escape($L->g('Enter one item per line as label | value.')) ?></p>
+        <p data-block-help="slider" class="small text-muted mb-0"><?php echo Theme::escape($L->g('Enter one image per line as alternative text | URL.')) ?></p>
+        <p data-block-help="video" class="small text-muted mb-0"><?php echo Theme::escape($L->g('Enter a direct media file URL and its descriptive label.')) ?></p>
+        <p data-block-help="audio" class="small text-muted mb-0"><?php echo Theme::escape($L->g('Enter a direct media file URL and its descriptive label.')) ?></p>
+        <p data-block-help="tabs" class="small text-muted mb-0"><?php echo Theme::escape($L->g('Enter one item per line as label | value.')) ?></p>
+        <p data-block-help="countdown" class="small text-muted mb-0"><?php echo Theme::escape($L->g('Enter a UTC date in additional text, for example 2027-01-01T12:00:00Z.')) ?></p>
         <div><button id="brendy-block-insert" type="button" class="btn btn-primary"><?php echo Theme::escape($L->g('Insert block')) ?></button>
         <span id="brendy-block-status" class="small ms-2" role="status" aria-live="polite"></span></div>
     </div>

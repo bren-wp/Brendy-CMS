@@ -1190,5 +1190,13 @@
   "enter-one-image-per-line-as-alternative-text-url": "Unesite jednu sliku po retku: alternativni tekst | URL.",
   "enter-one-partner-per-line-as-name-url": "Unesite jednog partnera po retku: naziv | URL.",
   "enter-one-link-per-line-as-name-url": "Unesite jednu poveznicu po retku: naziv | URL.",
-  "enter-one-item-per-line-as-label-value": "Unesite jednu stavku po retku: oznaka | vrijednost."
+  "enter-one-item-per-line-as-label-value": "Unesite jednu stavku po retku: oznaka | vrijednost.",
+  "slider": "Klizač slika",
+  "video": "Video",
+  "audio": "Audio",
+  "tabs": "Kartice",
+  "modal": "Dijalog",
+  "countdown": "Odbrojavanje",
+  "enter-a-direct-media-file-url-and-its-descriptive-label": "Unesite izravni URL medijske datoteke i opisni naziv.",
+  "enter-a-utc-date-in-additional-text-for-example-2027-01-01t12:00:00z": "U dodatni tekst unesite UTC datum, primjerice 2027-01-01T12:00:00Z."
 }
