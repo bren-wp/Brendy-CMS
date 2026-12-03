@@ -150,7 +150,7 @@ function tableRow($pageKey, $type, $isSticky = false, $renderChildren = false, $
 
 	echo '<td class="contentTools pt-3 text-center align-middle">'.PHP_EOL;
 	echo '<div class="dropdown actionsDropdown">';
-	echo '<button class="btn btn-link text-secondary p-1 actionsDropdownToggle" type="button" data-bs-toggle="dropdown" data-bs-boundary="viewport" aria-haspopup="true" aria-expanded="false" title="'.Theme::escape($L->g('Actions')).'"><i class="bi bi-three-dots-vertical" aria-hidden="true"></i></button>';
+	echo '<button class="btn btn-link text-secondary p-1 actionsDropdownToggle" type="button" data-bs-toggle="dropdown" data-bs-boundary="viewport" aria-haspopup="true" aria-expanded="false" aria-label="'.Theme::escape($L->g('Actions')).'" title="'.Theme::escape($L->g('Actions')).'"><i class="bi bi-three-dots-vertical" aria-hidden="true"></i></button>';
 	echo '<div class="dropdown-menu dropdown-menu-end">';
 
 	// View / Edit

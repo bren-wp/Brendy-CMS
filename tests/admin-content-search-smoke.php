@@ -49,4 +49,22 @@ return array(
         }
         brendyTestAssert(BrendyAdminContentSearch::find(array(), '', '', 0, false, null) === false, 'Invalid page accepted');
     }
+    'Admin content result view escapes hostile metadata and retains filters' => static function () {
+        require_once dirname(__DIR__).'/jezgra/administracija/teme/brendy-admin/init.php';
+        if (!defined('HTML_PATH_ADMIN_ROOT')) define('HTML_PATH_ADMIN_ROOT', '/demo/admin/');
+        $L = new class { public function g($s) { return $s; } };
+        $contentFilterActive = true;
+        $contentFilter = array('query'=>'"><script>alert(1)</script>', 'type'=>'draft',
+            'page'=>2, 'pages'=>3, 'total'=>75, 'rows'=>array(
+            array('key'=>'parent/članak', 'title'=>'<img src=x onerror=alert(1)>', 'type'=>'draft')));
+        ob_start();
+        try { include dirname(__DIR__).'/jezgra/administracija/pogledi/content.php'; $html = ob_get_contents(); }
+        finally { ob_end_clean(); }
+        brendyTestAssert(str_contains($html, '&lt;img') && !str_contains($html, '<img src=x') &&
+            !str_contains($html, '<script>alert(1)</script>'), 'Unsafe metadata rendered');
+        brendyTestAssert(str_contains($html, 'edit-content/parent/%C4%8Dlanak') &&
+            str_contains($html, 'content_type=draft') && str_contains($html, 'page=3'), 'Lost filter or invalid hierarchical URL');
+        brendyTestAssert(str_contains($html, 'for="brendy-content-query"') &&
+            str_contains($html, 'id="brendy-content-query"'), 'Missing input label');
+    },
 );

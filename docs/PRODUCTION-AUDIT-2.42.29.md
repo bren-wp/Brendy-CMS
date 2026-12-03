@@ -1,0 +1,48 @@
+# Brendy CMS — razvojni inventar i release gate (PR #5)
+
+Polazište: 2.42.28. Ovo nije potvrda potpune funkcionalnosti ili produkcijske spremnosti.
+Dokaz: CI 47195877547 za d19ced91f7e7fb428412fa6dc50a6195bad89937 uspješan.
+Noviji CI 47196475799 prijavio je pad kombiniranog PHP/JS/runtime koraka; log trenutno nedostupan.
+Statusi ispod predstavljaju stanje pregledanih dijelova, a ne kompletan audit svih datoteka.
+
+| Područje | Status | Izvor / preostala provjera |
+|---|---|---|
+| 01 Repository & functional audit | PARTIAL | tests/source-inventory.py; potreban per-route/per-option inventar |
+| 02 Unified CI | BROKEN | 47196475799; razdvojene sintaksne i runtime provjere |
+| 03 Security & supply chain | PARTIAL | tests/dependency-audit.py; neovisni sigurnosni pregled i licencijski dokaz nedostaju |
+| 04 Modularization | PARTIAL | jezgra/pomocnici/admin-content-search.class.php; ostali veliki moduli |
+| 05 Flat-file content storage | PARTIAL | jezgra/pages.class.php; skaliranje sadržaja zasebno od ledgera |
+| 06 Admin UI/UX | PARTIAL | brendy-admin; vizualni acceptance svih zaslona |
+| 07 Content manager | PARTIAL | pretraživanje i filtri svih statusa; drag/drop, bulk, trash i workflow nisu potvrđeni |
+| 08 Page Builder (40 blokova) | NOT TESTED | nije potvrđen potpuni block engine |
+| 09 Live editor | NOT TESTED | potpuni kanonski live editor nije potvrđen |
+| 10 Media manager | PARTIAL | jezgra/ajax i postojeće medijsko sučelje; potpuni acceptance nedostaje |
+| 11 Five themes | PARTIAL | Alternativa, Blog, Fokus, Novosti, Okus prisutne; individualni E2E nedostaje |
+| 12 Theme customizer | NOT TESTED | potpuni workflow nije potvrđen |
+| 13 Menu builder | PARTIAL | dodaci/navigation; napredni workflow nije potvrđen |
+| 14 Forms & SMTP | NOT TESTED | potpuni workflow nije potvrđen |
+| 15 Multilingual website | NOT TESTED | potpuni javni jezični modeli nisu potvrđeni |
+| 16 SEO | PARTIAL | postojeći SEO i sitemap testovi; potpuni SEO Center nije potvrđen |
+| 17 AI discovery & accessibility | NOT TESTED | WCAG i semantički audit svih ruta nedostaju |
+| 18 Search/index | PARTIAL | dodaci/search; admin pretraživanje zasebno, scale acceptance nedostaje |
+| 19 Cache/performance | NOT TESTED | CWV i benchmark sadržaja nedostaju |
+| 20 Revisions/publishing | PARTIAL | postojeće revizije i raspoređivanje; potpuni workflow nije potvrđen |
+| 21 Users/roles | PARTIAL | postojeći auth testovi i author filter; granularne dozvole nisu potpuno potvrđene |
+| 22 REST API | PARTIAL | dodaci/api; kompletan OpenAPI i scope acceptance nedostaju |
+| 23 Extensions | PARTIAL | svih devet dodataka prisutno; pojedinačni E2E nedostaje |
+| 24 Backup/recovery | PARTIAL | recovery/ZIP/AES testovi; stvarni hosting i upgrade acceptance nedostaju |
+| 25 Updates/migrations | NOT TESTED | potpisani native update i rollback nisu potpuno potvrđeni |
+| 26 Localization | PARTIAL | jezici/hr_HR.json; engleski fallback nije potpuna engleska lokalizacija |
+| 27 Shared hosting | PARTIAL | installer i HTTP testovi; hosting matrica nedostaje |
+| 28 Full QA | PARTIAL | postojeći CI; potpuna funkcionalna i vizualna matrica nedostaje |
+| 29 Branding/README | PARTIAL | devet stvarnih PNG-ova vraćeno; nova verzija i novi zasloni nisu snimljeni |
+| 30 Stable release | BLOCKED | nema izdanja; CI, licence, upgrade i deset artefakata moraju biti potvrđeni |
+
+## Licencijski blokator
+
+- `jezgra/urednik/tinymce/license.md`: lokalno priložena licenca navodi GPL-2.0-or-later.
+- `THIRD-PARTY-NOTICES.md`: zahtijeva potvrdu primjenjive komercijalne licence ili ispunjenje GPL obveza.
+- `LICENSE` i `EULA.md`: izuzimaju third-party komponente i prethodno dodijeljena prava.
+- Trenutni repozitorij ne potvrđuje zaseban ugovor koji dopušta planiranu komercijalnu redistribuciju TinyMCE-a.
+- Prije javnog stabilnog paketa potrebno je potvrditi prava za konkretan način distribucije, sačuvati obavijesti i provjeriti obveze izvornog koda. Ne spremati ključeve ili povjerljive ugovore u javni repozitorij.
+- Sigurnosni CI nije dokaz licencijske usklađenosti. Nema odobrenja za stabilnu objavu na temelju ovog dokumenta.

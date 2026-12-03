@@ -26,14 +26,24 @@ jobs:
       - name: Marketing gallery integrity and JSON syntax
         if: ${{ !cancelled() }}
         run: python3 tests/distribution-integrity.py
-      - name: Syntax and runtime regression
+      - name: PHP syntax
         if: ${{ !cancelled() && steps.php_setup.outcome == 'success' }}
-        run: |
-          git ls-files -z '*.php' | xargs -0 -n1 php -l
-          git ls-files -z '*.js' | xargs -0 -n1 node --check
-          php tests/run.php
-          php tests/uuid-spool-smoke.php
-          php tests/recovery-panel-smoke.php
+        run: git ls-files -z '*.php' | xargs -0 -n1 php -l
+      - name: JavaScript syntax
+        if: ${{ !cancelled() && steps.php_setup.outcome == 'success' }}
+        run: git ls-files -z '*.js' | xargs -0 -n1 node --check
+      - name: Core runtime regression
+        if: ${{ !cancelled() && steps.php_setup.outcome == 'success' }}
+        run: php tests/run.php
+      - name: Admin content search and authorization regression
+        if: ${{ !cancelled() && steps.php_setup.outcome == 'success' }}
+        run: php tests/run-admin-content-search.php
+      - name: UUID spool regression
+        if: ${{ !cancelled() && steps.php_setup.outcome == 'success' }}
+        run: php tests/uuid-spool-smoke.php
+      - name: Recovery panel regression
+        if: ${{ !cancelled() && steps.php_setup.outcome == 'success' }}
+        run: php tests/recovery-panel-smoke.php
       - name: Concurrent locked updates
         if: ${{ !cancelled() && steps.php_setup.outcome == 'success' }}
         run: php tests/concurrency-smoke.php

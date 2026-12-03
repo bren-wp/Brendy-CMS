@@ -45,7 +45,8 @@ $contentFilterActive = array_key_exists('content_q', $_GET) || array_key_exists(
 $contentFilter = null;
 if ($contentFilterActive) {
     $contentFilter = BrendyAdminContentSearch::find(
-        $pages->db, $_GET['content_q'] ?? '', $_GET['content_type'] ?? '',
+        $pages->db, array_key_exists('content_q', $_GET) ? $_GET['content_q'] : '',
+        array_key_exists('content_type', $_GET) ? $_GET['content_type'] : '',
         $url->pageNumber(), (bool)$isAuthor, $isAuthor ? $login->username() : null
     );
 }
