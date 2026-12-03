@@ -242,6 +242,8 @@
     "jezgra/pomocnici/tcp.class.php",
     "jezgra/pomocnici/text.class.php",
     "jezgra/pomocnici/theme.class.php",
+    "jezgra/pomocnici/theme/design.trait.php",
+    "jezgra/pomocnici/theme/seo.trait.php",
     "jezgra/pomocnici/valid.class.php",
     "jezgra/release.php",
     "jezgra/security.class.php",

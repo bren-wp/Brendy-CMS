@@ -73,3 +73,5 @@ Statusi ispod predstavljaju stanje pregledanih dijelova, a ne kompletan audit sv
 
 - Installed-content acceptance now also requires real TinyMCE layout creation, a normal UI save, reload from flat-file storage, stable block IDs and public theme rendering. No claim until CI succeeds.
 - PHP source audit now fails on direct eval, halt-compiler, shell backticks and listed command-execution/dynamic-code calls. Existing dynamic calls, file operations and network candidates remain subject to separate review; this is not a proof of no backdoors.
+
+- Theme facade modularization: shared design/article presentation and SEO/head generation extracted into two guarded traits without changing method bodies or public signatures. Existing themes retain the same API. CI acceptance pending.
