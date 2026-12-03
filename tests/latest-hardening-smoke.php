@@ -49,9 +49,16 @@ return array(
         }
     },
     'Public head computes description once while preserving public helpers' => static function () {
-        $source = file_get_contents(dirname(__DIR__) . '/jezgra/pomocnici/theme.class.php');
-        $body = substr($source, strpos($source, 'public static function publicHead('));
-        $body = substr($body, 0, strpos($body, 'private static function safeCssClassList'));
+        // Reflection prati stvarnu implementaciju metode i nakon modularizacije.
+        $method = new ReflectionMethod(Theme::class, 'publicHead');
+        brendyTestAssert($method->isPublic() && $method->isStatic(), 'Public head API changed');
+        $file = $method->getFileName();
+        brendyTestAssert(is_string($file) && is_readable($file), 'Public head implementation unavailable');
+        $lines = file($file);
+        $start = $method->getStartLine();
+        $end = $method->getEndLine();
+        brendyTestAssert(is_array($lines) && is_int($start) && is_int($end) && $start >= 1 && $end >= $start && $end <= count($lines), 'Invalid public head source range');
+        $body = implode('', array_slice($lines, $start - 1, $end - $start + 1));
         brendyTestAssert(substr_count($body, 'self::seoDescriptionText()') === 1 && str_contains($body, 'self::renderSeoHead($description)'), 'SEO description recomputation');
         $render = new ReflectionMethod(Theme::class, 'renderMetaDescription');
         brendyTestAssert(str_contains($render->invoke(null, 'a "quote"'), '&quot;'), 'Meta description escaping broken');
