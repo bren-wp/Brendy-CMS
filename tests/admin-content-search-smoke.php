@@ -252,6 +252,29 @@ return array(
         $db['b']['title']='changed';
         brendyTestAssert(BrendyAdminContentMove::plan($db,$source,$target,'admin')===false,'Stale destination ancestor accepted');
     },
+    'Dynamic blocks use only public canonical records and trusted search forms' => static function () {
+        require_once dirname(__DIR__).'/jezgra/pages.class.php';
+        require_once dirname(__DIR__).'/jezgra/pomocnici/dynamic-content-blocks.class.php';
+        $pages=(new ReflectionClass('Pages'))->newInstanceWithoutConstructor();
+        $pages->db=array(
+            'public'=>array('type'=>'published','title'=>'Public &amp; safe','category'=>'news'),
+            'private'=>array('type'=>'draft','title'=>'PRIVATE SECRET','category'=>'hidden'),
+            'private/child'=>array('type'=>'published','title'=>'HIDDEN CHILD','category'=>'hidden'),
+            'root'=>array('type'=>'static','title'=>'Root','category'=>'news'),
+            'root/current'=>array('type'=>'static','title'=>'Current','category'=>'news')
+        );
+        $html='';
+        foreach(BrendyDynamicContentBlocks::TYPES as $type)$html.='<section class="brendy-dynamic-block brendy-dynamic-'.$type.'"><h3>Title</h3></section>';
+        $ctx=array('pagesBase'=>'/','categoriesBase'=>'/category/','home'=>'/','categories'=>array('news'=>array('name'=>'News'),'hidden'=>array('name'=>'HIDDEN CATEGORY')),
+            'related'=>static fn()=>array('private','private/child','public'),'search'=>array('active'=>true,'action'=>'/search/','minChars'=>3));
+        $out=BrendyDynamicContentBlocks::expand($html,'root/current',$pages,$ctx);
+        brendyTestAssert(!str_contains($out,'PRIVATE SECRET')&&!str_contains($out,'HIDDEN CHILD')&&!str_contains($out,'HIDDEN CATEGORY'),'Private data leaked');
+        brendyTestAssert(str_contains($out,'Public &amp; safe')&&str_contains($out,'/category/news')&&str_contains($out,'aria-current="page"')&&str_contains($out,'action="/search/"')&&str_contains($out,'name="q"'),'Dynamic rendering missing');
+        $ctx['search']['active']=false;
+        $out=BrendyDynamicContentBlocks::expand($html,'root/current',$pages,$ctx);
+        brendyTestAssert(!str_contains($out,'<form'),'Inactive search rendered form');
+        brendyTestAssert(BrendyDynamicContentBlocks::expand($html,'private',$pages,$ctx)===$html,'Private page expanded');
+    },
     'Admin content result view escapes hostile metadata and retains filters' => static function () {
         require_once dirname(__DIR__).'/jezgra/administracija/teme/brendy-admin/init.php';
         if (!defined('HTML_PATH_ADMIN_ROOT')) define('HTML_PATH_ADMIN_ROOT', '/demo/admin/');

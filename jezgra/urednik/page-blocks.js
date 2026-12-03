@@ -22,7 +22,8 @@
         'timeline':["text","extra"],
         'portfolio':["text","extra","url"],
         slider:['text','extra'], video:['text','url'], audio:['text','url'],
-        tabs:['text','extra'], modal:['text','extra'], countdown:['text','extra']
+        tabs:['text','extra'], modal:['text','extra'], countdown:['text','extra'],
+        posts:['text'], categories:['text'], 'related-content':['text'], breadcrumb:['text'], search:['text']
     });
     function node(tag, text, className) {
         const element = document.createElement(tag);
@@ -130,6 +131,14 @@
                 el=node('section',null,'brendy-block-countdown');el.append(node('h3',text));
                 const time=node('time',extra);time.setAttribute('datetime',extra);el.append(time);return el;
             }
+            case 'posts':
+            case 'categories':
+            case 'related-content':
+            case 'breadcrumb':
+            case 'search':
+                if(!text)return null;
+                el=node('section',null,'brendy-dynamic-block brendy-dynamic-'+type);
+                el.append(node('h3',text));return el;
             case 'document': {
                 const target=url(values.url,false); if(!target||!text) return null;
                 el=node('a',text,'brendy-block-document'); el.setAttribute('href',target); return el;

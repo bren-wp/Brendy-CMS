@@ -41,7 +41,12 @@ cases=[
 ("audio",{"text":"Audio","url":"/clip.mp3"},"<audio"),
 ("tabs",{"text":"Info","extra":"One | First\nTwo | Second"},"brendy-block-tabs"),
 ("modal",{"text":"Open","extra":"Dialog content"},"brendy-block-modal"),
-("countdown",{"text":"Launch","extra":"2099-01-01T12:00:00Z"},"datetime=\"2099-01-01T12:00:00Z\"")]
+("countdown",{"text":"Launch","extra":"2099-01-01T12:00:00Z"},"datetime=\"2099-01-01T12:00:00Z\""),
+("posts",{"text":"Latest posts"},"brendy-dynamic-posts"),
+("categories",{"text":"Topics"},"brendy-dynamic-categories"),
+("related-content",{"text":"Related"},"brendy-dynamic-related-content"),
+("breadcrumb",{"text":"Location"},"brendy-dynamic-breadcrumb"),
+("search",{"text":"Search"},"brendy-dynamic-search")]
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM',shutil.which('chromium') or ''),args=['--no-sandbox'])
     for width in (360,768,1440):
@@ -69,11 +74,11 @@ with sync_playwright() as pw:
             page.locator('#brendy-block-url').fill(bad)
             page.locator('#brendy-block-insert').click()
             assert page.locator('#jseditor').input_value()=='' and page.locator('#brendy-block-status').inner_text()=='Enter valid block fields'
-        print(f'[PASS] 33 block insertions, actual fallback, public sanitizer and unsafe URL rejection {width}px')
+        print(f'[PASS] 38 block insertions, actual fallback, public sanitizer and unsafe URL rejection {width}px')
         # Stvarni javni JS: interaktivne kontrole rade na sanitiziranom izlazu.
         public=(ROOT/'jezgra/js/content-blocks.js').read_text()
         htmls=[]
-        for kind,values,_ in cases[-6:]:
+        for kind,values,_ in cases[-11:-5]:
             page.locator('#brendy-block-type').select_option(kind)
             page.locator('#jseditor').fill('')
             for key,val in values.items(): page.locator('#brendy-block-'+key).fill(val)

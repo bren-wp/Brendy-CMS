@@ -1198,5 +1198,8 @@
   "modal": "Dijalog",
   "countdown": "Odbrojavanje",
   "enter-a-direct-media-file-url-and-its-descriptive-label": "Unesite izravni URL medijske datoteke i opisni naziv.",
-  "enter-a-utc-date-in-additional-text-for-example-2027-01-01t12:00:00z": "U dodatni tekst unesite UTC datum, primjerice 2027-01-01T12:00:00Z."
+  "enter-a-utc-date-in-additional-text-for-example-2027-01-01t12:00:00z": "U dodatni tekst unesite UTC datum, primjerice 2027-01-01T12:00:00Z.",
+  "posts": "Objave",
+  "this-block-uses-current-public-site-data": "Ovaj blok koristi aktualne javne podatke web stranice.",
+  "no-content-available": "Nema dostupnog sadržaja"
 }

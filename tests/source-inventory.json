@@ -220,6 +220,7 @@
     "jezgra/pomocnici/core-integrity.class.php",
     "jezgra/pomocnici/date.class.php",
     "jezgra/pomocnici/dom.class.php",
+    "jezgra/pomocnici/dynamic-content-blocks.class.php",
     "jezgra/pomocnici/email.class.php",
     "jezgra/pomocnici/filesystem.class.php",
     "jezgra/pomocnici/filesystem/archives.trait.php",

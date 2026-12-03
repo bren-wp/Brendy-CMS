@@ -1,5 +1,7 @@
 <?php defined('BRENDY') or die('Brendy CMS.');
 
+require_once __DIR__.'/pomocnici/dynamic-content-blocks.class.php';
+
 class Page
 {
 
@@ -82,7 +84,7 @@ class Page
 		$content = $this->getValue('content');
 		if (is_string($content) && $content !== '') {
 			$content = brendySanitizeContentHtml($content);
-			return $sanitize ? Sanitize::html($content) : $content;
+			return $sanitize ? Sanitize::html($content) : $this->expandPublicBlocks($content);
 		}
 
 		// Get the raw content
@@ -104,8 +106,25 @@ class Page
 		if ($sanitize) {
 			return Sanitize::html($content);
 		}
-		return $content;
+		return $this->expandPublicBlocks($content);
 	}
+
+    private function expandPublicBlocks($content)
+    {
+        global $pages,$categories,$L;
+        if (strpos($content,'brendy-dynamic-block')===false || !class_exists('Theme') ||
+            !Theme::isCurrentPage($this) || !is_object($pages) || !$pages->isPubliclyAccessible($this->key()) ||
+            !defined('DOMAIN_PAGES') || !defined('DOMAIN_CATEGORIES') || !defined('DOMAIN_BASE')) return $content;
+        try {
+            return BrendyDynamicContentBlocks::expand($content,$this->key(),$pages,array(
+                'pagesBase'=>DOMAIN_PAGES,'categoriesBase'=>DOMAIN_CATEGORIES,'home'=>DOMAIN_BASE,
+                'categories'=>is_object($categories)&&is_array($categories->db??null)?$categories->db:array(),
+                'related'=>fn()=>$this->related(),'search'=>Theme::searchContext(),
+                'homeLabel'=>$L->g('Home'),'breadcrumbLabel'=>$L->g('Breadcrumb'),
+                'searchLabel'=>$L->g('Search'),'emptyLabel'=>$L->g('No content available')
+            ));
+        } catch (Throwable $e) { return $content; }
+    }
 
 	// Returns the first part of the content if the content is splited, otherwise is returned the full content
 	// This content is markdown parser
