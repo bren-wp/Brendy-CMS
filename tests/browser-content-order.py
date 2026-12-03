@@ -8,14 +8,16 @@ markup = subprocess.check_output(['php','-r',"""
 require 'tests/bootstrap.php';
 require 'jezgra/functions.php';
 require 'jezgra/pomocnici/admin-content-order.class.php';
+require 'jezgra/pomocnici/admin-content-move.class.php';
 define('HTML_PATH_ADMIN_ROOT','/admin/');
 $L = new class { public function g($s) { return $s; } };
 $security = new class { public function getTokenCSRF() { return str_repeat('a',64); } };
 $orderParent = '';
-$db = ['a'=>['type'=>'static','position'=>1,'title'=>'Alpha'],
-       'b'=>['type'=>'static','position'=>2,'title'=>'Beta'],
-       'c'=>['type'=>'static','position'=>3,'title'=>'Gamma']];
+$db = ['a'=>['type'=>'static','position'=>1,'title'=>'Alpha','uuid'=>str_repeat('a',32)],
+       'b'=>['type'=>'static','position'=>2,'title'=>'Beta','uuid'=>str_repeat('b',32)],
+       'c'=>['type'=>'static','position'=>3,'title'=>'Gamma','uuid'=>str_repeat('c',32)]];
 $orderRows = BrendyAdminContentOrder::group($db,'','admin');
+$moveChoices = BrendyAdminContentMove::choices($db,$orderRows);
 include 'jezgra/administracija/pogledi/content-order.php';
 """],cwd=ROOT,text=True)
 css = ''.join('<style>'+ (ROOT/p).read_text() +'</style>' for p in [
@@ -47,8 +49,26 @@ with sync_playwright() as pw:
         })""")
         save.click()
         assert page.evaluate('window.submitted')==['c','a','b']
+        # Povlačenje bira izvor, ali ne šalje zahtjev prije potvrde promjene URL-a.
+        rows.nth(1).drag_to(page.locator('#brendy-move-drop'))
+        source=page.locator('#brendy-move-source')
+        destination=page.locator('#brendy-move-target')
+        assert source.input_value().split(':')[0]=='a'
+        expect(destination.locator('option[data-page-key="a"]')).to_be_disabled()
+        expect(destination.locator('option[data-page-key=""]')).to_be_disabled()
+        destination.select_option(value=destination.locator('option[data-page-key="b"]').get_attribute('value'))
+        form=page.locator('#brendy-move-form')
+        assert not form.evaluate('(el)=>el.checkValidity()')
+        form.locator('[name=move_confirm]').check()
+        assert form.evaluate('(el)=>el.checkValidity()')
+        page.evaluate("""() => document.querySelector('#brendy-move-form').addEventListener('submit',e=>{
+            e.preventDefault(); window.moveSubmitted=Object.fromEntries(new FormData(e.target));
+        })""")
+        form.locator('button[type=submit]').click()
+        payload=page.evaluate('window.moveSubmitted')
+        assert payload['move_source'].split(':')[0]=='a' and payload['move_target'].split(':')[0]=='b' and payload['move_confirm']=='1'
         assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
         assert not errors,errors
-        print(f'[PASS] Static order rendered PHP, keyboard buttons, native drag/drop and form order at {width}px')
+        print(f'[PASS] Static order rendered PHP, keyboard buttons, native drag/drop, form order and explicit cross-parent confirmation at {width}px')
         page.close()
     browser.close()

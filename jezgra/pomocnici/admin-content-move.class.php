@@ -24,6 +24,9 @@ final class BrendyAdminContentMove
                 !isValidPageUuid($row['uuid'] ?? null) || count($rows) >= self::LIMIT) return false;
             $rows[$candidate] = $row;
         }
+        foreach ($rows as $candidate=>$row) {
+            if ($candidate !== $key && !isset($rows[BrendyAdminContentOrder::parentOf($candidate)])) return false;
+        }
         ksort($rows,SORT_STRING);
         return $rows;
     }

@@ -242,6 +242,16 @@ return array(
         $db['b']['type']='draft';
         brendyTestAssert(BrendyAdminContentMove::targetToken($db,'b/target')===false,'Private destination chain accepted');
     },
+    'Static subtree move rejects orphaned descendants and stale destination ancestors' => static function () {
+        $db=array();
+        foreach (array('a','a/missing/child','b','b/target') as $i=>$key) $db[$key]=array('type'=>'static','uuid'=>str_repeat((string)($i+1),32));
+        brendyTestAssert(BrendyAdminContentMove::sourceToken($db,'a')===false,'Orphaned descendant accepted');
+        unset($db['a/missing/child']);
+        $source=BrendyAdminContentMove::sourceToken($db,'a');
+        $target=BrendyAdminContentMove::targetToken($db,'b/target');
+        $db['b']['title']='changed';
+        brendyTestAssert(BrendyAdminContentMove::plan($db,$source,$target,'admin')===false,'Stale destination ancestor accepted');
+    },
     'Admin content result view escapes hostile metadata and retains filters' => static function () {
         require_once dirname(__DIR__).'/jezgra/administracija/teme/brendy-admin/init.php';
         if (!defined('HTML_PATH_ADMIN_ROOT')) define('HTML_PATH_ADMIN_ROOT', '/demo/admin/');
