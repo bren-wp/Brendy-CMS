@@ -48,7 +48,7 @@ return array(
             brendyTestAssert(BrendyAdminContentSearch::find(array(), '', $t, 1, false, null) === false, 'Invalid type accepted');
         }
         brendyTestAssert(BrendyAdminContentSearch::find(array(), '', '', 0, false, null) === false, 'Invalid page accepted');
-    }
+    },
     'Admin content result view escapes hostile metadata and retains filters' => static function () {
         require_once dirname(__DIR__).'/jezgra/administracija/teme/brendy-admin/init.php';
         if (!defined('HTML_PATH_ADMIN_ROOT')) define('HTML_PATH_ADMIN_ROOT', '/demo/admin/');
