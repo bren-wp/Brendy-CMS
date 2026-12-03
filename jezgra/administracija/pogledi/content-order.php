@@ -34,6 +34,7 @@
         <button class="btn btn-primary mt-3" type="submit" id="brendy-order-save" disabled><?php echo Theme::escape($L->g('Save order')) ?></button>
         <noscript><p class="text-muted"><?php echo Theme::escape($L->g('JavaScript is required to reorder pages.')) ?></p></noscript>
     </form>
+    <?php if (!empty($moveChoices)): include __DIR__.'/content-move.php'; endif; ?>
     <script nonce="<?php echo htmlspecialchars(brendyCspNonce(), ENT_QUOTES | ENT_SUBSTITUTE, CHARSET) ?>">
     (function () {
         const list = document.getElementById('brendy-order-list');
@@ -79,6 +80,32 @@
             dragged = null;
         });
         list.addEventListener('dragend', function() { dragged = null; });
+        const drop = document.getElementById('brendy-move-drop');
+        const source = document.getElementById('brendy-move-source');
+        const destination = document.getElementById('brendy-move-target');
+        if (drop && source && destination) {
+            function filterDestinations() {
+                const key = source.selectedOptions[0]?.dataset.pageKey;
+                const currentParent = key ? key.substring(0,key.lastIndexOf('/') < 0 ? 0 : key.lastIndexOf('/')) : null;
+                Array.from(destination.options).forEach(function(option) {
+                    const target = option.dataset.pageKey;
+                    option.disabled = key !== undefined && target !== undefined &&
+                        (target === key || target.startsWith(key + '/') || target === currentParent);
+                    if (option.disabled && option.selected) destination.value = '';
+                });
+            }
+            source.addEventListener('change',filterDestinations);
+            drop.addEventListener('dragover',function(e) { if (dragged) e.preventDefault(); });
+            drop.addEventListener('drop',function(e) {
+                if (!dragged) return;
+                e.preventDefault();
+                const key = dragged.querySelector('input').value.split(':')[0];
+                const option = Array.from(source.options).find(function(item) { return item.dataset.pageKey === key; });
+                if (option) { source.value = option.value; filterDestinations(); destination.focus(); }
+                dragged = null;
+            });
+            filterDestinations();
+        }
         update(null);
     })();
     </script>

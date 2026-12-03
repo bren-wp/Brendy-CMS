@@ -1141,5 +1141,14 @@
   "parent-group": "Nadređena skupina",
   "child-pages": "Podstranice",
   "save-order": "Spremi redoslijed",
-  "javascript-is-required-to-reorder-pages": "Za promjenu redoslijeda potreban je JavaScript."
+  "javascript-is-required-to-reorder-pages": "Za promjenu redoslijeda potreban je JavaScript.",
+  "move-to-another-parent": "Premjesti pod drugu stranicu",
+  "the-url-of-the-page-and-its-descendants-will-change-select-a-destination-and-confirm": "URL stranice i njezinih podstranica će se promijeniti. Odaberite odredište i potvrdite.",
+  "select-page": "Odaberi stranicu",
+  "destination-parent": "Odredišna roditeljska stranica",
+  "drop-a-page-here-to-select-it-for-moving": "Ispustite stranicu ovdje da biste je odabrali za premještanje",
+  "confirm-url-change-for-the-complete-subtree": "Potvrđujem promjenu URL-a cijelog podstabla",
+  "move-content": "Premjesti sadržaj",
+  "content-moved": "Sadržaj je premješten",
+  "move-rejected-reload-the-page-and-check-the-destination": "Premještanje je odbijeno. Ponovno učitajte stranicu i provjerite odredište."
 }

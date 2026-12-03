@@ -37,7 +37,16 @@ function filterContentOwner($list) {
 
 require_once dirname(__DIR__, 2).'/pomocnici/admin-content-bulk.class.php';
 require_once dirname(__DIR__, 2).'/pomocnici/admin-content-order.class.php';
+require_once dirname(__DIR__, 2).'/pomocnici/admin-content-move.class.php';
 $canOrderContent = checkRole(array('admin','editor'), false);
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && array_key_exists('move_source', $_POST)) {
+    $result = $canOrderContent && ($_POST['move_confirm'] ?? null)==='1' ? BrendyAdminContentMove::execute(
+        $_POST['move_source'],$_POST['move_target'] ?? null,$login->username()
+    ) : false;
+    if ($result===false) Alert::set($L->g('Move rejected. Reload the page and check the destination.'), ALERT_STATUS_FAIL);
+    else Alert::set($L->g('Content moved'));
+    Redirect::page('content');
+}
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && array_key_exists('order_parent', $_POST)) {
     $result = $canOrderContent ? BrendyAdminContentOrder::execute(
         $_POST['order_parent'], $_POST['order_tokens'] ?? null, $login->username()
@@ -71,6 +80,7 @@ $contentOrderActive = array_key_exists('order_parent', $_GET);
 if ($contentOrderActive) {
     $orderParent = $_GET['order_parent'];
     $orderRows = $canOrderContent ? BrendyAdminContentOrder::group($pages->db,$orderParent,$login->role()) : false;
+    $moveChoices = is_array($orderRows) ? BrendyAdminContentMove::choices($pages->db,$orderRows) : false;
     $layout['title'] .= ' - '.$L->g('Reorder static pages');
     return;
 }

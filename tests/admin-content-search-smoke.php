@@ -4,6 +4,7 @@ require_once dirname(__DIR__).'/jezgra/functions.php';
 require_once dirname(__DIR__).'/jezgra/pomocnici/admin-content-search.class.php';
 require_once dirname(__DIR__).'/jezgra/pomocnici/admin-content-bulk.class.php';
 require_once dirname(__DIR__).'/jezgra/pomocnici/admin-content-order.class.php';
+require_once dirname(__DIR__).'/jezgra/pomocnici/admin-content-move.class.php';
 
 return array(
     'Admin content search matches Unicode title and hierarchical key' => static function () {
@@ -213,6 +214,33 @@ return array(
             'outside'=>array('type'=>'draft','position'=>3));
         brendyTestAssert($pages->getDescendants('parent') === array('parent/child'), 'Extracted hierarchy query failed');
         brendyTestAssert($pages->getStaticDB() === array('parent','parent/child'), 'Extracted static query failed');
+    },
+    'Static subtree move rejects cycles collisions stale snapshots and unauthorized roles' => static function () {
+        $db=array();
+        foreach (array('a','a/child','b') as $i=>$key) $db[$key]=array('type'=>'static','uuid'=>str_repeat((string)($i+1),32));
+        $source=BrendyAdminContentMove::sourceToken($db,'a');
+        $target=BrendyAdminContentMove::targetToken($db,'b');
+        $plan=BrendyAdminContentMove::plan($db,$source,$target,'editor');
+        brendyTestAssert(is_array($plan) && $plan['newKey']==='b/a' && $plan['slug']==='a','Valid subtree move rejected');
+        brendyTestAssert(BrendyAdminContentMove::plan($db,$source,$target,'author')===false,'Author move accepted');
+        brendyTestAssert(BrendyAdminContentMove::plan($db,$source,BrendyAdminContentMove::targetToken($db,'a/child'),'admin')===false,'Cycle accepted');
+        $db['b/a/child']=array('type'=>'static','uuid'=>str_repeat('4',32));
+        brendyTestAssert(BrendyAdminContentMove::plan($db,$source,$target,'admin')===false,'Descendant collision accepted');
+        unset($db['b/a/child']);
+        $db['a/child']['title']='changed';
+        brendyTestAssert(BrendyAdminContentMove::plan($db,$source,$target,'admin')===false,'Stale descendant accepted');
+        $db['a/child']['type']='scheduled';
+        brendyTestAssert(BrendyAdminContentMove::sourceToken($db,'a')===false,'Scheduled descendant accepted');
+    },
+    'Static subtree move preserves the nested slug and rejects a private target chain' => static function () {
+        $db=array();
+        foreach (array('a','a/nested','b','b/target') as $i=>$key) $db[$key]=array('type'=>'static','uuid'=>str_repeat((string)($i+1),32));
+        $source=BrendyAdminContentMove::sourceToken($db,'a/nested');
+        $target=BrendyAdminContentMove::targetToken($db,'b/target');
+        $plan=BrendyAdminContentMove::plan($db,$source,$target,'admin');
+        brendyTestAssert(is_array($plan) && $plan['newKey']==='b/target/nested','Nested slug changed');
+        $db['b']['type']='draft';
+        brendyTestAssert(BrendyAdminContentMove::targetToken($db,'b/target')===false,'Private destination chain accepted');
     },
     'Admin content result view escapes hostile metadata and retains filters' => static function () {
         require_once dirname(__DIR__).'/jezgra/administracija/teme/brendy-admin/init.php';
