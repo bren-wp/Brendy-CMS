@@ -12,6 +12,8 @@ import subprocess
 import tempfile
 import zipfile
 from pathlib import Path, PurePosixPath
+from release_sbom import build_sbom
+from release_signing import self_test
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -71,14 +73,15 @@ def build(out):
     docs={n for n in source if n.startswith(('docs/','LICENSES/')) or '/' not in n and (n.endswith('.md') or n in ('LICENSE','DEPENDENCIES.json'))}
     notices={n for n in docs if n.startswith('LICENSES/') or n in ('LICENSE','EULA.md','THIRD-PARTY-NOTICES.md','DEPENDENCIES.json')}
     runtime={n for n in source if n.startswith(('jezgra/','jezici/','teme/','dodaci/')) or n in ('index.php','install.php','.htaccess')}
-    full=runtime|docs|{'sadrzaj/.keep'}
+    branding={n for n in source if n.startswith('branding/')}
+    full=runtime|docs|branding|{'sadrzaj/.keep'}
     core={n for n in runtime if not n.startswith(('teme/','dodaci/'))}|notices
     update=runtime|notices|{'NADOGRADNJA.md'}
     groups={
         'full':full,'core':core,'update':update,
         'themes':{n for n in runtime if n.startswith('teme/')}|notices,
         'plugins':{n for n in runtime if n.startswith('dodaci/')}|notices,
-        'documentation':docs,
+        'documentation':docs|branding,
         # Source includes product source and branding, not CI tools or test fixtures.
         'source':full|{n for n in source if n.startswith('branding/')}
     }
@@ -90,17 +93,21 @@ def build(out):
         files[name]={'sha256':sha((out/name).read_bytes()),'bytes':(out/name).stat().st_size,'entries':len(names)}
     if 'sadrzaj/.keep' in update or any(n.startswith(('tests/','.github/')) for names in groups.values() for n in names):
         raise ValueError('Unsafe distribution content')
+    sbom=build_sbom(json.loads(git('show','HEAD:DEPENDENCIES.json')),source,lambda oid:git('cat-file','blob',oid),version,commit)
+    sbom_path=out/'SBOM.cdx.json'
+    sbom_path.write_text(json.dumps(sbom,indent=2,sort_keys=True)+'\n')
     manifest={'schema':1,'version':version,'commit':commit,'state':'UNSIGNED_CANDIDATE',
-        'licenseApproval':False,'archives':files}
+        'licenseApproval':False,'archives':files,'sbom':{'name':sbom_path.name,'sha256':sha(sbom_path.read_bytes()),'scope':'incomplete'}}
     (out/'release-manifest.json').write_text(json.dumps(manifest,indent=2,sort_keys=True)+'\n')
-    names=sorted([*files,'release-manifest.json'])
+    names=sorted([*files,'release-manifest.json',sbom_path.name])
     (out/'SHA256SUMS.txt').write_text(''.join(f'{sha((out/n).read_bytes())}  {n}\n' for n in names))
     for line in (out/'SHA256SUMS.txt').read_text().splitlines():
         digest,name=line.split('  ',1)
         if sha((out/name).read_bytes())!=digest:
             raise ValueError('Checksum mismatch')
     print(f'[PASS] {len(files)} verified ZIP archives, manifest and checksums from {commit}; unsigned candidate only')
-    print('[BLOCKED] Distribution license approval, digital signature, standard SBOM and upgrade acceptance are still required.')
+    self_test(out/'release-manifest.json')
+    print('[BLOCKED] Distribution license approval, permanent release signature, complete SBOM coverage and upgrade acceptance are still required.')
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
