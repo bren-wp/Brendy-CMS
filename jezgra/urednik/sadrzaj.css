@@ -52,3 +52,15 @@ figure.brendy-editor-image img { display: block; max-width: 100%; height: auto; 
 	body.mce-content-body { padding-inline: 16px !important; }
 	.mce-content-body blockquote { margin-left: 0; }
 }
+
+/* Zajednički prikaz stvarnih sadržajnih blokova. */
+.brendy-block-section,.brendy-block-container,.brendy-block-faq { margin-block:1.25rem; }
+.brendy-block-columns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.25rem; margin-block:1rem; }
+.brendy-block-columns > * { min-width:0; overflow-wrap:anywhere; }
+.brendy-block-spacer { margin:0; }
+.brendy-block-spacer-small { min-height:1rem; }
+.brendy-block-spacer-medium { min-height:2rem; }
+.brendy-block-spacer-large { min-height:4rem; }
+.brendy-block-table { width:100%; border-collapse:collapse; }
+.brendy-block-table th,.brendy-block-table td { border:1px solid currentColor; padding:.5rem; overflow-wrap:anywhere; }
+@media (max-width:575.98px) { .brendy-block-columns { grid-template-columns:minmax(0,1fr); } }

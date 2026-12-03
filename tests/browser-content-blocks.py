@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+"""Stvarni PHP panel, stvarni JS editor fallback i javni HTML sanitizer."""
+import os, shutil, subprocess
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+ROOT=Path(__file__).resolve().parent.parent
+markup=subprocess.check_output(['php','-r',"""require 'tests/bootstrap.php'; define('HTML_PATH_ROOT','/'); $L=new class {public function g($s){return $s;}}; include 'jezgra/administracija/pogledi/content-blocks.php';"""],cwd=ROOT,text=True)
+markup=markup.split('<script src=',1)[0]
+editor=(ROOT/'jezgra/urednik/urednik.js').read_text()
+blocks=(ROOT/'jezgra/urednik/page-blocks.js').read_text()
+cases=[
+('heading',{'text':'Title','level':'3'},'<h3>Title</h3>'),
+('paragraph',{'text':'<img onerror=alert(1)>'},'&lt;img'),
+('image',{'text':'Alt','extra':'Caption','url':'/uploads/image.jpg'},'alt="Alt"'),
+('button',{'text':'Read','url':'/about'},'href="/about"'),
+('section',{'text':'Services','extra':'Description'},'brendy-block-section'),
+('container',{'text':'Inside'},'brendy-block-container'),
+('columns',{'text':'Left','extra':'Right'},'brendy-block-columns'),
+('spacer',{'size':'large'},'brendy-block-spacer-large'),
+('divider',{},'<hr'),
+('faq',{'text':'Question','extra':'Answer'},'brendy-block-faq'),
+('table',{'text':'A|B','extra':'One|Two'},'<th scope="col">A</th>'),
+('cta',{'text':'Next','extra':'Contact','url':'/contact'},'brendy-content-callout')]
+with sync_playwright() as pw:
+    browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM',shutil.which('chromium') or ''),args=['--no-sandbox'])
+    for width in (360,768,1440):
+        page=browser.new_page(viewport={'width':width,'height':900})
+        page.set_content('<form id="jsform">'+markup+'<textarea id="jseditor"></textarea></form><script>'+editor+'</script><script>'+blocks+'</script>')
+        page.locator('.brendy-block-panel summary').click()
+        for kind,values,expected in cases:
+            page.locator('#brendy-block-type').select_option(kind)
+            page.locator('#jseditor').fill('')
+            for key,val in values.items():
+                field=page.locator('#brendy-block-'+key)
+                if key in ('level','size'):field.select_option(val)
+                else:field.fill(val)
+            page.locator('#brendy-block-insert').click()
+            html=page.locator('#jseditor').input_value()
+            assert expected in html,(kind,html)
+            # Server-side public rendering must keep the block and escape text.
+            result=subprocess.check_output(['php','-r',"require 'tests/bootstrap.php'; define('BRENDY_MAX_CONTENT_BYTES',2097152); require 'jezgra/functions.php'; echo brendySanitizeContentHtml(stream_get_contents(STDIN));"],input=html,cwd=ROOT,text=True)
+            assert expected in result,(kind,result)
+            assert '<script' not in result and '<img onerror' not in result
+        page.locator('#brendy-block-type').select_option('button')
+        page.locator('#brendy-block-text').fill('Unsafe')
+        for bad in ['javascript:alert(1)','data:text/html,test','//example.org','https://user:pass@example.org']:
+            page.locator('#jseditor').fill('')
+            page.locator('#brendy-block-url').fill(bad)
+            page.locator('#brendy-block-insert').click()
+            assert page.locator('#jseditor').input_value()=='' and page.locator('#brendy-block-status').inner_text()=='Enter valid block fields'
+        print(f'[PASS] 12 block insertions, actual fallback, public sanitizer and unsafe URL rejection {width}px')
+        page.close()
+    browser.close()
