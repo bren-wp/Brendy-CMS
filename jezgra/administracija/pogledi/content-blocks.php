@@ -47,7 +47,7 @@
         <p data-block-help="breadcrumb" class="small text-muted mb-0"><?php echo Theme::escape($L->g('This block uses current public site data.')) ?></p>
         <p data-block-help="search" class="small text-muted mb-0"><?php echo Theme::escape($L->g('This block uses current public site data.')) ?></p>
         <p data-block-help="map" class="small text-muted mb-0"><?php echo Theme::escape($L->g('Enter latitude and longitude separated by a comma. The external map loads only on request.')) ?></p>
-        <p data-block-help="contact-form" class="small text-muted mb-0"><?php echo Theme::escape($L->g('The contact form sends to the configured site email address. Mail delivery must be configured on the host.')) ?></p>
+        <p data-block-help="contact-form" class="small text-muted mb-0"><?php echo Theme::escape($L->g('The contact form sends to the configured contact recipient email address. Mail delivery must be configured on the host.')) ?></p>
         <div><button id="brendy-block-insert" type="button" class="btn btn-primary"><?php echo Theme::escape($L->g('Insert block')) ?></button>
         <button id="brendy-block-queue" type="button" class="btn btn-outline-secondary"><?php echo Theme::escape($L->g('Add to layout')) ?></button>
         <span id="brendy-block-status" class="small ms-2" role="status" aria-live="polite"></span></div>

@@ -1223,5 +1223,8 @@
   "invalid-contact-request": "Neispravan kontakt zahtjev",
   "message-delivery-unavailable": "Dostava poruke nije dostupna",
   "please-try-again-later": "Pokušajte ponovno kasnije",
-  "send": "Pošalji"
+  "send": "Pošalji",
+  "contact-recipient-email": "Adresa primatelja kontaktnih poruka",
+  "leave-empty-to-disable-delivery-from-public-contact-forms": "Ostavite prazno za onemogućavanje dostave iz javnih kontaktnih obrazaca.",
+  "the-contact-form-sends-to-the-configured-contact-recipient-email-address-mail-delivery-must-be-configured-on-the-host": "Obrazac šalje na konfiguriranu adresu primatelja. Dostava e-pošte mora biti podešena na hostingu."
 }

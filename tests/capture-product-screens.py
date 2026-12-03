@@ -37,6 +37,12 @@ with tempfile.TemporaryDirectory(prefix='brendy-capture-') as tmp:
         port = sock.getsockname()[1]
     base = f'http://127.0.0.1:{port}'
     conf = temp / 'httpd.conf'
+    mail_capture = temp / 'mail-capture'
+    mail_capture.mkdir(mode=0o700)
+    subprocess.run(['sudo','chown','www-data:www-data',str(mail_capture)],check=True)
+    sendmail = temp / 'sendmail-test'
+    sendmail.write_text('#!/bin/sh\ncat >> "'+str(mail_capture/'messages')+'"\n',encoding='utf-8')
+    sendmail.chmod(0o755)
     modules = ['mpm_prefork','authz_core','authz_host','access_compat','dir','mime','rewrite','headers','autoindex','negotiation','expires','filter','deflate','env']
     conf.write_text(
         f'ServerRoot "{temp}"\nListen 127.0.0.1:{port}\nServerName 127.0.0.1:{port}\nUseCanonicalName On\nPidFile "{temp}/httpd.pid"\nErrorLog "{temp}/error.log"\nLogLevel warn\nUser www-data\nGroup www-data\nTypesConfig /etc/mime.types\n'
@@ -44,6 +50,7 @@ with tempfile.TemporaryDirectory(prefix='brendy-capture-') as tmp:
         + 'LoadModule php_module /usr/lib/apache2/modules/libphp8.3.so\n'
         + 'PHPIniDir /etc/php/8.3/apache2\n'
         + f'php_value session.save_path "{sessions}"\n'
+        + f'php_admin_value sendmail_path "{sendmail}"\n'
         + f'DocumentRoot "{site}"\nDirectoryIndex index.php\n<Directory "{site}">\nAllowOverride All\nOptions FollowSymLinks\nRequire local\n</Directory>\n'
         + '<FilesMatch "\\.php$">\nSetHandler application/x-httpd-php\n</FilesMatch>\n',
         encoding='utf-8')
@@ -145,11 +152,11 @@ with tempfile.TemporaryDirectory(prefix='brendy-capture-') as tmp:
                 def page_db():
                     raw=read_file(data/'databases/pages.php')
                     return json.loads(raw.split(b'\n',1)[1])
-                def create_static(slug, parent=''):
+                def create_static(slug, parent='', custom_content=None):
                     open_page('/admin/new-content','#jstitle')
                     token=page.locator('#jsform input[name=tokenCSRF]').input_value()
                     uuid=page.locator('#jsform input[name=uuid]').input_value()
-                    content='<p>Acceptance '+slug+'</p>'
+                    content=custom_content if custom_content is not None else '<p>Acceptance '+slug+'</p>'
                     response=context.request.post(base+'/admin/new-content',form={
                         'tokenCSRF':token,'uuid':uuid,'type':'static','title':slug,
                         'slug':slug,'parent':parent,'content':content
@@ -206,6 +213,37 @@ with tempfile.TemporaryDirectory(prefix='brendy-capture-') as tmp:
                 open_page('/admin/edit-content/'+new_child,'#jstitle')
                 assert page.locator('#jstitle').input_value()=='qa-move-child', 'Moved child unavailable'
                 print('[PASS] Installed CMS: CSRF, same-origin, stale/replay rejection, persisted subtree move, UUID media and content preservation',flush=True)
+                # Stvarni kontaktni POST na svježem CMS-u, uz lokalni testni mail transport.
+                settings_path=data/'databases/site.php'
+                raw=read_file(settings_path)
+                prefix,encoded=raw.split(b'\n',1)
+                settings=json.loads(encoded)
+                settings['emailFrom']='sender@example.org'
+                settings['contactEmail']='recipient@example.org'
+                subprocess.run(['sudo','tee',str(settings_path)],input=prefix+b'\n'+json.dumps(settings,ensure_ascii=False).encode(),stdout=subprocess.DEVNULL,check=True)
+                contact_key=create_static('qa-contact',custom_content='<section class="brendy-dynamic-block brendy-dynamic-contact-form"><h3>Contact acceptance</h3></section>')
+                open_page('/'+contact_key,'form.brendy-contact-form')
+                form=page.locator('form.brendy-contact-form')
+                payload={'brendy_contact':form.locator('input[name=brendy_contact]').input_value(),'contact_name':'QA Visitor','contact_email':'visitor@example.org','contact_message':'Test <script>escaped</script> message','contact_website':''}
+                time.sleep(2.1)
+                def contact_post(fields,origin=base):
+                    return context.request.post(base+'/'+contact_key,form=fields,headers={'Origin':origin,'Sec-Fetch-Site':'same-origin'},max_redirects=0)
+                bad=contact_post(payload,'https://example.invalid')
+                assert bad.status==403, ('Contact cross-origin',bad.status)
+                bad.dispose()
+                bad=contact_post({**payload,'brendy_contact':'invalid'})
+                assert bad.status==400, ('Contact token',bad.status)
+                bad.dispose()
+                good=contact_post(payload)
+                assert good.status==303, ('Contact transport',good.status)
+                good.dispose()
+                delivered=read_file(mail_capture/'messages')
+                assert b'recipient@example.org' in delivered and b'sender@example.org' in delivered and b'visitor@example.org' in delivered
+                assert b'&lt;script&gt;escaped&lt;/script&gt;' in delivered and b'<script>escaped</script>' not in delivered
+                replay=contact_post(payload)
+                assert replay.status==429 and read_file(mail_capture/'messages')==delivered, 'Contact replay delivered twice'
+                replay.dispose()
+                print('[PASS] Installed CMS contact form: fixed recipient, escaped message, scoped token, rejected origin and replay; local test transport',flush=True)
                 browser.close()
                 raise SystemExit(0)
             for route,name in [('content','content'),('themes','themes'),('plugins','extensions')]:

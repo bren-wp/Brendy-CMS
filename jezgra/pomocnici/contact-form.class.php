@@ -73,15 +73,23 @@ final class BrendyContactForm
         if(!is_object($page)||!is_object($pages)||!is_string($recipient)||!filter_var($recipient,FILTER_VALIDATE_EMAIL)||
             !$pages->isPubliclyAccessible($page->key()))return false;
         $html=brendySanitizeContentHtml($page->contentRaw());
-        return strpos($html,'brendy-dynamic-block')!==false&&strpos($html,'brendy-dynamic-contact-form')!==false;
+        if(strpos($html,'brendy-dynamic-contact-form')===false||!class_exists('DOMDocument'))return false;
+        $dom=new DOMDocument('1.0','UTF-8');
+        $previous=libxml_use_internal_errors(true);
+        try{$loaded=$dom->loadHTML('<!DOCTYPE html><html><head><meta charset="utf-8"></head><body>'.$html.'</body></html>',LIBXML_NONET|LIBXML_COMPACT);}
+        finally{libxml_clear_errors();libxml_use_internal_errors($previous);}
+        if(!$loaded)return false;
+        $xpath=new DOMXPath($dom);
+        $nodes=$xpath->query('//body//section[contains(concat(" ",normalize-space(@class)," ")," brendy-dynamic-block ") and contains(concat(" ",normalize-space(@class)," ")," brendy-dynamic-contact-form ")]');
+        return $nodes!==false&&$nodes->length>0&&$nodes->length<=20;
     }
 
     public static function handle($page,$pages,$site,$security,$L)
     {
         if(($_SERVER['REQUEST_METHOD']??'')!=='POST'||!array_key_exists('brendy_contact',$_POST))return;
         header('Cache-Control: no-store, private, max-age=0');
-        $recipient=$site->emailFrom();
-        if(!empty($GLOBALS['BRENDY_PREVIEW_MODE'])||!self::enabled($page,$pages,$recipient)||!$security->sameOriginRequest()){
+        $recipient=$site->contactEmail();$sender=$site->emailFrom();
+        if(!empty($GLOBALS['BRENDY_PREVIEW_MODE'])||!self::enabled($page,$pages,$recipient)||!is_string($sender)||!filter_var($sender,FILTER_VALIDATE_EMAIL)||!$security->sameOriginRequest()){
             http_response_code(403);exit($L->g('Forbidden'));
         }
         $token=$_POST['brendy_contact'];$secret=$security->identityHmacKey();$ip=$security->getUserIp();$now=time();
@@ -94,7 +102,7 @@ final class BrendyContactForm
         }
         $escape=static fn($value)=>htmlspecialchars($value,ENT_QUOTES|ENT_SUBSTITUTE,CHARSET);
         $body='<p>'.$escape($data['name']).'</p><p>'.$escape($data['email']).'</p><p>'.nl2br($escape($data['message'])).'</p>';
-        try{$ok=Email::send(array('fromName'=>BRENDY_NAME,'from'=>$recipient,'to'=>$recipient,'subject'=>'Website contact','message'=>$body));}
+        try{$ok=Email::send(array('fromName'=>BRENDY_NAME,'from'=>$sender,'to'=>$recipient,'subject'=>'Website contact','message'=>$body));}
         catch(Throwable $e){$ok=false;}
         if(!$ok){http_response_code(503);exit($L->g('Message delivery unavailable'));}
         header('Location: '.$page->permalink().'?contact=sent',true,303);exit;

@@ -119,7 +119,7 @@ class Page
         try {
             $contact=array();
             if (strpos($content,'brendy-dynamic-contact-form')!==false && empty($GLOBALS['BRENDY_PREVIEW_MODE']) &&
-                is_object($site) && is_object($security) && BrendyContactForm::enabled($this,$pages,$site->emailFrom())) {
+                is_object($site) && is_object($security) && filter_var($site->emailFrom(),FILTER_VALIDATE_EMAIL) && BrendyContactForm::enabled($this,$pages,$site->contactEmail())) {
                 $token=BrendyContactForm::issue($this->key(),$security->getUserIp(),$security->identityHmacKey(),time());
                 if (is_string($token)) {
                     if (!headers_sent()) header('Cache-Control: no-store, private, max-age=0');

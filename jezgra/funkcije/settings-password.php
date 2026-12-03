@@ -32,7 +32,7 @@ function editSettingsUnlocked($args, $actorUsername = null)
 	$pagesDatabaseBefore = $pages->db;
 	$pagesChanged = false;
 	if ($actorUsername !== null && (!is_string($actorUsername) || $actorUsername === '')) return false;
-	foreach (array('language', 'timezone', 'url', 'emailFrom', 'homepage', 'pageNotFound',
+	foreach (array('language', 'timezone', 'url', 'emailFrom', 'contactEmail', 'homepage', 'pageNotFound',
 		'uriPage', 'uriTag', 'uriCategory', 'uriBlog', 'customFields', 'accentColor',
 		'colorScheme', 'contentWidth', 'typographyScale', 'cardStyle', 'animationLevel', 'seoSocialImage',
 		'seoFacebookAppId', 'seoTwitterSite', 'seoTwitterCard', 'alternativaDateFormat', 'fokusDateFormat',
