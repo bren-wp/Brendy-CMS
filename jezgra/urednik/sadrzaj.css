@@ -91,3 +91,5 @@ figure.brendy-editor-image img { display: block; max-width: 100%; height: auto; 
 .brendy-layout-columns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; }
 .brendy-layout-column { min-width:0; overflow-wrap:anywhere; }
 @media (max-width:575.98px) { .brendy-layout-columns { grid-template-columns:minmax(0,1fr); } }
+
+.brendy-block-map { padding:1rem; border:1px solid currentColor; border-radius:.5rem; }

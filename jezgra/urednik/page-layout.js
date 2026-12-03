@@ -129,8 +129,12 @@
             const parsed=parse(baseline);if(!parsed){message('invalid');return;}
             const element=serialize(root);
             if(parsed.element)parsed.element.replaceWith(element);else parsed.template.content.append(element);
-            if(!window.BrendyEditor.replaceIfUnchanged(baseline,parsed.template.innerHTML)){message('stale');return;}
-            baseline=window.BrendyEditor.getContent();dirty=false;message('applied');
+            const next=parsed.template.innerHTML;
+            if(!window.BrendyEditor.replaceIfUnchanged(baseline,next)){message('stale');return;}
+            baseline=window.BrendyEditor.getContent();
+            const roundtrip=parse(baseline);
+            if(!roundtrip || !roundtrip.element){message('invalid');return;}
+            root=roundtrip.model;selected=root.id;dirty=false;render();message('applied');
         }
         ui.addEventListener('click',e=>{
             const b=e.target.closest('[data-layout-action]');if(!b)return;

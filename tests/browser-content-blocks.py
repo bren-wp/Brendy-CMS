@@ -47,13 +47,14 @@ cases=[
 ("categories",{"text":"Topics"},"brendy-dynamic-categories"),
 ("related-content",{"text":"Related"},"brendy-dynamic-related-content"),
 ("breadcrumb",{"text":"Location"},"brendy-dynamic-breadcrumb"),
-("search",{"text":"Search"},"brendy-dynamic-search")]
+("search",{"text":"Search"},"brendy-dynamic-search"),
+("map",{"text":"Office","extra":"45.3271, 14.4422"},"brendy-map-link")]
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM',shutil.which('chromium') or ''),args=['--no-sandbox'])
     for width in (360,768,1440):
         page=browser.new_page(viewport={'width':width,'height':900})
         page.set_content('<form id="jsform">'+markup+'<textarea id="jseditor"></textarea></form><script>'+editor+'</script><script>'+blocks+'</script><script>'+layout+'</script>')
-        page.locator('.brendy-block-panel summary').click()
+        page.locator('.brendy-block-panel summary').first.click()
         for kind,values,expected in cases:
             page.locator('#brendy-block-type').select_option(kind)
             page.locator('#jseditor').fill('')
@@ -75,7 +76,7 @@ with sync_playwright() as pw:
             page.locator('#brendy-block-url').fill(bad)
             page.locator('#brendy-block-insert').click()
             assert page.locator('#jseditor').input_value()=='' and page.locator('#brendy-block-status').inner_text()=='Enter valid block fields'
-        print(f'[PASS] 38 block insertions, actual fallback, public sanitizer and unsafe URL rejection {width}px')
+        print(f'[PASS] 39 block insertions, actual fallback, public sanitizer and unsafe URL rejection {width}px')
         # Strukturirani raspored: učitavanje, ugniježđeni stupci, spremanje i stale zaštita.
         page.locator('#jseditor').fill('<p>Existing content</p>')
         page.locator('.brendy-block-panel summary').nth(1).click()
@@ -100,7 +101,7 @@ with sync_playwright() as pw:
         # Stvarni javni JS: interaktivne kontrole rade na sanitiziranom izlazu.
         public=(ROOT/'jezgra/js/content-blocks.js').read_text()
         htmls=[]
-        for kind,values,_ in cases[-11:-5]:
+        for kind,values,_ in cases[-12:-6]:
             page.locator('#brendy-block-type').select_option(kind)
             page.locator('#jseditor').fill('')
             for key,val in values.items(): page.locator('#brendy-block-'+key).fill(val)
@@ -123,5 +124,13 @@ with sync_playwright() as pw:
         slider.locator('button').nth(1).click()
         assert slider.locator('.brendy-block-slider-track').evaluate('(el)=>el.scrollLeft')>0
         print(f'[PASS] Public native media controls, slider, tabs, modal and countdown {width}px')
+        map_html='<section class="brendy-block-map"><h3>Office</h3><a class="brendy-map-link" href="https://www.openstreetmap.org/?mlat=45.3271&amp;mlon=14.4422#map=16/45.3271/14.4422">Office</a></section>'
+        page.route('https://www.openstreetmap.org/**',lambda route:route.fulfill(status=200,body='map test'))
+        page.set_content('<html lang="en"><body>'+map_html+'<script>'+public+'</script></body></html>')
+        assert page.locator('iframe').count()==0
+        page.get_by_role('button',name='Load external map').click()
+        assert page.locator('iframe').get_attribute('src').startswith('https://www.openstreetmap.org/export/embed.html?')
+        assert page.locator('iframe').get_attribute('referrerpolicy')=='no-referrer'
+        print(f'[PASS] Map consent and fixed provider URL {width}px')
         page.close()
     browser.close()

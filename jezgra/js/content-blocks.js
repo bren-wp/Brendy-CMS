@@ -46,6 +46,20 @@
             summary.addEventListener('click',event=>{event.preventDefault();if(!dialog.open)dialog.showModal();});
             dialog.addEventListener('close',()=>summary.focus());
         });
+        document.querySelectorAll('.brendy-block-map').forEach(section=>{
+            const link=section.querySelector(':scope > a.brendy-map-link');if(!link)return;
+            let address;try{address=new URL(link.getAttribute('href'));}catch(error){return;}
+            if(address.origin!=='https://www.openstreetmap.org'||address.pathname!=='/'||address.username||address.password)return;
+            const lat=Number(address.searchParams.get('mlat')),lon=Number(address.searchParams.get('mlon'));
+            if(!address.searchParams.has('mlat')||!address.searchParams.has('mlon')||!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>85||Math.abs(lon)>180)return;
+            const control=button(hr?'Učitaj vanjsku kartu':'Load external map',()=>{
+                const frame=document.createElement('iframe');const url=new URL('https://www.openstreetmap.org/export/embed.html');
+                url.searchParams.set('bbox',[Math.max(-180,lon-.008),Math.max(-85,lat-.005),Math.min(180,lon+.008),Math.min(85,lat+.005)].join(','));
+                url.searchParams.set('layer','mapnik');url.searchParams.set('marker',lat+','+lon);
+                frame.title=link.textContent;frame.referrerPolicy='no-referrer';frame.setAttribute('sandbox','allow-scripts allow-same-origin');frame.src=url.href;
+                frame.className='brendy-map-frame';control.replaceWith(frame);
+            });section.append(control);
+        });
         const timers=[];
         document.querySelectorAll('.brendy-block-countdown > time[datetime]').forEach(time=>{
             const raw=time.getAttribute('datetime');if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(raw))return;

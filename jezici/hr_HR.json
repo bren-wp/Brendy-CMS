@@ -1215,5 +1215,7 @@
   "load-layout": "Učitaj raspored",
   "add-section": "Dodaj sekciju",
   "add-two-columns": "Dodaj dva stupca",
-  "apply-layout": "Primijeni raspored"
+  "apply-layout": "Primijeni raspored",
+  "map": "Karta",
+  "enter-latitude-and-longitude-separated-by-a-comma-the-external-map-loads-only-on-request": "Unesite geografsku širinu i dužinu odvojene zarezom. Vanjska karta učitava se samo na zahtjev."
 }

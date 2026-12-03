@@ -477,3 +477,6 @@ body.brendy-theme .brendy-content-callout { padding:1rem; border:1px solid curre
 .brendy-layout-columns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; }
 .brendy-layout-column { min-width:0; overflow-wrap:anywhere; }
 @media (max-width:575.98px) { .brendy-layout-columns { grid-template-columns:minmax(0,1fr); } }
+
+.brendy-block-map { display:grid; gap:.75rem; margin-block:1rem; }
+.brendy-map-frame { width:100%; min-height:300px; border:0; border-radius:.5rem; }

@@ -23,7 +23,7 @@
         'portfolio':["text","extra","url"],
         slider:['text','extra'], video:['text','url'], audio:['text','url'],
         tabs:['text','extra'], modal:['text','extra'], countdown:['text','extra'],
-        posts:['text'], categories:['text'], 'related-content':['text'], breadcrumb:['text'], search:['text']
+        posts:['text'], categories:['text'], 'related-content':['text'], breadcrumb:['text'], search:['text'], map:['text','extra']
     });
     function node(tag, text, className) {
         const element = document.createElement(tag);
@@ -130,6 +130,17 @@
                 if(!Number.isFinite(date.getTime()) || date.toISOString().replace('.000Z','Z')!==extra)return null;
                 el=node('section',null,'brendy-block-countdown');el.append(node('h3',text));
                 const time=node('time',extra);time.setAttribute('datetime',extra);el.append(time);return el;
+            }
+            case 'map': {
+                if(!text)return null;
+                const m=extra.match(/^(-?\d{1,3}(?:\.\d{1,7})?)\s*,\s*(-?\d{1,3}(?:\.\d{1,7})?)$/);
+                if(!m)return null;
+                const lat=Number(m[1]),lon=Number(m[2]);
+                if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>85||Math.abs(lon)>180)return null;
+                el=node('section',null,'brendy-block-map');el.append(node('h3',text));
+                const a=node('a',text,'brendy-map-link');
+                a.setAttribute('href','https://www.openstreetmap.org/?mlat='+lat+'&mlon='+lon+'#map=16/'+lat+'/'+lon);
+                a.setAttribute('target','_blank');a.setAttribute('rel','noopener noreferrer');el.append(a);return el;
             }
             case 'posts':
             case 'categories':
