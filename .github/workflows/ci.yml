@@ -23,6 +23,9 @@ jobs:
       - name: Complete flat-file CMS source inventory
         if: ${{ !cancelled() }}
         run: python3 tests/source-inventory.py
+      - name: Marketing gallery integrity and JSON syntax
+        if: ${{ !cancelled() }}
+        run: python3 tests/distribution-integrity.py
       - name: Syntax and runtime regression
         if: ${{ !cancelled() && steps.php_setup.outcome == 'success' }}
         run: |
