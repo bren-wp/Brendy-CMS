@@ -58,3 +58,23 @@ function brendyTestRemoveTree($path)
     }
     @rmdir($path);
 }
+
+/** Čita postojeći redoslijed modula za statičke regresije bez izvođenja koda. */
+function brendyTestCoreSource()
+{
+    $root = dirname(__DIR__).'/jezgra/';
+    $header = "<?php defined('BRENDY') or die('Brendy CMS.');".PHP_EOL;
+    $loader = file_get_contents($root.'functions.php');
+    brendyTestAssert(is_string($loader) && str_starts_with($loader, $header), 'Core loader guard missing');
+    $count = preg_match_all("~^require_once __DIR__ \\. '/(funkcije/[a-z-]+\\.php)';$~m", $loader, $matches);
+    brendyTestAssert($count === 16 && count(array_unique($matches[1])) === $count, 'Core loader inventory differs');
+    $source = $header;
+    foreach ($matches[1] as $path) {
+        $file = $root.$path;
+        brendyTestAssert(is_file($file) && !is_link($file), 'Missing or unsafe core module: '.$path);
+        $module = file_get_contents($file);
+        brendyTestAssert(is_string($module) && str_starts_with($module, $header), 'Core module guard missing: '.$path);
+        $source .= substr($module, strlen($header));
+    }
+    return $source;
+}

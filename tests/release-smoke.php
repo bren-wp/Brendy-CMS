@@ -58,13 +58,13 @@ return array(
         $root = dirname(__DIR__);
         $db = (string)file_get_contents($root . DS . 'jezgra' . DS . 'apstraktno' . DS . 'brendy-json-database.class.php');
         brendyTestAssert(substr_count($db, 'Filesystem::readFileBounded') >= 3, 'Core JSON database is not consistently using bounded descriptor reads.');
-        $functions = (string)file_get_contents($root . DS . 'jezgra' . DS . 'functions.php');
+        $functions = brendyTestCoreSource();
         brendyTestAssert(strpos($functions, 'function brendyParsePhpSourceFile') !== false, 'Shared bounded PHP source parser is missing.');
         brendyTestAssert(strpos($functions, 'Filesystem::readFileBounded($filename') !== false, 'Shared PHP source parser is not using bounded reads.');
     },
     'media manager resolves only requested page' => static function () {
         $root = dirname(__DIR__);
-        $functions = (string)file_get_contents($root . DS . 'jezgra' . DS . 'functions.php');
+        $functions = brendyTestCoreSource();
         brendyTestAssert(strpos($functions, 'function mediaManagerImagePage') !== false, 'Paged Media Manager helper is missing.');
         $slicePos = strpos($functions, 'array_slice($files, $offset, $itemsPerPage)');
         $resolvePos = strpos($functions, 'mediaManagerResolveImageItems($pageFiles');
@@ -151,7 +151,7 @@ return array(
         }
     },
     'generated XML uses descriptor snapshot contract' => static function () {
-        $functions = (string)file_get_contents(dirname(__DIR__) . DS . 'jezgra' . DS . 'functions.php');
+        $functions = brendyTestCoreSource();
         $start = strpos($functions, 'function serveGeneratedXmlFile');
         $end = strpos($functions, 'function sendJsonResponse', $start === false ? 0 : $start);
         brendyTestAssert($start !== false && $end !== false && $end > $start, 'Generated XML responder was not found.');
@@ -161,7 +161,7 @@ return array(
     },
 
     'uploaded-file commit remains staged and no-clobber' => static function () {
-        $functions = (string)file_get_contents(dirname(__DIR__) . DS . 'jezgra' . DS . 'functions.php');
+        $functions = brendyTestCoreSource();
         $start = strpos($functions, 'function moveUploadedFileSafely');
         $end = strpos($functions, '// Add a new category to the system', $start === false ? 0 : $start);
         brendyTestAssert($start !== false && $end !== false && $end > $start, 'Safe upload helper was not found.');
@@ -171,7 +171,7 @@ return array(
         brendyTestAssert(strpos($body, 'return move_uploaded_file($temporaryFile, $destination)') === false, 'Upload helper can still overwrite the final destination directly.');
     },
     'image validator rejects path-like original names' => static function () {
-        $functions = (string)file_get_contents(dirname(__DIR__) . DS . 'jezgra' . DS . 'functions.php');
+        $functions = brendyTestCoreSource();
         $start = strpos($functions, 'function validateUploadedImage');
         $end = strpos($functions, 'function brendySanitizeContentHtml', $start === false ? 0 : $start);
         brendyTestAssert($start !== false && $end !== false && $end > $start, 'Image upload validator was not found.');
@@ -182,7 +182,7 @@ return array(
     'language databases enforce the 2 MiB store limit' => static function () {
         $root = dirname(__DIR__);
         $language = (string)file_get_contents($root . DS . 'jezgra' . DS . 'language.class.php');
-        $functions = (string)file_get_contents($root . DS . 'jezgra' . DS . 'functions.php');
+        $functions = brendyTestCoreSource();
         $installer = (string)file_get_contents($root . DS . 'install.php');
         brendyTestAssert(substr_count($language, 'new BrendyJsonDatabase($filename, false, 2097152)') >= 2, 'Runtime language loader does not enforce the 2 MiB database limit.');
         brendyTestAssert(strpos($language, 'new BrendyJsonDatabase($file, false, 2097152)') !== false, 'Runtime language discovery does not enforce the 2 MiB database limit.');
@@ -190,7 +190,7 @@ return array(
         brendyTestAssert(strpos($installer, 'new BrendyJsonDatabase($file, false, 2097152)') !== false, 'Installer language discovery does not enforce the 2 MiB database limit.');
     },
     'restricted downloads stay on one descriptor' => static function () {
-        $functions = (string)file_get_contents(dirname(__DIR__) . DS . 'jezgra' . DS . 'functions.php');
+        $functions = brendyTestCoreSource();
         $start = strpos($functions, 'function downloadRestrictedFile');
         $end = strpos($functions, 'function brendySanitizeContentHtml', $start === false ? 0 : $start);
         brendyTestAssert($start !== false && $end !== false && $end > $start, 'Restricted download helper was not found.');
@@ -201,7 +201,7 @@ return array(
     },
 
     'attachment validator uses descriptor snapshots' => static function () {
-        $functions = (string)file_get_contents(dirname(__DIR__) . DS . 'jezgra' . DS . 'functions.php');
+        $functions = brendyTestCoreSource();
         $start = strpos($functions, 'function validateUploadedAttachment');
         $end = strpos($functions, 'function validateUploadedImage', $start === false ? 0 : $start);
         brendyTestAssert($start !== false && $end !== false && $end > $start, 'Attachment validator was not found.');
@@ -224,7 +224,7 @@ return array(
             'System Health extension scanner detail was not updated for package-level scans.');
     },
     'extension lifecycle entry points are serialized' => static function () {
-        $source = (string)file_get_contents(dirname(__DIR__) . DS . 'jezgra' . DS . 'functions.php');
+        $source = brendyTestCoreSource();
         foreach (array('installBrendyExtensionArchive', 'deleteBrendyExtension', 'activateTheme', 'activatePlugin', 'deactivatePlugin', 'removeBrendyPluginState') as $function) {
             $start = strpos($source, 'function ' . $function . '(');
             brendyTestAssert($start !== false, 'Missing extension lifecycle entry point: ' . $function);
@@ -267,7 +267,7 @@ return array(
 
             $pluginRule = (string)file_get_contents(dirname(__DIR__) . DS . 'jezgra' . DS . 'pokretanje' . DS . 'pravila' . DS . '60.plugins.php');
             $themeRule = (string)file_get_contents(dirname(__DIR__) . DS . 'jezgra' . DS . 'pokretanje' . DS . 'pravila' . DS . '99.themes.php');
-            $functions = (string)file_get_contents(dirname(__DIR__) . DS . 'jezgra' . DS . 'functions.php');
+            $functions = brendyTestCoreSource();
             brendyTestAssert(strpos($pluginRule, 'brendyPluginClassNameForDirectory($themeDirectory, true)') !== false,
                 'Inactive theme companion load target still assumes directory == PHP class.');
             brendyTestAssert(strpos($themeRule, 'getPluginByDirectory($site->theme())') !== false,
@@ -297,7 +297,7 @@ return array(
             brendyTestAssert(brendyReadThemeLanguageFile($invalid) === false, 'Malformed theme language JSON was accepted.');
             brendyTestAssert(brendyReadThemeLanguageFile($missingData) === false, 'Theme language file without theme-data was accepted.');
 
-            $source = (string)file_get_contents(dirname(__DIR__) . DS . 'jezgra' . DS . 'functions.php');
+            $source = brendyTestCoreSource();
             $languageCheck = strpos($source, 'brendyReadThemeLanguageFile($defaultLanguageFile) === false');
             $installHook = strpos($source, '$installFile = $themeRoot . \'install.php\';');
             brendyTestAssert($languageCheck !== false && $installHook !== false && $languageCheck < $installHook,
@@ -307,7 +307,7 @@ return array(
 
     'theme installer explicit failure prevents lifecycle commit' => static function () {
         $root = dirname(__DIR__);
-        $source = (string)file_get_contents($root . DS . 'jezgra' . DS . 'functions.php');
+        $source = brendyTestCoreSource();
         $hookPos = strpos($source, '$installResult = include_once($installFile);');
         $rejectPos = strpos($source, 'if ($installResult === false)', $hookPos !== false ? $hookPos : 0);
         $commitPos = strpos($source, '$site->set(array(\'theme\' => $themeDirectory))', $hookPos !== false ? $hookPos : 0);
