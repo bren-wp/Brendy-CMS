@@ -27,6 +27,65 @@ function moveTypeLabel($current, $target, $L) {
 	return isset($labels[$target]) ? $labels[$target] : $target;
 }
 
+// Jedinstveni pregled pretraživanja svih statusa sadržaja.
+$statusLabels = array(''=>'All content types', 'published'=>'Pages', 'sticky'=>'Sticky',
+    'static'=>'Static', 'scheduled'=>'Scheduled', 'draft'=>'Draft', 'autosave'=>'Autosave');
+$filterQuery = is_array($contentFilter) ? $contentFilter['query'] : '';
+$filterType = is_array($contentFilter) ? $contentFilter['type'] : '';
+$contentUrl = HTML_PATH_ADMIN_ROOT.'content';
+?>
+<form method="get" action="<?php echo Theme::escape($contentUrl) ?>" class="brendy-content-filter mb-4" role="search" aria-label="<?php echo Theme::escape($L->g('Search content')) ?>">
+    <div>
+        <label for="brendy-content-query" class="form-label"><?php echo Theme::escape($L->g('Search content')) ?></label>
+        <input id="brendy-content-query" type="search" name="content_q" maxlength="200" class="form-control" value="<?php echo Theme::escape($filterQuery) ?>" placeholder="<?php echo Theme::escape($L->g('Search by title or URL')) ?>">
+    </div>
+    <div>
+        <label for="brendy-content-type" class="form-label"><?php echo Theme::escape($L->g('Content type')) ?></label>
+        <select id="brendy-content-type" name="content_type" class="form-select">
+            <?php foreach ($statusLabels as $value=>$label): ?>
+                <option value="<?php echo Theme::escape($value) ?>"<?php if ($filterType === $value) echo ' selected' ?>><?php echo Theme::escape($L->g($label)) ?></option>
+            <?php endforeach; ?>
+        </select>
+    </div>
+    <div class="brendy-content-filter-actions">
+        <button type="submit" class="btn btn-primary"><i class="bi bi-search" aria-hidden="true"></i> <?php echo Theme::escape($L->g('Search')) ?></button>
+        <?php if ($contentFilterActive): ?><a class="btn btn-outline-secondary" href="<?php echo Theme::escape($contentUrl) ?>"><?php echo Theme::escape($L->g('Clear')) ?></a><?php endif; ?>
+    </div>
+</form>
+<?php if ($contentFilterActive): ?>
+    <?php if ($contentFilter === false): ?>
+        <div class="alert alert-warning" role="alert"><?php echo Theme::escape($L->g('Invalid search filters')) ?></div>
+    <?php else: ?>
+        <p class="text-muted"><?php echo Theme::escape($L->g('Search results')) ?>: <strong><?php echo (int)$contentFilter['total'] ?></strong></p>
+        <?php if (empty($contentFilter['rows'])): ?>
+            <p class="text-muted"><?php echo Theme::escape($L->g('No results found')) ?></p>
+        <?php else: ?>
+            <div class="table-responsive brendy-table-shell"><table class="table mb-0 brendy-filter-results">
+                <thead><tr><th scope="col"><?php echo Theme::escape($L->g('Title')) ?></th><th scope="col"><?php echo Theme::escape($L->g('Content type')) ?></th><th scope="col"><?php echo Theme::escape($L->g('Actions')) ?></th></tr></thead>
+                <tbody>
+                <?php foreach ($contentFilter['rows'] as $row):
+                    $editUrl = HTML_PATH_ADMIN_ROOT.'edit-content/'.brendyPageKeyUrlPath($row['key']); ?>
+                    <tr><td><a class="brendy-content-title-link" href="<?php echo Theme::escape($editUrl) ?>"><?php echo Theme::escape($row['title'] !== '' ? $row['title'] : $L->g('Empty title')) ?></a><div class="small text-muted brendy-code-break"><?php echo Theme::escape($row['key']) ?></div></td>
+                    <td><?php echo Theme::escape($L->g($statusLabels[$row['type']])) ?></td>
+                    <td><a class="btn btn-sm btn-outline-secondary" href="<?php echo Theme::escape($editUrl) ?>"><?php echo Theme::escape($L->g('Edit')) ?></a></td></tr>
+                <?php endforeach; ?>
+                </tbody></table></div>
+            <?php if ($contentFilter['pages'] > 1): ?>
+                <nav class="d-flex flex-wrap align-items-center gap-2 mt-3" aria-label="<?php echo Theme::escape($L->g('Page navigation')) ?>">
+                    <?php foreach (array(-1=>'Previous', 1=>'Next') as $delta=>$label):
+                        if ($delta === 1): ?><span class="text-muted"><?php echo (int)$contentFilter['page'].' / '.(int)$contentFilter['pages'] ?></span><?php endif;
+                        $target = $contentFilter['page'] + $delta;
+                        if ($target < 1 || $target > $contentFilter['pages']) continue;
+                        $href = $contentUrl.'?'.http_build_query(array('content_q'=>$filterQuery,'content_type'=>$filterType,'page'=>$target), '', '&', PHP_QUERY_RFC3986); ?>
+                        <a class="btn btn-outline-secondary btn-sm" href="<?php echo Theme::escape($href) ?>"><?php echo Theme::escape($L->g($label)) ?></a>
+                    <?php endforeach; ?>
+                </nav>
+            <?php endif; ?>
+        <?php endif; ?>
+    <?php endif; ?>
+<?php return; endif; ?>
+<?php
+
 // Render one content row. When nesting is enabled the same renderer is reused
 // recursively, avoiding a separate (and historically divergent) child-row path.
 function tableRow($pageKey, $type, $isSticky = false, $renderChildren = false, $depth = 0, $allowedKeys = null) {

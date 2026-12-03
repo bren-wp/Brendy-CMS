@@ -1120,5 +1120,11 @@
   "Local SEO counts are not confirmed search engine index counts.": "Lokalni SEO podaci ne predstavljaju potvrđeni broj indeksiranih stranica u tražilicama.",
   "Sitemap plugin is not enabled.": "Dodatak Sitemap nije aktiviran.",
   "move-up": "Pomakni gore",
-  "move-down": "Pomakni dolje"
+  "move-down": "Pomakni dolje",
+  "all-content-types": "Sve vrste sadržaja",
+  "search-content": "Pretraži sadržaj",
+  "search-by-title-or-url": "Pretraži prema naslovu ili URL-u",
+  "content-type": "Vrsta sadržaja",
+  "invalid-search-filters": "Neispravni filtri pretraživanja.",
+  "search-results": "Rezultati pretraživanja"
 }

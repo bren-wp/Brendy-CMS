@@ -1231,3 +1231,9 @@ html[data-brendy-admin-theme="dark"] .xdsoft_datetimepicker .xdsoft_timepicker .
 .brendy-sort-placeholder { border: 1px dashed var(--bs-secondary-color); min-height: 2.5rem; background: var(--bs-tertiary-bg); }
 .list-group-sortable > li[data-plugin] { cursor: grab; min-height: 3rem; }
 .list-group-sortable .ui-sortable-helper { cursor: grabbing; }
+
+/* Prilagodljivi filtri sadržaja s postojećim Brendy dizajnerskim tokenima. */
+.brendy-content-filter { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; gap: .75rem; align-items: end; padding: 1rem; border: 1px solid var(--brendy-admin-border); background: var(--brendy-admin-surface); border-radius: .75rem; }
+.brendy-content-filter-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.brendy-filter-results td:first-child { overflow-wrap: anywhere; }
+@media (max-width: 767.98px) { .brendy-content-filter { grid-template-columns: minmax(0, 1fr); } .brendy-content-filter-actions > * { flex: 1 1 auto; } }

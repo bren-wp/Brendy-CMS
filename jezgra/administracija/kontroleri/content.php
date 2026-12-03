@@ -40,6 +40,16 @@ function filterContentOwner($list) {
 // ============================================================================
 
 $isAuthor = checkRole(array('author'), false);
+require_once dirname(__DIR__, 2).'/pomocnici/admin-content-search.class.php';
+$contentFilterActive = array_key_exists('content_q', $_GET) || array_key_exists('content_type', $_GET);
+$contentFilter = null;
+if ($contentFilterActive) {
+    $contentFilter = BrendyAdminContentSearch::find(
+        $pages->db, $_GET['content_q'] ?? '', $_GET['content_type'] ?? '',
+        $url->pageNumber(), (bool)$isAuthor, $isAuthor ? $login->username() : null
+    );
+}
+if (!$contentFilterActive) {
 $published = $pages->getList(
 	$url->pageNumber(), ITEMS_PER_PAGE_ADMIN,
 	true, false, false, false, false, false,
@@ -64,6 +74,8 @@ if ($isAuthor) {
 // Check if out of range the pageNumber
 if (empty($published) && $url->pageNumber()>1) {
 	Redirect::page('content');
+}
+
 }
 
 // Title of the page
