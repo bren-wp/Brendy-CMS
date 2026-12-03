@@ -375,6 +375,12 @@ echo BrendyAdminUi::formInputHidden(array(
 		'tip' => $L->g('Emails will be sent from this address')
 	));
 
+	echo BrendyAdminUi::formInputText(array(
+        'name'=>'contactEmail','label'=>$L->g('Contact recipient email'),'value'=>$site->contactEmail(),
+        'type'=>'email','autocomplete'=>'email','class'=>'','placeholder'=>'',
+        'tip'=>$L->g('Leave empty to disable delivery from public contact forms')
+    ));
+
 	echo BrendyAdminUi::formTitle(array('title' => $L->g('Autosave')));
 
 	echo BrendyAdminUi::formInputText(array(

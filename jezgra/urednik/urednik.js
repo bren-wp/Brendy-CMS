@@ -456,6 +456,7 @@
 			convert_unsafe_embeds: true,
 			allow_html_in_comments: false,
 			invalid_elements: 'script,iframe,object,embed,form,input,button,textarea,select,option,meta,link,base,style',
+			extended_valid_elements: 'video[src|controls|preload|playsinline|class],audio[src|controls|preload|class],time[datetime|class],details[class],summary[class]',
 			content_css: String(config.contentCss || ''),
 			cache_suffix: '?v=' + encodeURIComponent(String(config.build || '1')),
 			image_description: true,
@@ -528,6 +529,13 @@
 		initialize: startEditor,
 		getContent: window.editorGetContent,
 		insertHtml: window.editorInsertHtml,
+        replaceIfUnchanged: function(expected,next) {
+            if (typeof expected !== 'string' || typeof next !== 'string' || next.length > 2000000 || editorContent() !== expected) return false;
+            var ed=activeEditor();
+            if(ed) { ed.undoManager.transact(function(){ed.setContent(next);}); ed.save(); }
+            else {var field=textarea();if(!field)return false;field.value=next;field.dispatchEvent(new Event('input',{bubbles:true}));}
+            markDirty();return true;
+        },
 		saveLocalDraft: saveLocalDraft,
 		clearLocalDraft: clearLocalDraft,
 		isDirty: function () { return dirty; }

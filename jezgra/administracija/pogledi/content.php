@@ -1,6 +1,13 @@
 <?php defined('BRENDY') or die('Brendy CMS.');
 
 echo BrendyAdminUi::pageTitle(array('title'=>$L->g('Content'), 'icon'=>'archive'));
+if (!empty($contentOrderActive)) {
+    include __DIR__.'/content-order.php';
+    return;
+}
+if (!empty($canOrderContent)) {
+    echo '<p><a class="btn btn-outline-secondary" href="'.Theme::escape(HTML_PATH_ADMIN_ROOT.'content?order_parent=').'"><i class="bi bi-arrows-move" aria-hidden="true"></i> '.Theme::escape($L->g('Reorder static pages')).'</a></p>';
+}
 
 function moveTypeIcon($type) {
 	$icons = array(
@@ -26,6 +33,91 @@ function moveTypeLabel($current, $target, $L) {
 	);
 	return isset($labels[$target]) ? $labels[$target] : $target;
 }
+
+// Jedinstveni pregled pretraživanja svih statusa sadržaja.
+$statusLabels = array(''=>'All content types', 'published'=>'Pages', 'sticky'=>'Sticky',
+    'static'=>'Static', 'scheduled'=>'Scheduled', 'draft'=>'Draft', 'autosave'=>'Autosave');
+$filterQuery = is_array($contentFilter) ? $contentFilter['query'] : '';
+$filterType = is_array($contentFilter) ? $contentFilter['type'] : '';
+$contentUrl = HTML_PATH_ADMIN_ROOT.'content';
+?>
+<form method="get" action="<?php echo Theme::escape($contentUrl) ?>" class="brendy-content-filter mb-4" role="search" aria-label="<?php echo Theme::escape($L->g('Search content')) ?>">
+    <div>
+        <label for="brendy-content-query" class="form-label"><?php echo Theme::escape($L->g('Search content')) ?></label>
+        <input id="brendy-content-query" type="search" name="content_q" maxlength="200" class="form-control" value="<?php echo htmlspecialchars($filterQuery, ENT_QUOTES | ENT_SUBSTITUTE, CHARSET) ?>" placeholder="<?php echo Theme::escape($L->g('Search by title or URL')) ?>">
+    </div>
+    <div>
+        <label for="brendy-content-type" class="form-label"><?php echo Theme::escape($L->g('Content type')) ?></label>
+        <select id="brendy-content-type" name="content_type" class="form-select">
+            <?php foreach ($statusLabels as $value=>$label): ?>
+                <option value="<?php echo Theme::escape($value) ?>"<?php if ($filterType === $value) echo ' selected' ?>><?php echo Theme::escape($L->g($label)) ?></option>
+            <?php endforeach; ?>
+        </select>
+    </div>
+    <div class="brendy-content-filter-actions">
+        <button type="submit" class="btn btn-primary"><i class="bi bi-search" aria-hidden="true"></i> <?php echo Theme::escape($L->g('Search')) ?></button>
+        <?php if ($contentFilterActive): ?><a class="btn btn-outline-secondary" href="<?php echo Theme::escape($contentUrl) ?>"><?php echo Theme::escape($L->g('Clear')) ?></a><?php endif; ?>
+    </div>
+</form>
+<?php if ($contentFilterActive): ?>
+    <?php if ($contentFilter === false): ?>
+        <div class="alert alert-warning" role="alert"><?php echo Theme::escape($L->g('Invalid search filters')) ?></div>
+    <?php else: ?>
+        <p class="text-muted"><?php echo Theme::escape($L->g('Search results')) ?>: <strong><?php echo (int)$contentFilter['total'] ?></strong></p>
+        <?php if (empty($contentFilter['rows'])): ?>
+            <p class="text-muted"><?php echo Theme::escape($L->g('No results found')) ?></p>
+        <?php else: ?>
+            <?php $bulkEnabled = isset($security) && is_object($security) && method_exists($security, 'getTokenCSRF'); ?>
+            <?php if ($bulkEnabled): ?>
+            <form method="post" action="<?php echo Theme::escape($contentUrl) ?>" class="brendy-bulk-form">
+                <input type="hidden" name="tokenCSRF" value="<?php echo Theme::escape($security->getTokenCSRF()) ?>">
+                <div class="brendy-bulk-toolbar mb-3">
+                    <div><label class="form-label" for="brendy-bulk-type"><?php echo Theme::escape($L->g('Bulk change status')) ?></label>
+                    <select class="form-select" id="brendy-bulk-type" name="bulk_type" required>
+                        <option value=""><?php echo Theme::escape($L->g('Content type')) ?></option>
+                        <?php foreach (array('published','sticky','static','draft') as $type): ?>
+                        <option value="<?php echo Theme::escape($type) ?>"><?php echo Theme::escape($L->g($statusLabels[$type])) ?></option>
+                        <?php endforeach; ?>
+                    </select></div>
+                    <div><label class="form-check"><input class="form-check-input" type="checkbox" name="bulk_confirm" value="1" required>
+                        <span class="form-check-label"><?php echo Theme::escape($L->g('Confirm status change for selected content')) ?></span></label>
+                    <button class="btn btn-primary" type="submit"><?php echo Theme::escape($L->g('Apply to selected')) ?></button></div>
+                    <p class="small text-muted mb-0"><?php echo Theme::escape($L->g('Select all descendants when changing a parent. Scheduled and autosave content cannot be changed in bulk.')) ?></p>
+                </div>
+            <?php endif; ?>
+            <div class="table-responsive brendy-table-shell"><table class="table mb-0 brendy-filter-results">
+                <thead><tr><?php if ($bulkEnabled): ?><th scope="col"><?php echo Theme::escape($L->g('Select')) ?></th><?php endif; ?><th scope="col"><?php echo Theme::escape($L->g('Title')) ?></th><th scope="col"><?php echo Theme::escape($L->g('Content type')) ?></th><th scope="col"><?php echo Theme::escape($L->g('Actions')) ?></th></tr></thead>
+                <tbody>
+                <?php foreach ($contentFilter['rows'] as $row):
+                    $editUrl = HTML_PATH_ADMIN_ROOT.'edit-content/'.brendyPageKeyUrlPath($row['key']); ?>
+                    <tr><?php if ($bulkEnabled): ?><td>
+                    <?php if (in_array($row['type'], array('published','sticky','static','draft'), true) && isset($row['version'])): ?>
+                        <input class="form-check-input" type="checkbox" name="bulk_selection[]" value="<?php echo Theme::escape($row['key'].':'.$row['version']) ?>" aria-label="<?php echo Theme::escape($L->g('Select').' '.$row['key']) ?>">
+                    <?php else: ?><span aria-hidden="true">—</span><?php endif; ?>
+                    </td><?php endif; ?><td><a class="brendy-content-title-link" href="<?php echo Theme::escape($editUrl) ?>"><?php echo Theme::escape($row['title'] !== '' ? $row['title'] : $L->g('Empty title')) ?></a><div class="small text-muted brendy-code-break"><?php echo Theme::escape($row['key']) ?></div></td>
+                    <td><?php echo Theme::escape($L->g($statusLabels[$row['type']])) ?></td>
+                    <td><a class="btn btn-sm btn-outline-secondary" href="<?php echo Theme::escape($editUrl) ?>"><?php echo Theme::escape($L->g('Edit')) ?></a>
+                    <?php if (!empty($canOrderContent) && $row['type'] === 'static'): ?>
+                    <a class="btn btn-sm btn-outline-secondary" href="<?php echo Theme::escape($contentUrl.'?'.http_build_query(array('order_parent'=>BrendyAdminContentOrder::parentOf($row['key'])), '', '&', PHP_QUERY_RFC3986)) ?>"><?php echo Theme::escape($L->g('Reorder static pages')) ?></a>
+                    <?php endif; ?></td></tr>
+                <?php endforeach; ?>
+                </tbody></table></div>
+            <?php if ($bulkEnabled): ?></form><?php endif; ?>
+            <?php if ($contentFilter['pages'] > 1): ?>
+                <nav class="d-flex flex-wrap align-items-center gap-2 mt-3" aria-label="<?php echo Theme::escape($L->g('Page navigation')) ?>">
+                    <?php foreach (array(-1=>'Previous', 1=>'Next') as $delta=>$label):
+                        if ($delta === 1): ?><span class="text-muted"><?php echo (int)$contentFilter['page'].' / '.(int)$contentFilter['pages'] ?></span><?php endif;
+                        $target = $contentFilter['page'] + $delta;
+                        if ($target < 1 || $target > $contentFilter['pages']) continue;
+                        $href = $contentUrl.'?'.http_build_query(array('content_q'=>$filterQuery,'content_type'=>$filterType,'page'=>$target), '', '&', PHP_QUERY_RFC3986); ?>
+                        <a class="btn btn-outline-secondary btn-sm" href="<?php echo Theme::escape($href) ?>"><?php echo Theme::escape($L->g($label)) ?></a>
+                    <?php endforeach; ?>
+                </nav>
+            <?php endif; ?>
+        <?php endif; ?>
+    <?php endif; ?>
+<?php return; endif; ?>
+<?php
 
 // Render one content row. When nesting is enabled the same renderer is reused
 // recursively, avoiding a separate (and historically divergent) child-row path.
@@ -91,7 +183,7 @@ function tableRow($pageKey, $type, $isSticky = false, $renderChildren = false, $
 
 	echo '<td class="contentTools pt-3 text-center align-middle">'.PHP_EOL;
 	echo '<div class="dropdown actionsDropdown">';
-	echo '<button class="btn btn-link text-secondary p-1 actionsDropdownToggle" type="button" data-bs-toggle="dropdown" data-bs-boundary="viewport" aria-haspopup="true" aria-expanded="false" title="'.Theme::escape($L->g('Actions')).'"><i class="bi bi-three-dots-vertical" aria-hidden="true"></i></button>';
+	echo '<button class="btn btn-link text-secondary p-1 actionsDropdownToggle" type="button" data-bs-toggle="dropdown" data-bs-boundary="viewport" aria-haspopup="true" aria-expanded="false" aria-label="'.Theme::escape($L->g('Actions')).'" title="'.Theme::escape($L->g('Actions')).'"><i class="bi bi-three-dots-vertical" aria-hidden="true"></i></button>';
 	echo '<div class="dropdown-menu dropdown-menu-end">';
 
 	// View / Edit

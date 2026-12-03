@@ -435,3 +435,55 @@ body.brendy-theme :where([data-brendy-collapse-target]) {
 	.brendy-plugin-region,
 	.brendy-related { width: min(100% - 1.25rem, var(--sadrzaj-width)); }
 }
+
+/* Zajednički prikaz stvarnih sadržajnih blokova. */
+.brendy-block-section,.brendy-block-container,.brendy-block-faq { margin-block:1.25rem; }
+.brendy-block-columns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.25rem; margin-block:1rem; }
+.brendy-block-columns > * { min-width:0; overflow-wrap:anywhere; }
+.brendy-block-spacer { margin:0; }
+.brendy-block-spacer-small { min-height:1rem; }
+.brendy-block-spacer-medium { min-height:2rem; }
+.brendy-block-spacer-large { min-height:4rem; }
+.brendy-block-table { width:100%; border-collapse:collapse; }
+.brendy-block-table th,.brendy-block-table td { border:1px solid currentColor; padding:.5rem; overflow-wrap:anywhere; }
+@media (max-width:575.98px) { .brendy-block-columns { grid-template-columns:minmax(0,1fr); } }
+
+body.brendy-theme .brendy-content-button { display:inline-block; padding:.6rem 1rem; border-radius:.5rem; background:#2563eb; color:#fff; text-decoration:none; }
+body.brendy-theme .brendy-content-callout { padding:1rem; border:1px solid currentColor; border-radius:.5rem; margin-block:1rem; }
+
+/* Dodatni sadržajni blokovi, zajednički javni i urednički prikaz. */
+.brendy-block-gallery-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr)); gap:1rem; }
+.brendy-block-gallery-grid figure { margin:0; }
+.brendy-block-gallery-grid img,.brendy-block-team img,.brendy-block-portfolio img { max-width:100%; height:auto; border-radius:.4rem; }
+.brendy-block-service,.brendy-block-pricing,.brendy-block-team,.brendy-block-testimonial,.brendy-block-portfolio,.brendy-block-accordion { border:1px solid currentColor; border-radius:.5rem; padding:1rem; margin-block:1rem; }
+.brendy-block-price { font-size:1.5em; font-weight:600; }
+.brendy-block-icon-small { font-size:1em; } .brendy-block-icon-medium { font-size:1.5em; } .brendy-block-icon-large { font-size:2em; }
+.brendy-block-accordion summary { cursor:pointer; font-weight:600; }
+.brendy-block-contact p { white-space:pre-line; }
+
+.brendy-block-media video,.brendy-block-media audio { max-width:100%; width:100%; }
+.brendy-block-slider-track { display:flex; gap:1rem; overflow-x:auto; scroll-snap-type:x mandatory; position:relative; }
+.brendy-block-slider-track > figure { flex:0 0 100%; min-width:0; margin:0; scroll-snap-align:start; }
+.brendy-block-slider-track img { width:100%; height:auto; }
+.brendy-block-controls { display:flex; flex-wrap:wrap; gap:.5rem; margin-block:.75rem; }
+.brendy-block-controls button,.brendy-block-dialog button { border:1px solid currentColor; border-radius:.4rem; padding:.5rem .85rem; background:transparent; color:inherit; }
+.brendy-block-controls [aria-selected=true] { font-weight:700; border-width:2px; }
+.brendy-block-tabs [hidden] { display:none !important; }
+.brendy-block-dialog { max-width:min(90vw,40rem); max-height:85vh; padding:1.5rem; border-radius:.75rem; }
+.brendy-block-dialog::backdrop { background:rgba(0,0,0,.6); }
+.brendy-block-countdown-value { font-size:clamp(1.3rem,4vw,2rem); font-variant-numeric:tabular-nums; font-weight:700; }
+
+.brendy-layout-section { margin-block:1.25rem; }
+.brendy-layout-columns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; }
+.brendy-layout-column { min-width:0; overflow-wrap:anywhere; }
+@media (max-width:575.98px) { .brendy-layout-columns { grid-template-columns:minmax(0,1fr); } }
+
+.brendy-block-map { display:grid; gap:.75rem; margin-block:1rem; }
+.brendy-map-frame { width:100%; min-height:300px; border:0; border-radius:.5rem; }
+
+.brendy-contact-form { display:grid; gap:.75rem; max-width:42rem; }
+.brendy-contact-form label { display:grid; gap:.3rem; }
+.brendy-contact-form label[hidden] { display:none !important; }
+.brendy-contact-form input,.brendy-contact-form textarea { width:100%; min-width:0; border:1px solid currentColor; border-radius:.4rem; padding:.6rem; color:inherit; background:transparent; }
+.brendy-contact-form textarea { min-height:8rem; }
+.brendy-contact-form button { justify-self:start; border:1px solid currentColor; border-radius:.4rem; padding:.65rem 1rem; color:inherit; background:transparent; }

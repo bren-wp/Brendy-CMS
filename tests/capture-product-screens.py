@@ -5,6 +5,7 @@ Only the generated PNG files and README gallery are published. No site data,
 credentials, sessions, server logs or installation configuration are committed.
 """
 import os
+import json
 import pathlib
 import re
 import secrets
@@ -17,6 +18,7 @@ from playwright.sync_api import sync_playwright
 
 root = pathlib.Path(__file__).resolve().parent.parent
 out = root / 'branding/screenshots'
+verify_content = os.environ.get('BRENDY_VERIFY_CONTENT_MOVE') == '1'
 names = ('installer', 'login', 'dashboard', 'content', 'editor', 'themes', 'extensions', 'website', 'website-mobile')
 with tempfile.TemporaryDirectory(prefix='brendy-capture-') as tmp:
     temp = pathlib.Path(tmp)
@@ -35,6 +37,12 @@ with tempfile.TemporaryDirectory(prefix='brendy-capture-') as tmp:
         port = sock.getsockname()[1]
     base = f'http://127.0.0.1:{port}'
     conf = temp / 'httpd.conf'
+    mail_capture = temp / 'mail-capture'
+    mail_capture.mkdir(mode=0o700)
+    subprocess.run(['sudo','chown','www-data:www-data',str(mail_capture)],check=True)
+    sendmail = temp / 'sendmail-test'
+    sendmail.write_text('#!/bin/sh\ncat >> "'+str(mail_capture/'messages')+'"\n',encoding='utf-8')
+    sendmail.chmod(0o755)
     modules = ['mpm_prefork','authz_core','authz_host','access_compat','dir','mime','rewrite','headers','autoindex','negotiation','expires','filter','deflate','env']
     conf.write_text(
         f'ServerRoot "{temp}"\nListen 127.0.0.1:{port}\nServerName 127.0.0.1:{port}\nUseCanonicalName On\nPidFile "{temp}/httpd.pid"\nErrorLog "{temp}/error.log"\nLogLevel warn\nUser www-data\nGroup www-data\nTypesConfig /etc/mime.types\n'
@@ -42,6 +50,7 @@ with tempfile.TemporaryDirectory(prefix='brendy-capture-') as tmp:
         + 'LoadModule php_module /usr/lib/apache2/modules/libphp8.3.so\n'
         + 'PHPIniDir /etc/php/8.3/apache2\n'
         + f'php_value session.save_path "{sessions}"\n'
+        + f'php_admin_value sendmail_path "{sendmail}"\n'
         + f'DocumentRoot "{site}"\nDirectoryIndex index.php\n<Directory "{site}">\nAllowOverride All\nOptions FollowSymLinks\nRequire local\n</Directory>\n'
         + '<FilesMatch "\\.php$">\nSetHandler application/x-httpd-php\n</FilesMatch>\n',
         encoding='utf-8')
@@ -70,6 +79,7 @@ with tempfile.TemporaryDirectory(prefix='brendy-capture-') as tmp:
                     raise RuntimeError(f'Page unavailable: {url}, {response.status if response else "no response"}')
                 page.locator(selector).first.wait_for(state='visible')
             def shot(name):
+                if verify_content: return
                 page.evaluate('document.fonts.ready')
                 page.wait_for_timeout(250)
                 page.screenshot(path=str(captured/(name+'.png')),animations='disabled')
@@ -133,6 +143,154 @@ with tempfile.TemporaryDirectory(prefix='brendy-capture-') as tmp:
             print('[LOGIN] HTTP status '+str(login.value.status),flush=True)
             page.locator('#dashboard').wait_for(state='visible',timeout=20000)
             shot('dashboard')
+            if verify_content:
+                # Stvarni HTTP zahtjevi, instalirani CMS, stvarne datoteke i JSON.
+                # Testni sadržaj i privremene vjerodajnice nikada se ne objavljuju.
+                data = site / 'sadrzaj'
+                def read_file(path):
+                    return subprocess.check_output(['sudo','cat',str(path)])
+                def page_db():
+                    raw=read_file(data/'databases/pages.php')
+                    return json.loads(raw.split(b'\n',1)[1])
+                def create_static(slug, parent='', custom_content=None):
+                    open_page('/admin/new-content','#jstitle')
+                    token=page.locator('#jsform input[name=tokenCSRF]').input_value()
+                    uuid=page.locator('#jsform input[name=uuid]').input_value()
+                    content=custom_content if custom_content is not None else '<p>Acceptance '+slug+'</p>'
+                    response=context.request.post(base+'/admin/new-content',form={
+                        'tokenCSRF':token,'uuid':uuid,'type':'static','title':slug,
+                        'slug':slug,'parent':parent,'content':content
+                    },headers={'Origin':base,'Sec-Fetch-Site':'same-origin'},max_redirects=0)
+                    assert response.status in (301,302,303), ('Create HTTP',response.status)
+                    key=parent+'/'+slug if parent else slug
+                    row=page_db()[key]
+                    assert row['uuid']==uuid and row['type']=='static', 'Create identity or type mismatch'
+                    assert content.encode() in read_file(data/'pages'/key/'index.txt'), 'Content not persisted'
+                    return key
+                source=create_static('qa-move-source')
+                child=create_static('qa-move-child',source)
+                target=create_static('qa-move-target')
+                before=page_db()
+                source_bytes=read_file(data/'pages'/source/'index.txt')
+                child_bytes=read_file(data/'pages'/child/'index.txt')
+                open_page('/admin/content?order_parent=','#brendy-move-form')
+                form=page.locator('#brendy-move-form')
+                csrf=form.locator('input[name=tokenCSRF]').input_value()
+                src=form.locator('#brendy-move-source option[data-page-key="'+source+'"]').get_attribute('value')
+                dst=form.locator('#brendy-move-target option[data-page-key="'+target+'"]').get_attribute('value')
+                payload={'tokenCSRF':csrf,'move_source':src,'move_target':dst,'move_confirm':'1'}
+                def move_post(fields,origin=base):
+                    return context.request.post(base+'/admin/content',form=fields,
+                        headers={'Origin':origin,'Sec-Fetch-Site':'same-origin'},max_redirects=0)
+                bad=move_post({**payload,'tokenCSRF':'0'*64})
+                assert bad.status==403 and page_db()==before, 'Invalid CSRF modified content'
+                bad.dispose()
+                bad=move_post(payload,'https://example.invalid')
+                assert bad.status==403 and page_db()==before, 'Foreign origin modified content'
+                bad.dispose()
+                bad=move_post({**payload,'move_source':source+':'+('0'*64)})
+                assert bad.status in (301,302,303) and page_db()==before, 'Stale token modified content'
+                bad.dispose()
+                result=move_post(payload)
+                assert result.status in (301,302,303), ('Move HTTP',result.status)
+                result.dispose()
+                new_source=target+'/'+source
+                new_child=new_source+'/qa-move-child'
+                after=page_db()
+                assert source not in after and child not in after, 'Old metadata survived'
+                assert after[new_source]['uuid']==before[source]['uuid'], 'Root UUID changed'
+                assert after[new_child]['uuid']==before[child]['uuid'], 'Child UUID changed'
+                assert after[new_source]['type']==after[new_child]['type']=='static', 'Type changed'
+                assert read_file(data/'pages'/new_source/'index.txt')==source_bytes, 'Root bytes changed'
+                assert read_file(data/'pages'/new_child/'index.txt')==child_bytes, 'Child bytes changed'
+                assert not (data/'pages'/source).exists(), 'Old directory survived'
+                for key in [new_source,new_child]:
+                    assert (data/'uploads/pages'/after[key]['uuid']).is_dir(), 'UUID media directory lost'
+                    assert after[key]['contentHash']==before[source if key==new_source else child]['contentHash'], 'Content digest changed'
+                replay=move_post(payload)
+                assert replay.status in (301,302,303) and page_db()==after, 'Replay modified content'
+                replay.dispose()
+                open_page('/admin/edit-content/'+new_child,'#jstitle')
+                assert page.locator('#jstitle').input_value()=='qa-move-child', 'Moved child unavailable'
+                print('[PASS] Installed CMS: CSRF, same-origin, stale/replay rejection, persisted subtree move, UUID media and content preservation',flush=True)
+                # Stvarni kontaktni POST na svježem CMS-u, uz lokalni testni mail transport.
+                settings_path=data/'databases/site.php'
+                raw=read_file(settings_path)
+                prefix,encoded=raw.split(b'\n',1)
+                settings=json.loads(encoded)
+                settings['emailFrom']='sender@example.org'
+                settings['contactEmail']='recipient@example.org'
+                subprocess.run(['sudo','tee',str(settings_path)],input=prefix+b'\n'+json.dumps(settings,ensure_ascii=False).encode(),stdout=subprocess.DEVNULL,check=True)
+                contact_key=create_static('qa-contact',custom_content='<section class="brendy-dynamic-block brendy-dynamic-contact-form"><h3>Contact acceptance</h3></section>')
+                open_page('/'+contact_key,'form.brendy-contact-form')
+                form=page.locator('form.brendy-contact-form')
+                payload={'brendy_contact':form.locator('input[name=brendy_contact]').input_value(),'contact_name':'QA Visitor','contact_email':'visitor@example.org','contact_message':'Test <script>escaped</script> message','contact_website':''}
+                time.sleep(2.1)
+                def contact_post(fields,origin=base):
+                    return context.request.post(base+'/'+contact_key,form=fields,headers={'Origin':origin,'Sec-Fetch-Site':'same-origin'},max_redirects=0)
+                bad=contact_post(payload,'https://example.invalid')
+                assert bad.status==403, ('Contact cross-origin',bad.status)
+                bad.dispose()
+                bad=contact_post({**payload,'brendy_contact':'invalid'})
+                assert bad.status==400, ('Contact token',bad.status)
+                bad.dispose()
+                good=contact_post(payload)
+                assert good.status==303, ('Contact transport',good.status)
+                good.dispose()
+                delivered=read_file(mail_capture/'messages')
+                assert b'recipient@example.org' in delivered and b'sender@example.org' in delivered and b'visitor@example.org' in delivered
+                assert b'&lt;script&gt;escaped&lt;/script&gt;' in delivered and b'<script>escaped</script>' not in delivered
+                replay=contact_post(payload)
+                assert replay.status==429 and read_file(mail_capture/'messages')==delivered, 'Contact replay delivered twice'
+                replay.dispose()
+                print('[PASS] Installed CMS contact form: fixed recipient, escaped message, scoped token, rejected origin and replay; local test transport',flush=True)
+                # Stvarni lokalni TinyMCE, ne fallback: primjena, spremanje,
+                # ponovno otvaranje i prikaz iste strukture u javnoj temi.
+                layout_key=create_static('qa-layout')
+                route='/admin/edit-content/'+layout_key
+                open_page(route,'#jstitle')
+                page.wait_for_function("window.tinymce && tinymce.get('jseditor') && tinymce.get('jseditor').initialized",timeout=30000)
+                page.locator('.brendy-block-panel summary').first.click()
+                page.locator('.brendy-block-panel summary').nth(1).click()
+                page.locator('[data-layout-action=load]').click()
+                page.locator('[data-layout-action=section]').click()
+                page.locator('[data-kind=section] > .brendy-layout-row > button').first.click()
+                page.locator('[data-layout-action=columns]').click()
+                page.locator('[data-kind=column] > .brendy-layout-row > button').first.click()
+                page.locator('#brendy-block-type').select_option('paragraph')
+                page.locator('#brendy-block-text').fill('Layout acceptance first')
+                page.locator('#brendy-block-queue').click()
+                page.locator('[data-kind=column] > .brendy-layout-row > button').nth(1).click()
+                page.locator('#brendy-block-text').fill('Layout acceptance second')
+                page.locator('#brendy-block-queue').click()
+                page.locator('[data-layout-action=apply]').click()
+                content=page.evaluate("window.BrendyEditor.getContent()")
+                assert 'brendy-layout-columns' in content and 'Layout acceptance first' in content and 'Layout acceptance second' in content, 'TinyMCE layout serialization failed'
+                ids=sorted(set(re.findall(r'brendy-layout-id-[a-f0-9]{16}',content)))
+                assert len(ids)==7, ('Unexpected layout node count',len(ids))
+                original=page_db()[layout_key]
+                with page.expect_response(lambda r:r.request.method=='POST' and r.url.startswith(base+route),timeout=20000) as saved:
+                    page.locator('#jsbuttonSave').click()
+                assert saved.value.status in (301,302,303), ('Layout save',saved.value.status)
+                page.wait_for_load_state('load')
+                open_page(route,'#jstitle')
+                page.wait_for_function("window.tinymce && tinymce.get('jseditor') && tinymce.get('jseditor').initialized",timeout=30000)
+                content=page.evaluate("window.BrendyEditor.getContent()")
+                assert sorted(set(re.findall(r'brendy-layout-id-[a-f0-9]{16}',content)))==ids,'Layout identities changed on reload'
+                page.locator('.brendy-block-panel summary').nth(1).click()
+                page.locator('[data-layout-action=load]').click()
+                assert page.locator('[data-kind=column]').count()==2 and page.locator('[data-kind=block]').count()==2,'Stored layout cannot be reloaded'
+                persisted=page_db()[layout_key]
+                assert persisted['uuid']==original['uuid'] and persisted['type']=='static' and persisted['contentHash']!=original['contentHash'],'Persisted content identity or digest incorrect'
+                stored=read_file(data/'pages'/layout_key/'index.txt').decode()
+                assert all(i in stored for i in ids) and 'Acceptance '+layout_key in stored,'Stored layout or existing content lost'
+                open_page('/'+layout_key,'.brendy-layout-root')
+                assert page.locator('.brendy-layout-column').count()==2
+                assert 'Layout acceptance first' in page.locator('.brendy-layout-column').first.inner_text()
+                assert 'Layout acceptance second' in page.locator('.brendy-layout-column').nth(1).inner_text()
+                print('[PASS] Installed TinyMCE structured layout save/reload/public rendering, stable node identities and preserved original content',flush=True)
+                browser.close()
+                raise SystemExit(0)
             for route,name in [('content','content'),('themes','themes'),('plugins','extensions')]:
                 open_page('/admin/'+route,'.brendy-admin-main')
                 if page.locator('#jsusername').is_visible() or page.url.split('?')[0].rstrip('/') != base+'/admin/'+route:

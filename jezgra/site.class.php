@@ -38,6 +38,7 @@ class Site extends BrendyJsonDatabase
 		'uriBlog' =>		'/blog/',
 		'url' =>			'',
 		'emailFrom' =>		'',
+		'contactEmail' => '',
 		'dateFormat' =>		'd.m.Y.',
 		'timeFormat' =>		'H:i',
 		'currentBuild' =>	0,
@@ -252,7 +253,7 @@ class Site extends BrendyJsonDatabase
 				(!isset($parts['port']) || ($parts['port'] >= 1 && $parts['port'] <= 65535)) &&
 				!isset($parts['user']) && !isset($parts['pass']) && !isset($parts['query']) && !isset($parts['fragment']);
 		}
-		if ($field === 'emailFrom') return $rawValue === '' || (is_string($rawValue) && filter_var($rawValue, FILTER_VALIDATE_EMAIL));
+		if (in_array($field, array('emailFrom','contactEmail'), true)) return $rawValue === '' || (is_string($rawValue) && filter_var($rawValue, FILTER_VALIDATE_EMAIL));
 		$socialFields = array('twitter', 'facebook', 'codepen', 'instagram', 'github', 'gitlab', 'linkedin',
 			'xing', 'telegram', 'mastodon', 'dribbble', 'vk', 'youtube', 'bluesky');
 		if (in_array($field, $socialFields, true)) {
@@ -660,6 +661,11 @@ class Site extends BrendyJsonDatabase
 	public function emailFrom()
 	{
 		return $this->getField('emailFrom');
+	}
+
+	public function contactEmail()
+	{
+		return $this->getField('contactEmail');
 	}
 
 	public function dateFormat()

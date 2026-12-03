@@ -1231,3 +1231,39 @@ html[data-brendy-admin-theme="dark"] .xdsoft_datetimepicker .xdsoft_timepicker .
 .brendy-sort-placeholder { border: 1px dashed var(--bs-secondary-color); min-height: 2.5rem; background: var(--bs-tertiary-bg); }
 .list-group-sortable > li[data-plugin] { cursor: grab; min-height: 3rem; }
 .list-group-sortable .ui-sortable-helper { cursor: grabbing; }
+
+/* Prilagodljivi filtri sadržaja s postojećim Brendy dizajnerskim tokenima. */
+.brendy-content-filter { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; gap: .75rem; align-items: end; padding: 1rem; border: 1px solid var(--brendy-admin-border); background: var(--brendy-admin-surface); border-radius: .75rem; }
+.brendy-content-filter-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.brendy-filter-results td:first-child { overflow-wrap: anywhere; }
+@media (max-width: 767.98px) { .brendy-content-filter { grid-template-columns: minmax(0, 1fr); } .brendy-content-filter-actions > * { flex: 1 1 auto; } }
+
+/* Grupne operacije sadržaja: čitljive kontrole i na uskim zaslonima. */
+.brendy-bulk-toolbar { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,2fr); gap: .75rem; align-items: end; padding: 1rem; border: 1px solid var(--brendy-admin-border); border-radius: .75rem; background: var(--brendy-admin-surface); }
+.brendy-bulk-toolbar > p { grid-column: 1 / -1; }
+.brendy-bulk-form .brendy-filter-results td:first-child, .brendy-bulk-form .brendy-filter-results th:first-child { min-width: 0; width: 3rem; }
+@media (max-width: 767.98px) { .brendy-bulk-toolbar { grid-template-columns: minmax(0,1fr); } }
+
+/* Uređivanje redoslijeda: izvorni HTML drag/drop i dostupne tipke. */
+.brendy-order-row { display:flex; gap:.75rem; align-items:center; flex-wrap:wrap; }
+.brendy-order-row > .bi-grip-vertical { cursor:grab; }
+.brendy-order-label { min-width:0; flex:1 1 12rem; overflow-wrap:anywhere; }
+.brendy-order-actions { display:flex; gap:.35rem; flex-wrap:wrap; }
+
+.brendy-move-panel { border:1px solid var(--brendy-admin-border); border-radius:.75rem; background:var(--brendy-admin-surface); padding:1rem; }
+.brendy-move-drop { border:2px dashed var(--brendy-admin-border); padding:1rem; border-radius:.5rem; text-align:center; }
+
+.brendy-order-row > .bi-grip-vertical { flex:0 0 1.5rem; min-height:1.75rem; display:inline-flex; align-items:center; justify-content:center; user-select:none; }
+
+.brendy-block-panel { border:1px solid var(--brendy-admin-border); border-radius:.6rem; padding:.75rem; background:var(--brendy-admin-surface); }
+.brendy-block-panel summary { cursor:pointer; }
+.brendy-block-builder { display:grid; gap:.75rem; grid-template-columns:repeat(2,minmax(0,1fr)); }
+.brendy-block-builder [hidden] { display:none !important; }
+.brendy-block-builder > p { grid-column:1/-1; }
+@media (max-width:767.98px) { .brendy-block-builder { grid-template-columns:minmax(0,1fr); } }
+
+.brendy-layout-entry { margin-inline-start:.5rem; border-inline-start:1px solid var(--brendy-admin-border); padding-inline-start:.5rem; }
+.brendy-layout-row { display:flex; flex-wrap:wrap; align-items:center; gap:.3rem; padding:.3rem; }
+.brendy-layout-row[draggable=true] { cursor:grab; }
+.brendy-layout-row [aria-pressed=true] { background:var(--bs-primary); color:#fff; }
+.brendy-layout-tree { overflow-wrap:anywhere; }

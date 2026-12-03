@@ -20,6 +20,22 @@ for name in sorted(tracked):
         errors.append('Installation-specific content tracked: '+name)
     if '/' not in name and name.lower().endswith('.zip'):
         errors.append('Root distribution ZIP tracked: '+name)
+# Neočekivana izvršna datoteka izvan poznatih runtime/test direktorija blokira CI.
+import re
+for name in sorted(tracked):
+    if re.search(r'\.(?:php[0-9]*|pht|phtml|phar|phps|inc|module|install|cgi|fcgi|pl|py|sh)(?:\.|$)', name, re.I):
+        if name not in {'index.php','install.php'} and not name.startswith(('jezgra/','dodaci/','teme/','tests/','.github/')):
+            errors.append('Unexpected executable path: '+name)
+# Izvršni sadržaj unutar runtime direktorija mora biti evidentiran u manifestu.
+# Ovo je dodatna kontrola inventara, ne dokaz odsutnosti zlonamjernog koda.
+required_set=set(required)
+for name in sorted(tracked):
+    if name.startswith(('jezgra/','dodaci/','teme/')) and re.search(r'\.(?:php[0-9]*|pht|phtml|phar|phps|inc|module|install|cgi|fcgi|pl|py|sh|js)(?:\.|$)', name, re.I):
+        if name not in required_set:
+            errors.append('Unreviewed runtime executable: '+name)
+for entry in subprocess.check_output(['git','ls-files','--stage','-z'],cwd=root).split(b'\0'):
+    if entry.startswith((b'120000 ',b'160000 ')):
+        errors.append('Unexpected tracked symlink or submodule: '+entry.decode(errors='replace'))
 themes={p.parent.name for p in (root/'teme').glob('*/metadata.json')}
 plugins={p.parent.name for p in (root/'dodaci').glob('*/metadata.json')}
 if not {'alternativa','blog','fokus','novosti','okus'}<=themes: errors.append('Missing bundled theme')

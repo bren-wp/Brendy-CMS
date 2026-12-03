@@ -22,6 +22,12 @@ Theme::plugins('beforeAll');
 // Load rules
 include(PATH_RULES.'60.router.php');
 include(PATH_RULES.'69.pages.php');
+if (($_SERVER['REQUEST_METHOD']??'')==='POST' && array_key_exists('brendy_contact',$_POST)) {
+    if($url->notFound()||!in_array($url->whereAmI(),array('page','home'),true)){http_response_code(403);exit($L->g('Forbidden'));}
+    BrendyContactForm::handle($page,$pages,$site,$security,$L);
+}
+// Tokeni kontaktnih obrazaca ne smiju završiti u javnom cacheu.
+if (BrendyContactForm::enabled($page,$pages,$site->contactEmail())) header('Cache-Control: no-store, private, max-age=0');
 include(PATH_RULES.'99.paginator.php');
 include(PATH_RULES.'99.header.php');
 $robotsDirectives = Theme::robotsDirectives();

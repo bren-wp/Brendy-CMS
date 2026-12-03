@@ -279,6 +279,8 @@ echo BrendyAdminUi::formInputHidden(array('name' => 'revisionId', 'value' => '')
 	<input id="jstitle" name="title" type="text" dir="auto" class="form-control form-control-lg rounded-0" aria-label="<?php echo Theme::escape($L->g('Title')) ?>" value="<?php echo Theme::escape($page->title()) ?>" placeholder="<?php echo Theme::escape($L->g('Enter title')) ?>">
 </div>
 
+<?php include __DIR__.'/content-blocks.php'; ?>
+
 <!-- Editor -->
 <textarea id="jseditor" class="editable h-100"><?php echo $page->contentRaw(true) ?></textarea>
 
