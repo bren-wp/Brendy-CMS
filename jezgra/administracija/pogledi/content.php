@@ -37,7 +37,7 @@ $contentUrl = HTML_PATH_ADMIN_ROOT.'content';
 <form method="get" action="<?php echo Theme::escape($contentUrl) ?>" class="brendy-content-filter mb-4" role="search" aria-label="<?php echo Theme::escape($L->g('Search content')) ?>">
     <div>
         <label for="brendy-content-query" class="form-label"><?php echo Theme::escape($L->g('Search content')) ?></label>
-        <input id="brendy-content-query" type="search" name="content_q" maxlength="200" class="form-control" value="<?php echo Theme::escape($filterQuery) ?>" placeholder="<?php echo Theme::escape($L->g('Search by title or URL')) ?>">
+        <input id="brendy-content-query" type="search" name="content_q" maxlength="200" class="form-control" value="<?php echo htmlspecialchars($filterQuery, ENT_QUOTES | ENT_SUBSTITUTE, CHARSET) ?>" placeholder="<?php echo Theme::escape($L->g('Search by title or URL')) ?>">
     </div>
     <div>
         <label for="brendy-content-type" class="form-label"><?php echo Theme::escape($L->g('Content type')) ?></label>

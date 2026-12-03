@@ -635,8 +635,6 @@ function changePageTypeUnlocked($key, $newType, $actorUsername = null)
   $row = $pages->getPageDB($key);
   $currentType = is_array($row) && isset($row['type']) && is_string($row['type']) ? $row['type'] : '';
   if (!in_array($currentType, $allowed, true)) return false;
-  if ($currentType === $newType) return 0;
-
   $subtree = array_merge(array($key), $pages->getDescendants($key));
   if ($role === 'author') {
     foreach ($subtree as $affectedKey) {
@@ -645,6 +643,9 @@ function changePageTypeUnlocked($key, $newType, $actorUsername = null)
           $affectedRow['username'] !== $resolvedUsername) return false;
     }
   }
+
+  // Čak i nepromijenjen status zahtijeva autorizaciju cijelog podstabla.
+  if ($currentType === $newType) return 0;
 
   $affected = $pages->setTypeForSubtree($key, $newType);
   if ($affected === false) return false;
