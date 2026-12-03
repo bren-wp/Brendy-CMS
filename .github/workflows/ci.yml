@@ -26,6 +26,9 @@ jobs:
       - name: Marketing gallery integrity and JSON syntax
         if: ${{ !cancelled() }}
         run: python3 tests/distribution-integrity.py
+      - name: Distribution candidate ZIP and checksum verification
+        if: ${{ !cancelled() }}
+        run: python3 tests/package-candidate.py
       - name: PHP syntax
         if: ${{ !cancelled() && steps.php_setup.outcome == 'success' }}
         run: git ls-files -z '*.php' | xargs -0 -n1 php -l

@@ -62,3 +62,9 @@ Statusi ispod predstavljaju stanje pregledanih dijelova, a ne kompletan audit sv
 - Filesystem: bounded reads/digests, ZIP/AES archive operations and content snapshot validation extracted into guarded traits. RecoveryLedger: retirement/GC, derived lookup and checkpoints extracted into guarded traits. Source bodies unchanged, private/public method visibility preserved; no format/key migration. New CI verification pending.
 
 - Isolated HTTP fixtures now include the six extracted Filesystem/RecoveryLedger modules. Native cross-parent browser test covers source selection, invalid destination options, explicit confirmation and submitted payload at all eight widths. Added installed-content CI job using real Apache/PHP installation, login, page creation, rejected CSRF/origin/stale/replayed requests and persisted subtree/UUID/content checks. Results pending; no crash-safe cross-database move journal claim.
+
+## Page Builder and distribution candidate
+
+- Forty block types now have insertion/rendering implementations; contact delivery is opt-in via separate administrator recipient setting and depends on PHP mail transport. The contact installed test uses a local capture transport and does not send actual email.
+- Browser regression for the structured layout panel was corrected; latest full CI and actual TinyMCE saved-layout roundtrip still require acceptance.
+- Candidate packaging creates and verifies seven ZIP groups, a manifest and SHA-256 checksums in an ephemeral CI directory from tracked Git blobs. This is not a published release. The product version remains 2.42.28 until release metadata and upgrade acceptance are reconciled. License approval, standard SBOM and a trusted release signature remain required; no release or signature is fabricated.
