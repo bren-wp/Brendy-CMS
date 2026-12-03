@@ -48,7 +48,8 @@ cases=[
 ("related-content",{"text":"Related"},"brendy-dynamic-related-content"),
 ("breadcrumb",{"text":"Location"},"brendy-dynamic-breadcrumb"),
 ("search",{"text":"Search"},"brendy-dynamic-search"),
-("map",{"text":"Office","extra":"45.3271, 14.4422"},"brendy-map-link")]
+("map",{"text":"Office","extra":"45.3271, 14.4422"},"brendy-map-link"),
+("contact-form",{"text":"Contact"},"brendy-dynamic-contact-form")]
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM',shutil.which('chromium') or ''),args=['--no-sandbox'])
     for width in (360,768,1440):
@@ -76,7 +77,7 @@ with sync_playwright() as pw:
             page.locator('#brendy-block-url').fill(bad)
             page.locator('#brendy-block-insert').click()
             assert page.locator('#jseditor').input_value()=='' and page.locator('#brendy-block-status').inner_text()=='Enter valid block fields'
-        print(f'[PASS] 39 block insertions, actual fallback, public sanitizer and unsafe URL rejection {width}px')
+        print(f'[PASS] 40 block insertions, actual fallback, public sanitizer and unsafe URL rejection {width}px')
         # Strukturirani raspored: učitavanje, ugniježđeni stupci, spremanje i stale zaštita.
         page.locator('#jseditor').fill('<p>Existing content</p>')
         page.locator('.brendy-block-panel summary').nth(1).click()
@@ -101,7 +102,7 @@ with sync_playwright() as pw:
         # Stvarni javni JS: interaktivne kontrole rade na sanitiziranom izlazu.
         public=(ROOT/'jezgra/js/content-blocks.js').read_text()
         htmls=[]
-        for kind,values,_ in cases[-12:-6]:
+        for kind,values,_ in cases[-13:-7]:
             page.locator('#brendy-block-type').select_option(kind)
             page.locator('#jseditor').fill('')
             for key,val in values.items(): page.locator('#brendy-block-'+key).fill(val)

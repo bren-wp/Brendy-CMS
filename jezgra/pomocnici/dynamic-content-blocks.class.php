@@ -4,7 +4,7 @@
 // pojedinačnoj stranici. Sve poveznice i kontrole izrađuje vlastiti CMS.
 final class BrendyDynamicContentBlocks
 {
-    const TYPES = array('posts','categories','related-content','breadcrumb','search');
+    const TYPES = array('posts','categories','related-content','breadcrumb','search','contact-form');
     const LIMIT = 12;
 
     private static function element(DOMDocument $dom, $tag, $text = null)
@@ -112,6 +112,23 @@ final class BrendyDynamicContentBlocks
                     $link->setAttribute('href',$context['categoriesBase'].$path);$links[]=$link;
                 }
                 $hasContent=self::addList($dom,$section,$links);
+            } elseif($type==='contact-form'){
+                $contact=$context['contact']??array();
+                if(is_array($contact)&&is_string($contact['token']??null)&&is_string($contact['action']??null)&&brendySanitizeContentUrl($contact['action'],false)!==false){
+                    $form=self::element($dom,'form');$form->setAttribute('action',$contact['action']);$form->setAttribute('method','post');$form->setAttribute('class','brendy-contact-form');
+                    $token=self::element($dom,'input');$token->setAttribute('type','hidden');$token->setAttribute('name','brendy_contact');$token->setAttribute('value',$contact['token']);$form->appendChild($token);
+                    foreach(array('name'=>array('text',200),'email'=>array('email',254),'message'=>array('textarea',8000),'website'=>array('text',200)) as $field=>$spec){
+                        $label=self::element($dom,'label',(string)($contact[$field]??ucfirst($field)));
+                        $input=self::element($dom,$spec[0]==='textarea'?'textarea':'input');
+                        if($spec[0]!=='textarea')$input->setAttribute('type',$spec[0]);
+                        $input->setAttribute('name','contact_'.$field);$input->setAttribute('maxlength',(string)$spec[1]);
+                        if($field==='website'){$label->setAttribute('hidden','hidden');$input->setAttribute('tabindex','-1');$input->setAttribute('autocomplete','off');}
+                        else $input->setAttribute('required','required');
+                        $label->appendChild($input);$form->appendChild($label);
+                    }
+                    $button=self::element($dom,'button',(string)($contact['send']??'Send'));$button->setAttribute('type','submit');$form->appendChild($button);
+                    $section->appendChild($form);$hasContent=true;
+                }
             } elseif($type==='search'){
                 $search=$context['search']??array();
                 if(is_array($search)&&($search['active']??false)===true&&is_string($search['action']??null)&&brendySanitizeContentUrl($search['action'],false)!==false){

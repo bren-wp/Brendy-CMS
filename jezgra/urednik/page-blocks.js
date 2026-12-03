@@ -23,7 +23,7 @@
         'portfolio':["text","extra","url"],
         slider:['text','extra'], video:['text','url'], audio:['text','url'],
         tabs:['text','extra'], modal:['text','extra'], countdown:['text','extra'],
-        posts:['text'], categories:['text'], 'related-content':['text'], breadcrumb:['text'], search:['text'], map:['text','extra']
+        posts:['text'], categories:['text'], 'related-content':['text'], breadcrumb:['text'], search:['text'], map:['text','extra'], 'contact-form':['text']
     });
     function node(tag, text, className) {
         const element = document.createElement(tag);
@@ -147,6 +147,7 @@
             case 'related-content':
             case 'breadcrumb':
             case 'search':
+            case 'contact-form':
                 if(!text)return null;
                 el=node('section',null,'brendy-dynamic-block brendy-dynamic-'+type);
                 el.append(node('h3',text));return el;

@@ -1217,5 +1217,11 @@
   "add-two-columns": "Dodaj dva stupca",
   "apply-layout": "Primijeni raspored",
   "map": "Karta",
-  "enter-latitude-and-longitude-separated-by-a-comma-the-external-map-loads-only-on-request": "Unesite geografsku širinu i dužinu odvojene zarezom. Vanjska karta učitava se samo na zahtjev."
+  "enter-latitude-and-longitude-separated-by-a-comma-the-external-map-loads-only-on-request": "Unesite geografsku širinu i dužinu odvojene zarezom. Vanjska karta učitava se samo na zahtjev.",
+  "contact-form": "Kontakt obrazac",
+  "the-contact-form-sends-to-the-configured-site-email-address-mail-delivery-must-be-configured-on-the-host": "Kontakt obrazac šalje na konfiguriranu adresu web stranice. Dostava e-pošte mora biti podešena na hostingu.",
+  "invalid-contact-request": "Neispravan kontakt zahtjev",
+  "message-delivery-unavailable": "Dostava poruke nije dostupna",
+  "please-try-again-later": "Pokušajte ponovno kasnije",
+  "send": "Pošalji"
 }

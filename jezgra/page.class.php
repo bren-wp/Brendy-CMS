@@ -1,6 +1,7 @@
 <?php defined('BRENDY') or die('Brendy CMS.');
 
 require_once __DIR__.'/pomocnici/dynamic-content-blocks.class.php';
+require_once __DIR__.'/pomocnici/contact-form.class.php';
 
 class Page
 {
@@ -111,12 +112,23 @@ class Page
 
     private function expandPublicBlocks($content)
     {
-        global $pages,$categories,$L;
+        global $pages,$categories,$L,$site,$security;
         if (strpos($content,'brendy-dynamic-block')===false || !class_exists('Theme') ||
             !Theme::isCurrentPage($this) || !is_object($pages) || !$pages->isPubliclyAccessible($this->key()) ||
             !defined('DOMAIN_PAGES') || !defined('DOMAIN_CATEGORIES') || !defined('DOMAIN_BASE')) return $content;
         try {
+            $contact=array();
+            if (strpos($content,'brendy-dynamic-contact-form')!==false && empty($GLOBALS['BRENDY_PREVIEW_MODE']) &&
+                is_object($site) && is_object($security) && BrendyContactForm::enabled($this,$pages,$site->emailFrom())) {
+                $token=BrendyContactForm::issue($this->key(),$security->getUserIp(),$security->identityHmacKey(),time());
+                if (is_string($token)) {
+                    if (!headers_sent()) header('Cache-Control: no-store, private, max-age=0');
+                    $contact=array('token'=>$token,'action'=>$this->permalink(),'name'=>$L->g('Name'),'email'=>$L->g('Email'),
+                        'message'=>$L->g('Message'),'website'=>$L->g('Website'),'send'=>$L->g('Send'));
+                }
+            }
             return BrendyDynamicContentBlocks::expand($content,$this->key(),$pages,array(
+                'contact'=>$contact,
                 'pagesBase'=>DOMAIN_PAGES,'categoriesBase'=>DOMAIN_CATEGORIES,'home'=>DOMAIN_BASE,
                 'categories'=>is_object($categories)&&is_array($categories->db??null)?$categories->db:array(),
                 'related'=>fn()=>$this->related(),'search'=>Theme::searchContext(),

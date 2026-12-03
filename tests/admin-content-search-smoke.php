@@ -275,6 +275,26 @@ return array(
         brendyTestAssert(!str_contains($out,'<form'),'Inactive search rendered form');
         brendyTestAssert(BrendyDynamicContentBlocks::expand($html,'private',$pages,$ctx)===$html,'Private page expanded');
     },
+    'Contact form validates signed request, rejects replay and bounds transport reservations' => static function () {
+        require_once dirname(__DIR__).'/jezgra/pomocnici/contact-form.class.php';
+        $secret=str_repeat('a',64);$now=time();$ip='192.0.2.1';
+        $token=BrendyContactForm::issue('contact',$ip,$secret,$now-3);
+        brendyTestAssert(BrendyContactForm::verify($token,'contact',$ip,$secret,$now),'Valid token rejected');
+        brendyTestAssert(!BrendyContactForm::verify($token,'other',$ip,$secret,$now)&&!BrendyContactForm::verify($token,'contact','192.0.2.2',$secret,$now),'Token not scoped');
+        brendyTestAssert(!BrendyContactForm::verify($token,'contact',$ip,$secret,$now+1801),'Expired token accepted');
+        $input=array('contact_name'=>'Name','contact_email'=>'visitor@example.org','contact_message'=>'Message text','contact_website'=>'');
+        brendyTestAssert(is_array(BrendyContactForm::validate($input)),'Valid fields rejected');
+        $input['contact_email']="visitor@example.org\r\nBcc: other@example.org";
+        brendyTestAssert(BrendyContactForm::validate($input)===false,'Header injection accepted');
+        $dir=brendyTestTempDir('contact-rate');
+        try {
+            brendyTestAssert(BrendyContactForm::reserve($dir,$token,$ip,$secret,$now),'Reservation failed');
+            brendyTestAssert(!BrendyContactForm::reserve($dir,$token,$ip,$secret,$now),'Replay accepted');
+            for($i=0;$i<2;$i++)brendyTestAssert(BrendyContactForm::reserve($dir,BrendyContactForm::issue('contact',$ip,$secret,$now-3),$ip,$secret,$now),'Valid reservation failed');
+            brendyTestAssert(!BrendyContactForm::reserve($dir,BrendyContactForm::issue('contact',$ip,$secret,$now-3),$ip,$secret,$now),'Rate limit bypass');
+            brendyTestAssert(!str_contains(file_get_contents($dir.'/contact-rate.json'),$ip),'Raw IP stored');
+        } finally {brendyTestRemoveTree($dir);}
+    },
     'Admin content result view escapes hostile metadata and retains filters' => static function () {
         require_once dirname(__DIR__).'/jezgra/administracija/teme/brendy-admin/init.php';
         if (!defined('HTML_PATH_ADMIN_ROOT')) define('HTML_PATH_ADMIN_ROOT', '/demo/admin/');

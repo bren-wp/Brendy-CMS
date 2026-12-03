@@ -22,6 +22,9 @@ Theme::plugins('beforeAll');
 // Load rules
 include(PATH_RULES.'60.router.php');
 include(PATH_RULES.'69.pages.php');
+if (($_SERVER['REQUEST_METHOD']??'')==='POST' && array_key_exists('brendy_contact',$_POST)) {
+    BrendyContactForm::handle($page,$pages,$site,$security,$L);
+}
 include(PATH_RULES.'99.paginator.php');
 include(PATH_RULES.'99.header.php');
 $robotsDirectives = Theme::robotsDirectives();
