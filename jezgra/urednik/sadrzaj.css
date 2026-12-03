@@ -64,3 +64,13 @@ figure.brendy-editor-image img { display: block; max-width: 100%; height: auto; 
 .brendy-block-table { width:100%; border-collapse:collapse; }
 .brendy-block-table th,.brendy-block-table td { border:1px solid currentColor; padding:.5rem; overflow-wrap:anywhere; }
 @media (max-width:575.98px) { .brendy-block-columns { grid-template-columns:minmax(0,1fr); } }
+
+/* Dodatni sadržajni blokovi, zajednički javni i urednički prikaz. */
+.brendy-block-gallery-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr)); gap:1rem; }
+.brendy-block-gallery-grid figure { margin:0; }
+.brendy-block-gallery-grid img,.brendy-block-team img,.brendy-block-portfolio img { max-width:100%; height:auto; border-radius:.4rem; }
+.brendy-block-service,.brendy-block-pricing,.brendy-block-team,.brendy-block-testimonial,.brendy-block-portfolio,.brendy-block-accordion { border:1px solid currentColor; border-radius:.5rem; padding:1rem; margin-block:1rem; }
+.brendy-block-price { font-size:1.5em; font-weight:600; }
+.brendy-block-icon-small { font-size:1em; } .brendy-block-icon-medium { font-size:1.5em; } .brendy-block-icon-large { font-size:2em; }
+.brendy-block-accordion summary { cursor:pointer; font-weight:600; }
+.brendy-block-contact p { white-space:pre-line; }

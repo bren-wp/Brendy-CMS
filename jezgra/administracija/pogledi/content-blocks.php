@@ -9,7 +9,8 @@
         <select id="brendy-block-type" class="form-select">
             <?php foreach (array('heading'=>'Heading','paragraph'=>'Paragraph','image'=>'Image','button'=>'Button',
                 'section'=>'Section','container'=>'Container','columns'=>'Columns','spacer'=>'Spacer','divider'=>'Divider',
-                'faq'=>'FAQ','table'=>'Table','cta'=>'Call to action') as $id=>$label): ?>
+                'faq'=>'FAQ','table'=>'Table','cta'=>'Call to action',
+                'icon'=>'Icon','gallery'=>'Gallery','document'=>'Document','services'=>'Services','pricing'=>'Pricing','team'=>'Team','testimonials'=>'Testimonials','partners'=>'Partners','accordion'=>'Accordion','contact-details'=>'Contact details','social-links'=>'Social links','opening-hours'=>'Opening hours','statistics'=>'Statistics','timeline'=>'Timeline','portfolio'=>'Portfolio') as $id=>$label): ?>
                 <option value="<?php echo Theme::escape($id) ?>"><?php echo Theme::escape($L->g($label)) ?></option>
             <?php endforeach; ?>
         </select></div>
@@ -26,6 +27,13 @@
         <p data-block-help="image" class="small text-muted mb-0"><?php echo Theme::escape($L->g('Image text is alternative text. Additional text is the caption.')) ?></p>
         <p data-block-help="table" class="small text-muted mb-0"><?php echo Theme::escape($L->g('Enter two column headings separated by a vertical bar. Enter one row per line with two cells separated by a vertical bar.')) ?></p>
         <p data-block-help="cta" class="small text-muted mb-0"><?php echo Theme::escape($L->g('Block text is the heading. Additional text is the link label.')) ?></p>
+        <p data-block-help="icon" class="small text-muted mb-0"><?php echo Theme::escape($L->g('Use star, check, heart, info or arrow as the icon name.')) ?></p>
+        <p data-block-help="gallery" class="small text-muted mb-0"><?php echo Theme::escape($L->g('Enter one image per line as alternative text | URL.')) ?></p>
+        <p data-block-help="partners" class="small text-muted mb-0"><?php echo Theme::escape($L->g('Enter one partner per line as name | URL.')) ?></p>
+        <p data-block-help="social-links" class="small text-muted mb-0"><?php echo Theme::escape($L->g('Enter one link per line as name | URL.')) ?></p>
+        <p data-block-help="opening-hours" class="small text-muted mb-0"><?php echo Theme::escape($L->g('Enter one item per line as label | value.')) ?></p>
+        <p data-block-help="statistics" class="small text-muted mb-0"><?php echo Theme::escape($L->g('Enter one item per line as label | value.')) ?></p>
+        <p data-block-help="timeline" class="small text-muted mb-0"><?php echo Theme::escape($L->g('Enter one item per line as label | value.')) ?></p>
         <div><button id="brendy-block-insert" type="button" class="btn btn-primary"><?php echo Theme::escape($L->g('Insert block')) ?></button>
         <span id="brendy-block-status" class="small ms-2" role="status" aria-live="polite"></span></div>
     </div>

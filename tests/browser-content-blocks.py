@@ -20,7 +20,22 @@ cases=[
 ('divider',{},'<hr'),
 ('faq',{'text':'Question','extra':'Answer'},'brendy-block-faq'),
 ('table',{'text':'A|B','extra':'One|Two'},'<th scope="col">A</th>'),
-('cta',{'text':'Next','extra':'Contact','url':'/contact'},'brendy-content-callout')]
+('cta',{'text':'Next','extra':'Contact','url':'/contact'},'brendy-content-callout'),
+("icon",{"text":"star","size":"medium"},"brendy-block-icon-medium"),
+("gallery",{"text":"Photos","extra":"View | /uploads/photo.jpg"},"brendy-block-gallery-grid"),
+("document",{"text":"Manual","url":"/manual.pdf"},"brendy-block-document"),
+("services",{"text":"Design","extra":"Websites"},"brendy-block-service"),
+("pricing",{"text":"Basic","extra":"20 EUR","url":"/contact"},"brendy-block-price"),
+("team",{"text":"Ana","extra":"Designer","url":"/uploads/ana.jpg"},"brendy-block-team"),
+("testimonials",{"text":"Client","extra":"Excellent"},"brendy-block-testimonial"),
+("partners",{"text":"Partners","extra":"Example | https://example.org"},"brendy-block-partners"),
+("accordion",{"text":"Question","extra":"Answer"},"<summary>Question</summary>"),
+("contact-details",{"text":"Contact","extra":"Rijeka, Croatia"},"brendy-block-contact"),
+("social-links",{"text":"Follow","extra":"Website | https://example.org"},"brendy-block-social"),
+("opening-hours",{"text":"Hours","extra":"Monday | 09:00-17:00"},"brendy-block-opening-hours"),
+("statistics",{"text":"Facts","extra":"Projects | 20"},"brendy-block-statistics"),
+("timeline",{"text":"History","extra":"2020 | Founded"},"brendy-block-timeline"),
+("portfolio",{"text":"Project","extra":"Description","url":"/uploads/project.jpg"},"brendy-block-portfolio")]
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM',shutil.which('chromium') or ''),args=['--no-sandbox'])
     for width in (360,768,1440):
@@ -48,6 +63,6 @@ with sync_playwright() as pw:
             page.locator('#brendy-block-url').fill(bad)
             page.locator('#brendy-block-insert').click()
             assert page.locator('#jseditor').input_value()=='' and page.locator('#brendy-block-status').inner_text()=='Enter valid block fields'
-        print(f'[PASS] 12 block insertions, actual fallback, public sanitizer and unsafe URL rejection {width}px')
+        print(f'[PASS] 27 block insertions, actual fallback, public sanitizer and unsafe URL rejection {width}px')
         page.close()
     browser.close()

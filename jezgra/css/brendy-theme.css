@@ -450,3 +450,13 @@ body.brendy-theme :where([data-brendy-collapse-target]) {
 
 body.brendy-theme .brendy-content-button { display:inline-block; padding:.6rem 1rem; border-radius:.5rem; background:#2563eb; color:#fff; text-decoration:none; }
 body.brendy-theme .brendy-content-callout { padding:1rem; border:1px solid currentColor; border-radius:.5rem; margin-block:1rem; }
+
+/* Dodatni sadržajni blokovi, zajednički javni i urednički prikaz. */
+.brendy-block-gallery-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr)); gap:1rem; }
+.brendy-block-gallery-grid figure { margin:0; }
+.brendy-block-gallery-grid img,.brendy-block-team img,.brendy-block-portfolio img { max-width:100%; height:auto; border-radius:.4rem; }
+.brendy-block-service,.brendy-block-pricing,.brendy-block-team,.brendy-block-testimonial,.brendy-block-portfolio,.brendy-block-accordion { border:1px solid currentColor; border-radius:.5rem; padding:1rem; margin-block:1rem; }
+.brendy-block-price { font-size:1.5em; font-weight:600; }
+.brendy-block-icon-small { font-size:1em; } .brendy-block-icon-medium { font-size:1.5em; } .brendy-block-icon-large { font-size:2em; }
+.brendy-block-accordion summary { cursor:pointer; font-weight:600; }
+.brendy-block-contact p { white-space:pre-line; }

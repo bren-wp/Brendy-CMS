@@ -5,7 +5,22 @@
         heading:['text','level'], paragraph:['text'], image:['text','extra','url'],
         button:['text','url'], section:['text','extra'], container:['text'],
         columns:['text','extra'], spacer:['size'], divider:[], faq:['text','extra'],
-        table:['text','extra'], cta:['text','extra','url']
+        table:['text','extra'], cta:['text','extra','url'],
+        'icon':["text","size"],
+        'gallery':["text","extra"],
+        'document':["text","url"],
+        'services':["text","extra"],
+        'pricing':["text","extra","url"],
+        'team':["text","extra","url"],
+        'testimonials':["text","extra"],
+        'partners':["text","extra"],
+        'accordion':["text","extra"],
+        'contact-details':["text","extra"],
+        'social-links':["text","extra"],
+        'opening-hours':["text","extra"],
+        'statistics':["text","extra"],
+        'timeline':["text","extra"],
+        'portfolio':["text","extra","url"]
     });
     function node(tag, text, className) {
         const element = document.createElement(tag);
@@ -31,6 +46,92 @@
             } catch (error) { return null; }
         } else if (decoded.split(/[\/?#]/,1)[0].includes(':')) return null;
         return clean;
+    }
+    // Dodatni blokovi ostaju običan, siguran HTML, bez izvršnog sadržaja.
+    function buildAdditional(type, values, text, extra) {
+        const card = (tag, cls, title, body) => {
+            if (!title || !body) return null;
+            const element=node(tag,null,cls);
+            element.append(node('h3',title),node('p',body));
+            return element;
+        };
+        function pairs(value, limit=20) {
+            const lines=value.split(/\r?\n/).map(line=>line.split('|').map(v=>v.trim()));
+            return value && lines.length<=limit && lines.every(row=>row.length===2 && row.every(Boolean)) ? lines : null;
+        }
+        function links(value,cls,title) {
+            const rows=pairs(value);
+            if (!rows) return null;
+            const el=node('section',null,cls), list=node('ul');
+            if (title) el.append(node('h3',title));
+            for (const [label,address] of rows) {
+                const target=url(address,false); if (!target) return null;
+                const a=node('a',label); a.setAttribute('href',target);
+                const li=node('li'); li.append(a); list.append(li);
+            }
+            el.append(list); return el;
+        }
+        function image(address,alt) {
+            const target=url(address,true); if (!target || !alt) return null;
+            const img=node('img'); img.setAttribute('src',target); img.setAttribute('alt',alt);
+            img.setAttribute('loading','lazy'); img.setAttribute('decoding','async'); return img;
+        }
+        let el;
+        switch(type) {
+            case 'icon': {
+                const icons={'star':'★','check':'✓','heart':'♥','info':'ℹ','arrow':'➜'};
+                if (!Object.prototype.hasOwnProperty.call(icons,text) || !['small','medium','large'].includes(values.size)) return null;
+                el=node('span',icons[text],'brendy-block-icon brendy-block-icon-'+values.size);
+                el.setAttribute('aria-hidden','true'); return el;
+            }
+            case 'gallery': {
+                const rows=pairs(extra,12); if (!rows) return null;
+                el=node('section',null,'brendy-block-gallery');
+                if(text) el.append(node('h3',text));
+                const grid=node('div',null,'brendy-block-gallery-grid');
+                for (const [alt,address] of rows) {
+                    const img=image(address,alt); if(!img) return null;
+                    const fig=node('figure'); fig.append(img,node('figcaption',alt)); grid.append(fig);
+                }
+                el.append(grid); return el;
+            }
+            case 'document': {
+                const target=url(values.url,false); if(!target||!text) return null;
+                el=node('a',text,'brendy-block-document'); el.setAttribute('href',target); return el;
+            }
+            case 'services': return card('section','brendy-block-service',text,extra);
+            case 'pricing': {
+                if(!text||!extra) return null;
+                el=node('section',null,'brendy-block-pricing'); el.append(node('h3',text),node('p',extra,'brendy-block-price'));
+                if(values.url) {const target=url(values.url,false); if(!target) return null; const a=node('a',text,'brendy-content-button');a.setAttribute('href',target);el.append(a);}
+                return el;
+            }
+            case 'team': {
+                el=card('section','brendy-block-team',text,extra); if(!el) return null;
+                if(values.url) {const img=image(values.url,text);if(!img)return null;el.prepend(img);} return el;
+            }
+            case 'testimonials':
+                if(!text||!extra)return null; el=node('figure',null,'brendy-block-testimonial');el.append(node('blockquote',extra),node('figcaption',text));return el;
+            case 'partners': return links(extra,'brendy-block-partners',text);
+            case 'accordion':
+                if(!text||!extra)return null;el=node('details',null,'brendy-block-accordion');el.append(node('summary',text),node('p',extra));return el;
+            case 'contact-details':
+                return card('section','brendy-block-contact',text,extra);
+            case 'social-links': return links(extra,'brendy-block-social',text);
+            case 'opening-hours':
+            case 'statistics':
+            case 'timeline': {
+                const rows=pairs(extra);if(!text||!rows)return null;
+                el=node('section',null,'brendy-block-'+type);el.append(node('h3',text));
+                const list=node(type==='timeline'?'ol':'ul');
+                for(const [label,value] of rows){const li=node('li');li.append(node('strong',label),node('span',' — '+value));list.append(li);}
+                el.append(list);return el;
+            }
+            case 'portfolio':
+                el=card('article','brendy-block-portfolio',text,extra);if(!el)return null;
+                if(values.url){const img=image(values.url,text);if(!img)return null;el.prepend(img);}return el;
+        }
+        return null;
     }
     function build(type, values) {
         if (!Object.prototype.hasOwnProperty.call(fields,type) || !values || typeof values !== 'object') return null;
@@ -91,6 +192,7 @@
                 el=node('aside',null,'brendy-content-callout'); el.append(node('h2',text),a); break;
             }
         }
+        if (!el) el=buildAdditional(type,values,text,extra);
         return el ? el.outerHTML : null;
     }
     function init() {
