@@ -198,6 +198,22 @@ return array(
             $GLOBALS['users'] = $oldUsers;
         }
     },
+    'Pages facade exposes the extracted query field and scheduler methods' => static function () {
+        require_once dirname(__DIR__).'/jezgra/pages.class.php';
+        $ref = new ReflectionClass('Pages');
+        foreach (array('getList','isPubliclyAccessible','getDescendants','sortByPosition','generateUUID','getByUUID','scheduler','hasPublishableScheduledPages') as $method) {
+            brendyTestAssert($ref->hasMethod($method) && $ref->getMethod($method)->isPublic(), 'Pages public contract missing: '.$method);
+        }
+        foreach (array('normalizeRowField','writeContentFile','scheduledPageIsPublishable') as $method) {
+            brendyTestAssert($ref->hasMethod($method) && $ref->getMethod($method)->isPrivate(), 'Pages private boundary changed: '.$method);
+        }
+        $pages = $ref->newInstanceWithoutConstructor();
+        $pages->db = array('parent'=>array('type'=>'static','position'=>1),
+            'parent/child'=>array('type'=>'static','position'=>2),
+            'outside'=>array('type'=>'draft','position'=>3));
+        brendyTestAssert($pages->getDescendants('parent') === array('parent/child'), 'Extracted hierarchy query failed');
+        brendyTestAssert($pages->getStaticDB() === array('parent','parent/child'), 'Extracted static query failed');
+    },
     'Admin content result view escapes hostile metadata and retains filters' => static function () {
         require_once dirname(__DIR__).'/jezgra/administracija/teme/brendy-admin/init.php';
         if (!defined('HTML_PATH_ADMIN_ROOT')) define('HTML_PATH_ADMIN_ROOT', '/demo/admin/');

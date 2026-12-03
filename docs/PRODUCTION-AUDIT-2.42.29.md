@@ -54,3 +54,7 @@ Statusi ispod predstavljaju stanje pregledanih dijelova, a ne kompletan audit sv
 - Masovna promjena statusa: pojedinačna autorizacija, eksplicitna selekcija podstabla i jedan atomski zapis DB_PAGES; pomoćni indeksi obnavljaju se nakon commita.
 - Uređivanje redoslijeda statičnih stranica: admin/editor, jedna skupina istog roditelja (najviše 100), native HTML drag/drop i dostupne tipke, zaštita od zastarjelog stanja. Ne mijenja roditelja, URL ni identitet stranice. Potpuni browser/HTTP acceptance još nije potvrđen.
 - Inventar odbija neevidentirane izvršne datoteke unutar runtime direktorija, praćene simboličke poveznice i submodule. Postojeći izvorni scan je inventar indikatora, ne jamstvo odsutnosti backdoora.
+
+- CI 47198965391 (modularna jezgra) i 47199447758 (bulk status): uspješno. Browser posao 47200434411 potvrdio je komponentni test redoslijeda na osam širina; cjelokupan runtime još se verificira.
+- Dodatna autorizacija editPageUnlocked: autor ne može uređivati mješovito podstablo; provjera prije revizije, site konfiguracije i spremanja. Pages::edit provjerava ciljne ključeve potomaka prije premještanja. Promjena statusa podstabla odbija zakazane i automatske nacrte.
+- Pages: query, field i scheduler metode izdvojene u tri guarded trait modula; zadržana klasa Pages i vidljivost metoda. Konačan CI nove strukture nije potvrđen.
