@@ -1201,5 +1201,19 @@
   "enter-a-utc-date-in-additional-text-for-example-2027-01-01t12:00:00z": "U dodatni tekst unesite UTC datum, primjerice 2027-01-01T12:00:00Z.",
   "posts": "Objave",
   "this-block-uses-current-public-site-data": "Ovaj blok koristi aktualne javne podatke web stranice.",
-  "no-content-available": "Nema dostupnog sadržaja"
+  "no-content-available": "Nema dostupnog sadržaja",
+  "add-to-layout": "Dodaj u raspored",
+  "structured-layout": "Strukturirani raspored",
+  "layout-root": "Korijen rasporeda",
+  "column": "Stupac",
+  "remove": "Ukloni",
+  "content-changed-reload-the-layout-before-applying": "Sadržaj je promijenjen. Ponovno učitajte raspored prije primjene.",
+  "layout-loaded": "Raspored je učitan",
+  "layout-applied-to-editor": "Raspored je primijenjen u uređivaču",
+  "invalid-layout-or-layout-limit-reached": "Neispravan raspored ili dosegnuto ograničenje rasporeda",
+  "load-the-saved-layout-select-a-parent-add-blocks-and-apply-changes-save-the-page-to-persist-the-layout": "Učitajte spremljeni raspored, odaberite roditelja, dodajte blokove i primijenite promjene. Spremite stranicu za trajnu pohranu.",
+  "load-layout": "Učitaj raspored",
+  "add-section": "Dodaj sekciju",
+  "add-two-columns": "Dodaj dva stupca",
+  "apply-layout": "Primijeni raspored"
 }

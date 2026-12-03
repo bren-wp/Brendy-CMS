@@ -472,3 +472,8 @@ body.brendy-theme .brendy-content-callout { padding:1rem; border:1px solid curre
 .brendy-block-dialog { max-width:min(90vw,40rem); max-height:85vh; padding:1.5rem; border-radius:.75rem; }
 .brendy-block-dialog::backdrop { background:rgba(0,0,0,.6); }
 .brendy-block-countdown-value { font-size:clamp(1.3rem,4vw,2rem); font-variant-numeric:tabular-nums; font-weight:700; }
+
+.brendy-layout-section { margin-block:1.25rem; }
+.brendy-layout-columns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; }
+.brendy-layout-column { min-width:0; overflow-wrap:anywhere; }
+@media (max-width:575.98px) { .brendy-layout-columns { grid-template-columns:minmax(0,1fr); } }

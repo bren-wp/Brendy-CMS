@@ -254,6 +254,7 @@
     "jezgra/totp.class.php",
     "jezgra/urednik/cloud.php",
     "jezgra/urednik/page-blocks.js",
+    "jezgra/urednik/page-layout.js",
     "jezgra/urednik/sadrzaj.css",
     "jezgra/urednik/tinymce/DOMPurify-LICENSE-MPL.txt",
     "jezgra/urednik/tinymce/DOMPurify-LICENSE.txt",

@@ -47,7 +47,34 @@
         <p data-block-help="breadcrumb" class="small text-muted mb-0"><?php echo Theme::escape($L->g('This block uses current public site data.')) ?></p>
         <p data-block-help="search" class="small text-muted mb-0"><?php echo Theme::escape($L->g('This block uses current public site data.')) ?></p>
         <div><button id="brendy-block-insert" type="button" class="btn btn-primary"><?php echo Theme::escape($L->g('Insert block')) ?></button>
+        <button id="brendy-block-queue" type="button" class="btn btn-outline-secondary"><?php echo Theme::escape($L->g('Add to layout')) ?></button>
         <span id="brendy-block-status" class="small ms-2" role="status" aria-live="polite"></span></div>
     </div>
 </details>
+<details class="brendy-block-panel mb-3">
+    <summary class="fw-semibold"><?php echo Theme::escape($L->g('Structured layout')) ?></summary>
+    <div id="brendy-layout" class="mt-3"
+        data-root="<?php echo Theme::escape($L->g('Layout root')) ?>"
+        data-section="<?php echo Theme::escape($L->g('Section')) ?>"
+        data-columns="<?php echo Theme::escape($L->g('Columns')) ?>"
+        data-column="<?php echo Theme::escape($L->g('Column')) ?>"
+        data-up="<?php echo Theme::escape($L->g('Move up')) ?>"
+        data-down="<?php echo Theme::escape($L->g('Move down')) ?>"
+        data-remove="<?php echo Theme::escape($L->g('Remove')) ?>"
+        data-stale="<?php echo Theme::escape($L->g('Content changed. Reload the layout before applying.')) ?>"
+        data-loaded="<?php echo Theme::escape($L->g('Layout loaded')) ?>"
+        data-applied="<?php echo Theme::escape($L->g('Layout applied to editor')) ?>"
+        data-invalid="<?php echo Theme::escape($L->g('Invalid layout or layout limit reached')) ?>">
+        <p class="small text-muted"><?php echo Theme::escape($L->g('Load the saved layout, select a parent, add blocks, and apply changes. Save the page to persist the layout.')) ?></p>
+        <div class="d-flex flex-wrap gap-2 mb-3">
+            <button type="button" class="btn btn-outline-secondary" data-layout-action="load"><?php echo Theme::escape($L->g('Load layout')) ?></button>
+            <button type="button" class="btn btn-outline-secondary" data-layout-action="section"><?php echo Theme::escape($L->g('Add section')) ?></button>
+            <button type="button" class="btn btn-outline-secondary" data-layout-action="columns"><?php echo Theme::escape($L->g('Add two columns')) ?></button>
+            <button type="button" class="btn btn-primary" data-layout-action="apply"><?php echo Theme::escape($L->g('Apply layout')) ?></button>
+        </div>
+        <div class="brendy-layout-tree" data-layout-tree></div>
+        <p class="small" role="status" data-layout-status></p>
+    </div>
+</details>
 <script src="<?php echo Theme::escape(HTML_PATH_ROOT.'jezgra/urednik/page-blocks.js?v='.BRENDY_BUILD) ?>" defer></script>
+<script src="<?php echo Theme::escape(HTML_PATH_ROOT.'jezgra/urednik/page-layout.js?v='.BRENDY_BUILD) ?>" defer></script>

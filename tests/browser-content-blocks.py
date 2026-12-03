@@ -8,6 +8,7 @@ markup=subprocess.check_output(['php','-r',"""require 'tests/bootstrap.php'; def
 markup=markup.split('<script src=',1)[0]
 editor=(ROOT/'jezgra/urednik/urednik.js').read_text()
 blocks=(ROOT/'jezgra/urednik/page-blocks.js').read_text()
+layout=(ROOT/'jezgra/urednik/page-layout.js').read_text()
 cases=[
 ('heading',{'text':'Title','level':'3'},'<h3>Title</h3>'),
 ('paragraph',{'text':'<img onerror=alert(1)>'},'&lt;img'),
@@ -51,7 +52,7 @@ with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM',shutil.which('chromium') or ''),args=['--no-sandbox'])
     for width in (360,768,1440):
         page=browser.new_page(viewport={'width':width,'height':900})
-        page.set_content('<form id="jsform">'+markup+'<textarea id="jseditor"></textarea></form><script>'+editor+'</script><script>'+blocks+'</script>')
+        page.set_content('<form id="jsform">'+markup+'<textarea id="jseditor"></textarea></form><script>'+editor+'</script><script>'+blocks+'</script><script>'+layout+'</script>')
         page.locator('.brendy-block-panel summary').click()
         for kind,values,expected in cases:
             page.locator('#brendy-block-type').select_option(kind)
@@ -75,6 +76,27 @@ with sync_playwright() as pw:
             page.locator('#brendy-block-insert').click()
             assert page.locator('#jseditor').input_value()=='' and page.locator('#brendy-block-status').inner_text()=='Enter valid block fields'
         print(f'[PASS] 38 block insertions, actual fallback, public sanitizer and unsafe URL rejection {width}px')
+        # Strukturirani raspored: učitavanje, ugniježđeni stupci, spremanje i stale zaštita.
+        page.locator('#jseditor').fill('<p>Existing content</p>')
+        page.locator('.brendy-block-panel summary').nth(1).click()
+        page.locator('[data-layout-action=load]').click()
+        page.locator('[data-layout-action=section]').click()
+        page.locator('[data-kind=section] > .brendy-layout-row > button').first.click()
+        page.locator('[data-layout-action=columns]').click()
+        page.locator('[data-kind=column] > .brendy-layout-row > button').first.click()
+        page.locator('#brendy-block-type').select_option('paragraph')
+        page.locator('#brendy-block-text').fill('Nested content')
+        page.locator('#brendy-block-queue').click()
+        page.locator('[data-layout-action=apply]').click()
+        persisted=page.locator('#jseditor').input_value()
+        assert 'Existing content' in persisted and 'brendy-layout-columns' in persisted and 'Nested content' in persisted
+        page.locator('[data-layout-action=load]').click()
+        assert page.locator('[data-kind=column]').count()==2 and page.locator('[data-kind=block]').count()==1
+        page.locator('#jseditor').fill(persisted+'<p>Newer edit</p>')
+        page.locator('[data-layout-action=apply]').click()
+        assert page.locator('#jseditor').input_value().endswith('<p>Newer edit</p>')
+        assert 'Content changed' in page.locator('[data-layout-status]').inner_text()
+        print(f'[PASS] Structured nested layout, reload and stale protection {width}px')
         # Stvarni javni JS: interaktivne kontrole rade na sanitiziranom izlazu.
         public=(ROOT/'jezgra/js/content-blocks.js').read_text()
         htmls=[]

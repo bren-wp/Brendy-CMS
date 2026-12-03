@@ -1261,3 +1261,9 @@ html[data-brendy-admin-theme="dark"] .xdsoft_datetimepicker .xdsoft_timepicker .
 .brendy-block-builder [hidden] { display:none !important; }
 .brendy-block-builder > p { grid-column:1/-1; }
 @media (max-width:767.98px) { .brendy-block-builder { grid-template-columns:minmax(0,1fr); } }
+
+.brendy-layout-entry { margin-inline-start:.5rem; border-inline-start:1px solid var(--brendy-admin-border); padding-inline-start:.5rem; }
+.brendy-layout-row { display:flex; flex-wrap:wrap; align-items:center; gap:.3rem; padding:.3rem; }
+.brendy-layout-row[draggable=true] { cursor:grab; }
+.brendy-layout-row [aria-pressed=true] { background:var(--bs-primary); color:#fff; }
+.brendy-layout-tree { overflow-wrap:anywhere; }

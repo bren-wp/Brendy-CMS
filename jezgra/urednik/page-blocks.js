@@ -257,9 +257,13 @@
             (fields[select.value] || []).forEach(key=>{values[key]=panel.querySelector('#brendy-block-'+key).value;});
             const html=build(select.value,values);
             if (!html) {status.textContent=panel.dataset.invalid;return;}
-            if (typeof window.editorInsertHtml!=='function' || !window.editorInsertHtml(html)) {status.textContent=panel.dataset.unavailable;return;}
+            if (control.dataset.queue==='1') {
+                if (!window.BrendyLayout || !window.BrendyLayout.add(select.value,html)) {status.textContent=panel.dataset.unavailable;return;}
+            } else if (typeof window.editorInsertHtml!=='function' || !window.editorInsertHtml(html)) {status.textContent=panel.dataset.unavailable;return;}
             status.textContent=panel.dataset.inserted;
         });
+        const queue=panel.querySelector('#brendy-block-queue');
+        if(queue)queue.addEventListener('click',function(){control.dataset.queue='1';try{control.click();}finally{delete control.dataset.queue;}});
         update();
     }
     if (document.readyState==='loading') document.addEventListener('DOMContentLoaded',init,{once:true}); else init();

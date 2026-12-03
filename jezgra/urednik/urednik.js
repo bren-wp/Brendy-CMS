@@ -529,6 +529,13 @@
 		initialize: startEditor,
 		getContent: window.editorGetContent,
 		insertHtml: window.editorInsertHtml,
+        replaceIfUnchanged: function(expected,next) {
+            if (typeof expected !== 'string' || typeof next !== 'string' || next.length > 2000000 || editorContent() !== expected) return false;
+            var ed=activeEditor();
+            if(ed) { ed.undoManager.transact(function(){ed.setContent(next);}); ed.save(); }
+            else {var field=textarea();if(!field)return false;field.value=next;field.dispatchEvent(new Event('input',{bubbles:true}));}
+            markDirty();return true;
+        },
 		saveLocalDraft: saveLocalDraft,
 		clearLocalDraft: clearLocalDraft,
 		isDirty: function () { return dirty; }
