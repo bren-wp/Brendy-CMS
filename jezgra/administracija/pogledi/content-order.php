@@ -19,7 +19,7 @@
         <?php foreach ($orderRows as $row): ?>
             <li class="list-group-item brendy-order-row" draggable="true">
                 <input type="hidden" name="order_tokens[]" value="<?php echo Theme::escape($row['token']) ?>">
-                <i class="bi bi-grip-vertical" aria-hidden="true"></i>
+                <i class="bi bi-grip-vertical" aria-hidden="true" draggable="true"></i>
                 <span class="brendy-order-label"><strong><?php echo Theme::escape($row['title'] !== '' ? $row['title'] : $L->g('Empty title')) ?></strong>
                 <span class="d-block small text-muted"><?php echo Theme::escape($row['key']) ?></span></span>
                 <div class="brendy-order-actions">
@@ -62,6 +62,7 @@
             else button.focus();
         });
         list.addEventListener('dragstart', function(e) {
+            if (e.target.closest('a,button,input')) { e.preventDefault(); dragged = null; return; }
             dragged = e.target.closest('.brendy-order-row');
             if (!dragged || !e.dataTransfer) return;
             e.dataTransfer.effectAllowed = 'move';
@@ -95,7 +96,9 @@
                 });
             }
             source.addEventListener('change',filterDestinations);
-            drop.addEventListener('dragover',function(e) { if (dragged) e.preventDefault(); });
+            drop.addEventListener('dragover',function(e) {
+                if (dragged) { e.preventDefault(); if (e.dataTransfer) e.dataTransfer.dropEffect = 'move'; }
+            });
             drop.addEventListener('drop',function(e) {
                 if (!dragged) return;
                 e.preventDefault();

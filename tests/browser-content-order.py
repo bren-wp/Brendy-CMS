@@ -50,10 +50,10 @@ with sync_playwright() as pw:
         save.click()
         assert page.evaluate('window.submitted')==['c','a','b']
         # Povlačenje bira izvor, ali ne šalje zahtjev prije potvrde promjene URL-a.
-        rows.nth(1).drag_to(page.locator('#brendy-move-drop'))
+        rows.nth(1).drag_to(page.locator('#brendy-move-drop'),source_position={'x':15,'y':10},target_position={'x':15,'y':10})
         source=page.locator('#brendy-move-source')
         destination=page.locator('#brendy-move-target')
-        assert source.input_value().split(':')[0]=='a'
+        assert source.input_value().split(':')[0]=='a', (width,source.input_value(),keys())
         expect(destination.locator('option[data-page-key="a"]')).to_be_disabled()
         expect(destination.locator('option[data-page-key=""]')).to_be_disabled()
         destination.select_option(value=destination.locator('option[data-page-key="b"]').get_attribute('value'))
