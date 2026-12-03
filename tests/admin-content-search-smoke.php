@@ -162,6 +162,42 @@ return array(
         $tokens = array_reverse(array_column(BrendyAdminContentOrder::group($db,'','admin'),'token'));
         brendyTestAssert(BrendyAdminContentOrder::plan($db,'',$tokens,'admin') === array('b'=>1,'a'=>2),'Tied positions not normalized');
     },
+    'Author cannot edit a parent containing another owner before touching storage' => static function () {
+        $oldPages = $GLOBALS['pages'] ?? null;
+        $oldUsers = $GLOBALS['users'] ?? null;
+        try {
+            $GLOBALS['users'] = new class { public function getUserDB($user) { return array('role'=>'author'); } };
+            $GLOBALS['pages'] = new class {
+                public function exists($key) { return true; }
+                public function getPageDB($key) { return array('type'=>'draft','username'=>$key === 'parent' ? 'ana' : 'other'); }
+                public function generateKey($slug,$parent,$returnSlug,$oldKey) { return 'renamed'; }
+                public function getDescendants($key) { return array('parent/child'); }
+                public function edit($args) { throw new RuntimeException('Unexpected write'); }
+            };
+            brendyTestAssert(editPageUnlocked(array('key'=>'parent','slug'=>'renamed'), 'ana') === false, 'Foreign descendant rename accepted');
+            brendyTestAssert(editPageUnlocked(array('key'=>'parent','type'=>'published'), 'ana') === false, 'Foreign descendant publication accepted');
+        } finally {
+            $GLOBALS['pages'] = $oldPages;
+            $GLOBALS['users'] = $oldUsers;
+        }
+    },
+    'Single status change does not implicitly publish scheduled descendants' => static function () {
+        $oldPages = $GLOBALS['pages'] ?? null;
+        $oldUsers = $GLOBALS['users'] ?? null;
+        try {
+            $GLOBALS['users'] = new class { public function getUserDB($user) { return array('role'=>'admin'); } };
+            $GLOBALS['pages'] = new class {
+                public function exists($key) { return true; }
+                public function getPageDB($key) { return array('type'=>$key === 'parent' ? 'draft' : 'scheduled','username'=>'ana'); }
+                public function getDescendants($key) { return array('parent/child'); }
+                public function setTypeForSubtree($key,$type) { throw new RuntimeException('Unexpected write'); }
+            };
+            brendyTestAssert(changePageTypeUnlocked('parent','published','ana') === false, 'Scheduled child implicitly published');
+        } finally {
+            $GLOBALS['pages'] = $oldPages;
+            $GLOBALS['users'] = $oldUsers;
+        }
+    },
     'Admin content result view escapes hostile metadata and retains filters' => static function () {
         require_once dirname(__DIR__).'/jezgra/administracija/teme/brendy-admin/init.php';
         if (!defined('HTML_PATH_ADMIN_ROOT')) define('HTML_PATH_ADMIN_ROOT', '/demo/admin/');

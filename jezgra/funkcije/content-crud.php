@@ -229,6 +229,16 @@ function editPageUnlocked($args, $actorUsername = null)
   $predictedKey = $pages->generateKey($requestedSlug, $requestedParent, false, $oldKey);
   if (!is_string($predictedKey) || $predictedKey === '') return false;
 
+  // Uređivanje roditelja može promijeniti tip i URL svakog potomka,
+  // uključujući naslijeđeni tip i automatsko zakazivanje. Autor ne smije
+  // mijenjati podstablo u kojem postoje zapisi drugog vlasnika.
+  if ($actorRole === 'author') {
+    foreach ($pages->getDescendants($oldKey) as $descendantKey) {
+      $descendant = $pages->getPageDB($descendantKey);
+      if (!is_array($descendant) || ($descendant['username'] ?? null) !== $resolvedUsername) return false;
+    }
+  }
+
   $siteBeforeEdit = $site->db;
   $siteChangesForRename = array();
   if ($predictedKey !== $oldKey) {

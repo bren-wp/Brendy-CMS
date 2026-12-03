@@ -107,6 +107,11 @@ function changePageTypeUnlocked($key, $newType, $actorUsername = null)
   // Čak i nepromijenjen status zahtijeva autorizaciju cijelog podstabla.
   if ($currentType === $newType) return 0;
 
+  // Nemoj implicitno objaviti automatski nacrt ili zakazanu podstranicu.
+  foreach ($subtree as $affectedKey) {
+    $affectedRow = $pages->getPageDB($affectedKey);
+    if (!is_array($affectedRow) || !in_array($affectedRow['type'] ?? null, $allowed, true)) return false;
+  }
   $affected = $pages->setTypeForSubtree($key, $newType);
   if ($affected === false) return false;
 

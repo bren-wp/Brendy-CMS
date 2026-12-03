@@ -331,6 +331,14 @@ class Pages extends BrendyJsonDatabase
 			$row['type'] = 'scheduled';
 		}
 
+		// Provjeri ciljne ključeve potomaka prije premještanja fizičkih datoteka.
+		if ($newKey !== $key) {
+			foreach ($this->getDescendants($key) as $descendantKey) {
+				$targetKey = $newKey . substr($descendantKey, strlen($key));
+				if (!isValidPageKey($targetKey) || array_key_exists($targetKey, $this->db)) return false;
+			}
+		}
+
 		$oldDatabase = $this->db;
 		$oldContentPath = PATH_PAGES . $key . DS . FILENAME;
 		if (!is_file($oldContentPath) || is_link($oldContentPath)) {
@@ -447,7 +455,7 @@ class Pages extends BrendyJsonDatabase
 			$suffix = substr($key, strlen($oldPrefix));
 			if ($suffix === '') return false;
 			$targetKey = $newPrefix . $suffix;
-			if (isset($mappings[$targetKey])) return false;
+			if (!isValidPageKey($targetKey) || isset($mappings[$targetKey])) return false;
 			$mappings[$targetKey] = array('source' => $key, 'fields' => $fields);
 			$sourceKeys[$key] = true;
 		}
