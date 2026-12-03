@@ -60,16 +60,39 @@ $contentUrl = HTML_PATH_ADMIN_ROOT.'content';
         <?php if (empty($contentFilter['rows'])): ?>
             <p class="text-muted"><?php echo Theme::escape($L->g('No results found')) ?></p>
         <?php else: ?>
+            <?php $bulkEnabled = isset($security) && is_object($security) && method_exists($security, 'getTokenCSRF'); ?>
+            <?php if ($bulkEnabled): ?>
+            <form method="post" action="<?php echo Theme::escape($contentUrl) ?>" class="brendy-bulk-form">
+                <input type="hidden" name="tokenCSRF" value="<?php echo Theme::escape($security->getTokenCSRF()) ?>">
+                <div class="brendy-bulk-toolbar mb-3">
+                    <div><label class="form-label" for="brendy-bulk-type"><?php echo Theme::escape($L->g('Bulk change status')) ?></label>
+                    <select class="form-select" id="brendy-bulk-type" name="bulk_type" required>
+                        <option value=""><?php echo Theme::escape($L->g('Content type')) ?></option>
+                        <?php foreach (array('published','sticky','static','draft') as $type): ?>
+                        <option value="<?php echo Theme::escape($type) ?>"><?php echo Theme::escape($L->g($statusLabels[$type])) ?></option>
+                        <?php endforeach; ?>
+                    </select></div>
+                    <div><label class="form-check"><input class="form-check-input" type="checkbox" name="bulk_confirm" value="1" required>
+                        <span class="form-check-label"><?php echo Theme::escape($L->g('Confirm status change for selected content')) ?></span></label>
+                    <button class="btn btn-primary" type="submit"><?php echo Theme::escape($L->g('Apply to selected')) ?></button></div>
+                    <p class="small text-muted mb-0"><?php echo Theme::escape($L->g('Select all descendants when changing a parent. Scheduled and autosave content cannot be changed in bulk.')) ?></p>
+                </div>
+            <?php endif; ?>
             <div class="table-responsive brendy-table-shell"><table class="table mb-0 brendy-filter-results">
-                <thead><tr><th scope="col"><?php echo Theme::escape($L->g('Title')) ?></th><th scope="col"><?php echo Theme::escape($L->g('Content type')) ?></th><th scope="col"><?php echo Theme::escape($L->g('Actions')) ?></th></tr></thead>
+                <thead><tr><?php if ($bulkEnabled): ?><th scope="col"><?php echo Theme::escape($L->g('Select')) ?></th><?php endif; ?><th scope="col"><?php echo Theme::escape($L->g('Title')) ?></th><th scope="col"><?php echo Theme::escape($L->g('Content type')) ?></th><th scope="col"><?php echo Theme::escape($L->g('Actions')) ?></th></tr></thead>
                 <tbody>
                 <?php foreach ($contentFilter['rows'] as $row):
                     $editUrl = HTML_PATH_ADMIN_ROOT.'edit-content/'.brendyPageKeyUrlPath($row['key']); ?>
-                    <tr><td><a class="brendy-content-title-link" href="<?php echo Theme::escape($editUrl) ?>"><?php echo Theme::escape($row['title'] !== '' ? $row['title'] : $L->g('Empty title')) ?></a><div class="small text-muted brendy-code-break"><?php echo Theme::escape($row['key']) ?></div></td>
+                    <tr><?php if ($bulkEnabled): ?><td>
+                    <?php if (in_array($row['type'], array('published','sticky','static','draft'), true) && isset($row['version'])): ?>
+                        <input class="form-check-input" type="checkbox" name="bulk_selection[]" value="<?php echo Theme::escape($row['key'].':'.$row['version']) ?>" aria-label="<?php echo Theme::escape($L->g('Select').' '.$row['key']) ?>">
+                    <?php else: ?><span aria-hidden="true">—</span><?php endif; ?>
+                    </td><?php endif; ?><td><a class="brendy-content-title-link" href="<?php echo Theme::escape($editUrl) ?>"><?php echo Theme::escape($row['title'] !== '' ? $row['title'] : $L->g('Empty title')) ?></a><div class="small text-muted brendy-code-break"><?php echo Theme::escape($row['key']) ?></div></td>
                     <td><?php echo Theme::escape($L->g($statusLabels[$row['type']])) ?></td>
                     <td><a class="btn btn-sm btn-outline-secondary" href="<?php echo Theme::escape($editUrl) ?>"><?php echo Theme::escape($L->g('Edit')) ?></a></td></tr>
                 <?php endforeach; ?>
                 </tbody></table></div>
+            <?php if ($bulkEnabled): ?></form><?php endif; ?>
             <?php if ($contentFilter['pages'] > 1): ?>
                 <nav class="d-flex flex-wrap align-items-center gap-2 mt-3" aria-label="<?php echo Theme::escape($L->g('Page navigation')) ?>">
                     <?php foreach (array(-1=>'Previous', 1=>'Next') as $delta=>$label):

@@ -1126,5 +1126,12 @@
   "search-by-title-or-url": "Pretraži prema naslovu ili URL-u",
   "content-type": "Vrsta sadržaja",
   "invalid-search-filters": "Neispravni filtri pretraživanja.",
-  "search-results": "Rezultati pretraživanja"
+  "search-results": "Rezultati pretraživanja",
+  "bulk-change-status": "Masovna promjena statusa",
+  "confirm-status-change-for-selected-content": "Potvrđujem promjenu statusa odabranog sadržaja",
+  "apply-to-selected": "Primijeni na odabrano",
+  "select-all-descendants-when-changing-a-parent-scheduled-and-autosave-content-cannot-be-changed-in-bulk": "Pri promjeni roditeljske stranice odaberite sve podstranice. Zakazani sadržaj i automatske nacrte nije moguće mijenjati masovno.",
+  "bulk-change-rejected-select-all-descendants-and-reload-stale-content": "Masovna promjena odbijena. Odaberite sve podstranice i ponovno učitajte zastarjeli sadržaj.",
+  "content-saved-but-derived-indexes-or-settings-need-repair": "Sadržaj je spremljen, ali pomoćne indekse ili postavke treba obnoviti.",
+  "changed-content-items:-%d": "Promijenjenih sadržajnih jedinica: %d"
 }

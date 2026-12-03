@@ -35,6 +35,21 @@ function filterContentOwner($list) {
 // POST Method
 // ============================================================================
 
+require_once dirname(__DIR__, 2).'/pomocnici/admin-content-bulk.class.php';
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && array_key_exists('bulk_type', $_POST)) {
+    $result = ($_POST['bulk_confirm'] ?? null) === '1' ? BrendyAdminContentBulk::execute(
+        $_POST['bulk_selection'] ?? null, $_POST['bulk_type'], $login->username()
+    ) : false;
+    if ($result === false) {
+        Alert::set($L->g('Bulk change rejected. Select all descendants and reload stale content.'), ALERT_STATUS_FAIL);
+    } elseif (!$result['derived']) {
+        Alert::set($L->g('Content saved but derived indexes or settings need repair.'), ALERT_STATUS_FAIL);
+    } else {
+        Alert::set(sprintf($L->g('Changed content items: %d'), $result['changed']));
+    }
+    Redirect::page('content');
+}
+
 // ============================================================================
 // Main after POST
 // ============================================================================

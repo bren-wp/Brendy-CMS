@@ -30,7 +30,7 @@ final class BrendyAdminContentSearch
             $title = isset($fields['title']) && is_string($fields['title']) ? $fields['title'] : '';
             if ($pattern !== null && preg_match($pattern, $key) !== 1 && preg_match($pattern, html_entity_decode($title, ENT_QUOTES | ENT_HTML5, 'UTF-8')) !== 1) continue;
             if ($total >= $offset && count($rows) < self::PAGE_SIZE) {
-                $rows[] = array('key'=>$key, 'title'=>$title, 'type'=>$fields['type']);
+                $rows[] = array('key'=>$key, 'title'=>$title, 'type'=>$fields['type'], 'version'=>pageVersionFingerprint($key, $fields));
             }
             $total++;
         }

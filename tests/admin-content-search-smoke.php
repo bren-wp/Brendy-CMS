@@ -2,6 +2,7 @@
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require_once dirname(__DIR__).'/jezgra/functions.php';
 require_once dirname(__DIR__).'/jezgra/pomocnici/admin-content-search.class.php';
+require_once dirname(__DIR__).'/jezgra/pomocnici/admin-content-bulk.class.php';
 
 return array(
     'Admin content search matches Unicode title and hierarchical key' => static function () {
@@ -78,14 +79,58 @@ return array(
             $GLOBALS['users'] = $oldUsers;
         }
     },
+    'Bulk status rejects stale or unauthorized items before any write' => static function () {
+        $db = array('parent'=>array('type'=>'draft','username'=>'ana'),
+            'parent/child'=>array('type'=>'draft','username'=>'other'));
+        $a = 'parent:'.pageVersionFingerprint('parent', $db['parent']);
+        $b = 'parent/child:'.pageVersionFingerprint('parent/child', $db['parent/child']);
+        brendyTestAssert(BrendyAdminContentBulk::plan($db,array($a,$b),'published','author','ana') === false, 'Foreign child accepted');
+        brendyTestAssert(BrendyAdminContentBulk::plan($db,array($a),'published','admin','ana') === false, 'Unselected child accepted');
+        brendyTestAssert(BrendyAdminContentBulk::plan($db,array($a,$a),'published','admin','ana') === false, 'Duplicate accepted');
+        $db['parent']['type'] = 'static';
+        brendyTestAssert(BrendyAdminContentBulk::plan($db,array($a,$b),'published','admin','ana') === false, 'Stale content accepted');
+    },
+    'Bulk status saves selected subtree once and restores memory on failure' => static function () {
+        $pages = new class {
+            public $db = array('parent'=>array('type'=>'draft','username'=>'ana'),
+                'parent/child'=>array('type'=>'draft','username'=>'ana'),
+                'other'=>array('type'=>'draft','username'=>'ana'));
+            public $writes = 0;
+            public $allow = false;
+            public function save() { $this->writes++; return $this->allow; }
+        };
+        $before = $pages->db;
+        $selection = array();
+        foreach (array('parent','parent/child') as $key) $selection[] = $key.':'.pageVersionFingerprint($key,$before[$key]);
+        brendyTestAssert(BrendyAdminContentBulk::apply($pages,$selection,'published','author','ana') === false &&
+            $pages->db === $before && $pages->writes === 1, 'Failed save changed state');
+        $pages->allow = true;
+        brendyTestAssert(BrendyAdminContentBulk::apply($pages,$selection,'published','author','ana') === array('parent','parent/child') &&
+            $pages->writes === 2 && $pages->db['parent']['type'] === 'published' &&
+            $pages->db['parent/child']['type'] === 'published' && $pages->db['other'] === $before['other'], 'Incorrect bulk commit');
+        $fresh = array();
+        foreach (array('parent','parent/child') as $key) $fresh[] = $key.':'.pageVersionFingerprint($key,$pages->db[$key]);
+        brendyTestAssert(BrendyAdminContentBulk::apply($pages,$fresh,'published','author','ana') === array() &&
+            $pages->writes === 2, 'No-op unexpectedly wrote');
+    },
+    'Bulk status rejects unsupported types and excessive selections' => static function () {
+        $db = array('one'=>array('type'=>'scheduled','username'=>'ana'));
+        $a = 'one:'.pageVersionFingerprint('one',$db['one']);
+        brendyTestAssert(BrendyAdminContentBulk::plan($db,array($a),'published','admin','ana') === false, 'Scheduled page accepted');
+        $db['one']['type']='draft';
+        $a = 'one:'.pageVersionFingerprint('one',$db['one']);
+        brendyTestAssert(BrendyAdminContentBulk::plan($db,array($a),'autosave','admin','ana') === false, 'Unsupported target accepted');
+        brendyTestAssert(BrendyAdminContentBulk::plan($db,array_fill(0,31,$a),'published','admin','ana') === false, 'Unbounded selection accepted');
+    },
     'Admin content result view escapes hostile metadata and retains filters' => static function () {
         require_once dirname(__DIR__).'/jezgra/administracija/teme/brendy-admin/init.php';
         if (!defined('HTML_PATH_ADMIN_ROOT')) define('HTML_PATH_ADMIN_ROOT', '/demo/admin/');
         $L = new class { public function g($s) { return $s; } };
+        $security = new class { public function getTokenCSRF() { return str_repeat('a',64); } };
         $contentFilterActive = true;
         $contentFilter = array('query'=>'"><script>alert(1)</script> &amp;', 'type'=>'draft',
             'page'=>2, 'pages'=>3, 'total'=>75, 'rows'=>array(
-            array('key'=>'parent/članak', 'title'=>'<img src=x onerror=alert(1)>', 'type'=>'draft')));
+            array('key'=>'parent/članak', 'title'=>'<img src=x onerror=alert(1)>', 'type'=>'draft','version'=>str_repeat('b',64))));
         ob_start();
         try { include dirname(__DIR__).'/jezgra/administracija/pogledi/content.php'; $html = ob_get_contents(); }
         finally { ob_end_clean(); }
@@ -95,5 +140,6 @@ return array(
             str_contains($html, 'content_type=draft') && str_contains($html, 'page=3'), 'Lost filter or invalid hierarchical URL');
         brendyTestAssert(str_contains($html, 'for="brendy-content-query"') &&
             str_contains($html, 'id="brendy-content-query"'), 'Missing input label');
+        brendyTestAssert(str_contains($html, 'name="tokenCSRF"') && str_contains($html, 'name="bulk_selection[]"') && str_contains($html, 'name="bulk_confirm"'), 'Bulk authorization controls missing');
     },
 );

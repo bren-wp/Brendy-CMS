@@ -1237,3 +1237,9 @@ html[data-brendy-admin-theme="dark"] .xdsoft_datetimepicker .xdsoft_timepicker .
 .brendy-content-filter-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 .brendy-filter-results td:first-child { overflow-wrap: anywhere; }
 @media (max-width: 767.98px) { .brendy-content-filter { grid-template-columns: minmax(0, 1fr); } .brendy-content-filter-actions > * { flex: 1 1 auto; } }
+
+/* Grupne operacije sadržaja: čitljive kontrole i na uskim zaslonima. */
+.brendy-bulk-toolbar { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,2fr); gap: .75rem; align-items: end; padding: 1rem; border: 1px solid var(--brendy-admin-border); border-radius: .75rem; background: var(--brendy-admin-surface); }
+.brendy-bulk-toolbar > p { grid-column: 1 / -1; }
+.brendy-bulk-form .brendy-filter-results td:first-child, .brendy-bulk-form .brendy-filter-results th:first-child { min-width: 0; width: 3rem; }
+@media (max-width: 767.98px) { .brendy-bulk-toolbar { grid-template-columns: minmax(0,1fr); } }
