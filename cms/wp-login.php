@@ -946,10 +946,6 @@ switch ( $action ) {
 			$user = false;
 		}
 
-		if ( $user && ! is_wp_error( $user ) && function_exists( 'brendy_account_allowed' ) && ! brendy_account_allowed( $user->ID ) ) {
-			$user = false;
-		}
-
 		if ( ! $user || is_wp_error( $user ) ) {
 			setcookie( $rp_cookie, ' ', time() - YEAR_IN_SECONDS, $rp_path, COOKIE_DOMAIN, is_ssl(), true );
 

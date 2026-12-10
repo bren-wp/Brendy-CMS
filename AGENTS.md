@@ -17,6 +17,10 @@ Daljnje funkcionalne izmjene prvenstveno služe originalnom Brendy identitetu i 
 - Za svaku izmjenu brendiranja testirati čistu instalaciju i instalaciju s vanjskom temom/dodatkom. Testirati javni izvor, stvarno učitavanje resursa, autorizaciju i funkcionalne tokove. Kada se brendiranje i kompatibilnost sukobe, očuvati sigurnost, podatke i funkcionalnost te dokumentirati preostali identifikator. Ne proglašavati nemogućnost tehničke detekcije ili univerzalnu kompatibilnost bez dokaza.
 - Svih 24 trajna kriterija ostaje obvezno; v2.0.2 ostaje razvojna dok cijeli skup nije verificiran. Ne otvarati novi razvojni PR.
 
+## Standardna funkcionalna kompatibilnost
+
+Brendy:CMS mora raditi nakon instalacije bez posebnih razvojnih adaptera za standardne WordPress teme i dodatke. White-label identitet ne smije ograničavati standardne korisničke uloge, autentifikaciju, provjere ovlasti ni javne razvojne API-je. Administratorske funkcije i dalje zahtijevaju odgovarajuće ovlasti. Postojeće račune i podatke ne mijenjati pri usklađivanju. Preostala ograničenja registracije, komentara, XML-RPC i trgovine dokumentirati i uklanjati kroz stvarne kompatibilne testove, bez zaobilaženja sigurnosnih provjera.
+
 ## 24 trajna produkcijska kriterija
 
 1. Complete Original Brendy:CMS by Brendigo Branding

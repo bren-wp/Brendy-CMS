@@ -1,6 +1,6 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) { exit; }
-// Preserve existing accounts and comments in storage; disable their public use.
+// Preserve stored accounts and comments. Public signup and comment policy are separate from authentication.
 add_filter( 'pre_option_users_can_register', '__return_zero', 99 );
 add_filter( 'pre_site_option_registration', static function () { return 'none'; }, 99 );
 add_filter( 'pre_option_default_comment_status', static function () { return 'closed'; }, 99 );
@@ -63,27 +63,12 @@ function brendy_local_auth_menu_url( $url ) {
 add_filter( 'wp_nav_menu_objects', static function ( $items ) {
     return array_filter( $items, static function ( $item ) { return ! brendy_local_auth_menu_url( $item->url ?? '' ); } );
 }, 99 );
-// Interactive login is exclusively for administrators. Other existing accounts remain stored.
+/** Administrative privilege only. Authentication, cookie validation and application
+ * passwords must use the standard core contracts for all existing roles. */
 function brendy_account_allowed( $id ) {
     return $id > 0 && ( user_can( $id, 'manage_options' ) || ( is_multisite() && is_super_admin( $id ) ) );
 }
-add_filter( 'authenticate', static function ( $user ) {
-    if ( $user instanceof WP_User && ! brendy_account_allowed( $user->ID ) ) {
-        return new WP_Error( 'brendy_access_denied', 'Prijava je dostupna isključivo administratorima.' );
-    }
-    return $user;
-}, 999 );
 add_action( 'login_init', static function () {
     $action = isset( $_REQUEST['action'] ) && is_string( $_REQUEST['action'] ) ? $_REQUEST['action'] : '';
     if ( in_array( $action, array( 'register', 'signup' ), true ) ) { status_header( 404 ); nocache_headers(); exit; }
 } );
-add_filter( 'allow_password_reset', static function ( $allowed, $id ) { return brendy_account_allowed( $id ) ? $allowed : false; }, 99, 2 );
-add_filter( 'wp_is_application_passwords_available_for_user', static function ( $available, $user ) { return $available && brendy_account_allowed( $user->ID ); }, 99, 2 );
-
-// The core administrative redirect validates the raw cookie independently of determine_current_user.
-add_action( 'auth_redirect', static function ( $id ) {
-    if ( ! brendy_account_allowed( $id ) ) {
-        wp_clear_auth_cookie();
-        wp_die( 'Prijava je dostupna isključivo administratorima.', 'Brendy:CMS', array( 'response' => 403 ) );
-    }
-}, 1 );

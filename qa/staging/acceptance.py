@@ -128,6 +128,27 @@ def run():
             stage='native categories and tags'
             for kind in ('categories','tags'):
                 workspace(kind);f=form('brendy_taxonomy_save');label='QA-'+secrets.token_hex(5);f.locator('[name=name]').fill(label);f.locator('[name=description]').fill('QA opis');f.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded');require('saved=1' in page.url,'real taxonomy creation '+kind);f=form('brendy_taxonomy_save');require(f.locator('[name=name]').input_value()==label,'taxonomy persists '+kind);f.locator('[name=name]').fill(label+' izmjena');f.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded');require('saved=1' in page.url and form('brendy_taxonomy_save').locator('[name=name]').input_value()==label+' izmjena','real taxonomy edit '+kind)
+            stage='standard editor role compatibility'
+            editor_login='qa-editor-'+secrets.token_hex(4)
+            editor_password=secrets.token_urlsafe(27)+'Aa9!'
+            go('admin/user-new.php?brendy_advanced=1')
+            page.locator('#user_login').fill(editor_login);page.locator('#email').fill(editor_login+'@example.invalid')
+            page.locator('#pass1').fill(editor_password);page.locator('#role').select_option('editor')
+            if page.locator('#send_user_notification').is_checked():page.locator('#send_user_notification').uncheck()
+            page.locator('#createusersub').click();page.wait_for_load_state('domcontentloaded')
+            require('update=add' in page.url,'core editor creation')
+            editor_ctx=browser.new_context()
+            editor_ctx.route('**/*',lambda route: route.continue_() if urlsplit(route.request.url).netloc==u.netloc else route.abort())
+            editor_page=editor_ctx.new_page()
+            editor_page.goto(urljoin(base,'login'),wait_until='domcontentloaded')
+            editor_page.locator('#user_login').fill(editor_login);editor_page.locator('#user_pass').fill(editor_password)
+            editor_page.locator('#brendy-submit, #wp-submit').click();editor_page.wait_for_load_state('domcontentloaded')
+            require(any(c['name'].startswith('brendy_session_') for c in editor_ctx.cookies()),'editor standard authentication')
+            response=editor_page.goto(urljoin(base,'admin/edit.php'),wait_until='domcontentloaded')
+            require(response.status==200 and editor_page.locator('#posts-filter').count()==1,'editor core post management')
+            response=editor_page.goto(urljoin(base,'admin/admin.php?page=brendy-overview'),wait_until='domcontentloaded')
+            require(response.status==403,'editor cannot access administrator-only Brendy workspace')
+            editor_ctx.close()
             stage='native administrator lifecycle';workspace('accounts');f=form('brendy_account_create');new_login='qa-'+secrets.token_hex(5);f.locator('[name=login]').fill(new_login);f.locator('[name=email]').fill(new_login+'@example.test');f.locator('[name=confirm]').check();f.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded');require('created=1' in page.url,'real administrator creation');row=page.locator('tr').filter(has_text=new_login);require(row.count()==1,'new administrator persisted');f=row.locator('form:has(input[name=action][value=brendy_account_role])');require(f.locator('[name=target]').input_value()=='subscriber','new account has admin role');f.locator('[name=confirm]').check();f.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded');require('saved=1' in page.url,'real administrator revoke');row=page.locator('tr').filter(has_text=new_login);f=row.locator('form:has(input[name=action][value=brendy_account_role])');require(f.locator('[name=target]').input_value()=='administrator','revoked account preserved');f.locator('[name=confirm]').check();f.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded');require('saved=1' in page.url,'real administrator grant')
             stage='permalink settings';workspace('permalinks');original_pattern=page.locator('.b-panel code').inner_text();presets={'(Jednostavna)':'plain','/%postname%/':'name','/%year%/%monthnum%/%postname%/':'month','/%year%/%monthnum%/%day%/%postname%/':'day','/archives/%post_id%':'numeric'};require(original_pattern in presets,'fresh staging uses supported permalink preset');original_choice=presets[original_pattern]
             for choice in ('plain','name',original_choice):

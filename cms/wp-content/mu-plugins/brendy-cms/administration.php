@@ -58,11 +58,6 @@ add_action( 'admin_head', static function () {
 }, 99 );
 add_action( 'wp_dashboard_setup', static function () { remove_meta_box( 'dashboard_secondary', 'dashboard', 'side' ); }, 10000 );
 add_action( 'wp_network_dashboard_setup', static function () { remove_meta_box( 'dashboard_primary', 'dashboard-network', 'side' ); remove_meta_box( 'dashboard_secondary', 'dashboard-network', 'side' ); }, 10000 );
-// Only administrator accounts may use interactive or existing cookie-based sessions.
-add_filter( 'determine_current_user', static function ( $id ) {
-    if ( ! $id ) { return $id; }
-    return brendy_account_allowed( $id ) ? $id : 0;
-}, 10000 );
 add_action( 'in_admin_header', static function () {
     if ( ! current_user_can( 'manage_options' ) ) { return; }
     $screen = get_current_screen();
