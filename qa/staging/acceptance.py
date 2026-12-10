@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Destructive functional scenarios ONLY for a newly created disposable loopback installation."""
-import os, sys, secrets, zipfile, io, json, subprocess
+import os, sys, secrets, zipfile, io, json, subprocess, struct, zlib
 from mail_link import recovery_link, sender_branded
 from urllib.parse import urlsplit, urljoin, parse_qs
 from playwright.sync_api import sync_playwright
@@ -87,6 +87,26 @@ def run():
             stage='optional shop absence';workspace('shop');require('Trgovina nije instalirana.' in page.locator('.b-main').inner_text(),'missing optional commerce engine reported honestly');require(page.locator('.b-main form:has(input[name=operation])').count()==0,'no activation action for missing engine')
             stage='workspace views'
             for mod in ('overview','studio','create','pages','posts','categories','tags','accounts','media','themes','plugins','settings','reading','permalinks','navigation','seo','security','updates'): workspace(mod)
+            stage='real branded media library'
+            workspace('media')
+            require(page.locator('#brendy-media-library-title svg').count()==1,'native media heading uses original design icon')
+            def png_chunk(kind,data):
+                return struct.pack('>I',len(data))+kind+data+struct.pack('>I',zlib.crc32(kind+data)&0xffffffff)
+            png=b'\x89PNG\r\n\x1a\n'+png_chunk(b'IHDR',struct.pack('>IIBBBBB',16,16,8,2,0,0,0))+png_chunk(b'IDAT',zlib.compress((b'\x00'+b'\x08\x7c\x80'*16)*16))+png_chunk(b'IEND',b'')
+            f=page.locator('form:has(input[name=action][value=brendy_media_upload])')
+            f.locator('input[type=file]').set_input_files({'name':'brendy-qa-media.png','mimeType':'image/png','buffer':png})
+            page.wait_for_function("() => !document.querySelector('[data-media-file]').disabled")
+            f.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded')
+            require('state=uploaded' in page.url,'real native media upload')
+            card=page.locator('.b-media-card:has(img[src*="brendy-qa-media"])').first
+            card.wait_for();require(card.locator('input[name=title]').count()==1,'uploaded attachment appears in native library')
+            f=card.locator('form');f.locator('input[name=alt]').fill('Brendy QA media description');f.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded')
+            require('state=saved' in page.url,'real media metadata saved')
+            require(page.locator('.b-media-card:has(img[src*="brendy-qa-media"]) input[name=alt]').first.input_value()=='Brendy QA media description','media metadata persists')
+            go('admin/upload.php?mode=grid&brendy_advanced=1')
+            require(page.locator('.brendy-native-top').get_by_role('link',name='Medijska zbirka',exact=True).count()==1,'compatibility media header links to native library')
+            require(page.locator('#wp-media-grid > h1').evaluate('(e)=>getComputedStyle(e).color')=='rgb(23, 40, 59)','compatibility media title uses Brendy design token')
+
             stage='native entry routes'
             for path,target in [('admin/post-new.php','create'),('admin/post-new.php?post_type=page','create'),('admin/edit.php?post_type=post','posts'),('admin/plugin-install.php?tab=popular','plugins'),('admin/theme-install.php','themes'),('admin/options-reading.php','reading'),('admin/options-permalink.php','permalinks'),('admin/options-media.php','settings'),('admin/edit-tags.php?taxonomy=category','categories'),('admin/edit-tags.php?taxonomy=post_tag','tags'),('admin/users.php','accounts'),('admin/user-new.php','accounts')]:
                 go(path);require(parse_qs(urlsplit(page.url).query).get('page')==['brendy-'+target] and page.locator('.b-app').count()==1,'native entry '+target)

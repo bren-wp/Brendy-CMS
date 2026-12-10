@@ -18,3 +18,8 @@
 
 /* Use the distribution mark at its native aspect ratio; visible name labels the link. */
 .b-brand .b-mark img{display:block;width:40px;height:40px;max-width:100%;object-fit:contain}
+
+.b-media-heading{display:flex;align-items:center;gap:10px}
+.b-media-heading svg{width:24px;height:24px;color:var(--accent);flex-shrink:0}
+.b-media-card{border-color:var(--line);border-radius:calc(var(--radius) - 4px)}
+.b-media-card img{background:var(--bg)}

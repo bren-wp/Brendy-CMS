@@ -59,6 +59,7 @@ add_action( 'in_admin_header', static function () {
     $mark = brendy_route_url( WPMU_PLUGIN_URL . '/brendy-cms/mark.svg' );
     echo '<div class="brendy-native-top"><a class="brendy-native-brand" href="' . esc_url( brendy_workspace_url() ) . '"><img src="' . esc_url( $mark ) . '" width="28" height="28" alt=""><span><strong>Brendy:CMS</strong> · Radni prostor</span></a>';
     if ( $shop ) { echo '<a href="' . esc_url( brendy_workspace_url( 'shop' ) ) . '">Brendy:Shop</a>'; }
+    elseif ( in_array( $screen->id ?? '', array( 'upload', 'media', 'attachment' ), true ) && current_user_can( 'upload_files' ) ) { echo '<a href="' . esc_url( brendy_workspace_url( 'media' ) ) . '">Medijska zbirka</a>'; }
     else { echo '<a href="' . esc_url( brendy_workspace_url( 'studio' ) ) . '">Vizualni studio</a>'; }
     echo '</div>';
 }, 10 );

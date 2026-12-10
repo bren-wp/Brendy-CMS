@@ -59,3 +59,11 @@ body.block-editor-page .editor-post-publish-panel__prepublish .components-site-c
 .brendy-native-top .brendy-native-brand {display:inline-flex;align-items:center;gap:8px;min-width:0}
 .brendy-native-top .brendy-native-brand img {display:block;width:28px;height:28px;flex-shrink:0}
 .brendy-native-top .brendy-native-brand span {overflow-wrap:anywhere}
+
+/* Brendy media controls: retain native modal layout, selection, uploader and extension tabs. */
+body.wp-admin .media-modal .media-frame-title h1,
+body.upload-php #wp-media-grid > h1 {color:var(--brendy-ink);letter-spacing:-.025em;font-weight:650}
+body.wp-admin .media-modal .media-router .media-menu-item.active {color:var(--brendy-teal);border-top-color:var(--brendy-teal)}
+body.wp-admin .media-modal .media-modal-close:focus-visible {outline:2px solid var(--brendy-teal);outline-offset:-3px}
+body.wp-admin .media-modal .media-frame-content,
+body.upload-php #wp-media-grid .media-frame-content {border-color:var(--brendy-line)}
