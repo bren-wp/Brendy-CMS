@@ -94,6 +94,8 @@ add_action( 'init', static function () {
 }, 100 );
 /** HTTP field names are case-insensitive; preserve unrelated headers and security policies. */
 function brendy_public_identity_headers( $headers ) {
+    // External themes and extensions may use their own generator or pingback service.
+    if ( ! brendy_clean_public_theme() ) { return $headers; }
     foreach ( array_keys( $headers ) as $name ) {
         if ( in_array( strtolower( (string) $name ), array( 'x-pingback', 'x-generator' ), true ) ) { unset( $headers[$name] ); }
     }
@@ -122,10 +124,15 @@ function brendy_brand_admin_toolbar( $bar ) {
     $bar->remove_node( 'comments' );
 }
 add_action( 'admin_bar_menu', 'brendy_brand_admin_toolbar', 999 );
-add_filter( 'admin_footer_text', static function () { return '<strong>Brendy:CMS</strong> · Brendigo'; }, 999 );
-add_filter( 'update_footer', static function () { return 'Brendy:CMS'; }, 999 );
+/** Single platform-owned credit across native administration and fallback authentication. */
+function brendy_brand_credit() {
+    return '<a href="https://brendigo.com" target="_blank" rel="noopener noreferrer"><strong>Powered by Brendigo</strong></a>';
+}
+add_filter( 'admin_footer_text', 'brendy_brand_credit', 10000 );
+add_filter( 'update_footer', static function () { return 'Brendy:CMS'; }, 10000 );
 add_filter( 'admin_title', static function ( $title ) { return brendy_identity_text( $title ); }, 99 );
-add_filter( 'login_headerurl', static function () { return home_url( '/' ); } );
+add_filter( 'login_headerurl', static function () { return 'https://brendigo.com'; }, 100 );
+add_action( 'login_footer', static function () { echo '<p class="brendy-credit">' . brendy_brand_credit() . '</p>'; } );
 add_filter( 'login_headertext', static function () { return 'Brendy:CMS by Brendigo'; } );
 // Only the two core cookie errors on the authentication screen; preserve other errors.
 add_filter( 'wp_login_errors', static function ( $errors ) {

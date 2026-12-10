@@ -41,10 +41,6 @@ add_filter( 'plugins_api', static function ( $result, $action ) {
 add_filter( 'themes_api', static function ( $result, $action ) {
     return in_array( $action, array( 'query_themes', 'hot_tags', 'feature_list' ), true ) ? new WP_Error( 'brendy_catalog_disabled', 'Javni katalog tema nije dostupan.' ) : $result;
 }, 99, 2 );
-add_filter( 'admin_footer_text', static function () { return '<a href="https://brendigo.com" target="_blank" rel="noopener noreferrer"><strong>Powered by Brendigo</strong></a>'; }, 10000 );
-add_filter( 'update_footer', static function () { return 'Brendy:CMS'; }, 10000 );
-add_filter( 'login_headerurl', static function () { return 'https://brendigo.com'; }, 100 );
-add_action( 'login_footer', static function () { echo '<p class="brendy-credit"><a href="https://brendigo.com" rel="noopener">Powered by Brendigo</a></p>'; } );
 add_action( 'admin_head', static function () {
     $screen = get_current_screen();
     if ( $screen && brendy_clean_public_theme() ) { $screen->remove_help_tabs(); $screen->set_help_sidebar( '' ); }

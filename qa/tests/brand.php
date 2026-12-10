@@ -86,4 +86,18 @@ foreach(['feed_links_extra_show_category_feed','feed_links_extra_show_tag_feed']
     $theme='brendy-starter';check(!$cb(true),'clean starter suppresses '.$hook);
     $theme='imported-block-theme';
 }
+// Branding must not discard headers owned by imported integrations.
+$theme='imported-block-theme';$opts['active_plugins']=[];
+check(brendy_public_identity_headers($headers)===$headers,'imported theme identity and discovery headers preserved');
+$theme='brendy-starter';$opts['active_plugins']=['third-party/main.php'];
+check(brendy_public_identity_headers($headers)===$headers,'third-party plugin headers preserved');
+$opts['active_plugins']=[];$multi=true;
+check(brendy_public_identity_headers($headers)===$headers,'multisite headers preserved');
+$multi=false;
+check(!isset(brendy_public_identity_headers($headers)['x-PINGBACK']),'clean starter still suppresses platform headers');
+check(count($hooks['admin_footer_text'])===1 && $hooks['admin_footer_text'][0]()===brendy_brand_credit(),'single branded administration credit');
+check(str_contains(brendy_brand_credit(),'Powered by Brendigo') && str_contains(brendy_brand_credit(),'https://brendigo.com') && str_contains(brendy_brand_credit(),'noopener noreferrer'),'official branded credit with safe external link');
+check($hooks['login_headerurl'][0]()==='https://brendigo.com','fallback login uses official brand website');
+ob_start();$hooks['login_footer'][0]();$credit=ob_get_clean();
+check(str_contains($credit,brendy_brand_credit()),'fallback login uses same branded credit');
 echo "TOTAL $n\n";
