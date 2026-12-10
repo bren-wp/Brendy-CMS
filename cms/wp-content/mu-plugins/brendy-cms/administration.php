@@ -35,11 +35,22 @@ add_action( 'admin_init', static function () {
 }, 1 );
 // Use the existing ZIP-only package policy for importer discovery as well.
 add_filter( 'brendy_import_catalog_enabled', '__return_false', 99 );
+/** Catalogue UI policy must not intercept developer APIs in unrelated requests.
+ * Preserve an earlier provider's result and all package detail/update operations. */
+function brendy_catalog_ui_result( $result, $action, $kind, $screen ) {
+    if ( false !== $result ) { return $result; }
+    $actions = array( 'plugins' => array( 'query_plugins', 'hot_tags', 'hot_categories' ), 'themes' => array( 'query_themes', 'hot_tags', 'feature_list' ) );
+    $screens = array( 'plugins' => 'plugin-install.php', 'themes' => 'theme-install.php' );
+    if ( ! isset( $screens[$kind] ) || $screens[$kind] !== $screen || ! in_array( $action, $actions[$kind], true ) ) { return $result; }
+    return new WP_Error( 'brendy_catalog_disabled', 'Javni katalog paketa nije dostupan.' );
+}
 add_filter( 'plugins_api', static function ( $result, $action ) {
-    return in_array( $action, array( 'query_plugins', 'hot_tags', 'hot_categories' ), true ) ? new WP_Error( 'brendy_catalog_disabled', 'Javni katalog dodataka nije dostupan.' ) : $result;
+    global $pagenow;
+    return brendy_catalog_ui_result( $result, $action, 'plugins', $pagenow );
 }, 99, 2 );
 add_filter( 'themes_api', static function ( $result, $action ) {
-    return in_array( $action, array( 'query_themes', 'hot_tags', 'feature_list' ), true ) ? new WP_Error( 'brendy_catalog_disabled', 'Javni katalog tema nije dostupan.' ) : $result;
+    global $pagenow;
+    return brendy_catalog_ui_result( $result, $action, 'themes', $pagenow );
 }, 99, 2 );
 add_action( 'admin_head', static function () {
     $screen = get_current_screen();
