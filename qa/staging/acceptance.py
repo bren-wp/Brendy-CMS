@@ -125,6 +125,12 @@ def run():
                     require(page.locator('html').evaluate('(e)=>getComputedStyle(e).getPropertyValue("--qa-child").trim()')=='1','child stylesheet applies')
                 else:
                     require(page.get_by_role('heading',name='Brendy QA Block Theme').count()==1,'imported block theme renders')
+                    go('admin/site-editor.php')
+                    navigation=page.locator('#site-editor .edit-site-layout__sidebar-region').first
+                    navigation.wait_for(state='attached',timeout=60000)
+                    require(navigation.evaluate('(e)=>getComputedStyle(e).boxShadow').startswith('rgb(216, 226, 235)'), 'real site editor uses Brendy navigation chrome')
+                    go('')
+                    require(page.get_by_role('heading',name='Brendy QA Block Theme').count()==1,'site editor branding preserves public block theme')
                 workspace('themes');f=page.locator('form:has(input[name=package_id][value="brendy-starter"])');f.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded');require('package_status=activated' in page.url,'restore Brendy:Starter after '+kind)
             stage='logout';page.locator('.b-sidefoot a').first.click();page.wait_for_load_state('domcontentloaded');go('admin/');require(page.locator('#loginform').count()==1,'logout invalidates admin session')
             stage='real password reset request';go('login?action=lostpassword');page.locator('#lostpasswordform #user_login').fill(user);page.locator('#lostpasswordform button[type=submit]').click();page.wait_for_load_state('domcontentloaded');require('Provjerite e-poštu' in page.locator('h1').inner_text(),'real recovery request accepted')

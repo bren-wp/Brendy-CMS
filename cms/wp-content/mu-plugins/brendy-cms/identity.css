@@ -36,3 +36,21 @@ body.block-editor-page .editor-post-publish-panel__prepublish .components-site-c
     border-color: var(--brendy-line);
     color: var(--brendy-ink);
 }
+
+/* Full Site Editing: brand the navigation chrome, not the document canvas.
+   Keep the core layout, responsive widths, controls, block styles and theme.json intact. */
+#site-editor .edit-site-layout__sidebar-region {
+    box-shadow: inset -1px 0 var(--brendy-line);
+}
+#site-editor .edit-site-sidebar-navigation-screen__title {
+    letter-spacing: -.025em;
+    font-weight: 650;
+}
+#site-editor .edit-site-site-hub__back-button:focus-visible,
+#site-editor .edit-site-sidebar-navigation-screen__actions button:focus-visible {
+    outline: 2px solid var(--brendy-teal);
+    outline-offset: 2px;
+}
+#site-editor .edit-site-site-hub__back-button {
+    border-radius: 6px;
+}
