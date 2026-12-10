@@ -3,7 +3,7 @@
 if ( PHP_SAPI !== 'cli' && ! defined( 'ABSPATH' ) ) { exit; }
 const BRENDY_RELEASE_MAX_BYTES = 16777216;
 function brendy_release_core_path( $path ) {
-    return in_array( $path, array( 'wp-load.php', 'wp-login.php', 'wp-includes/load.php', 'wp-includes/functions.php', 'wp-includes/default-constants.php', 'wp-includes/pluggable.php', 'wp-includes/user.php', 'wp-includes/media.php', 'wp-includes/class-wp-recovery-mode-email-service.php', 'wp-includes/class-wp-fatal-error-handler.php', 'wp-includes/rest-api/class-wp-rest-server.php', 'wp-includes/sitemaps/class-wp-sitemaps-renderer.php', 'wp-admin/setup-config.php', 'wp-admin/install.php', 'wp-admin/includes/upgrade.php' ), true );
+    return in_array( $path, array( 'wp-load.php', 'wp-login.php', 'wp-includes/load.php', 'wp-includes/functions.php', 'wp-includes/default-constants.php', 'wp-includes/pluggable.php', 'wp-includes/user.php', 'wp-includes/media.php', 'wp-includes/class-wp-recovery-mode-email-service.php', 'wp-includes/class-wp-fatal-error-handler.php', 'wp-includes/rest-api/class-wp-rest-server.php', 'wp-includes/sitemaps/class-wp-sitemaps-renderer.php', 'wp-admin/setup-config.php', 'wp-admin/install.php', 'wp-admin/import.php', 'wp-admin/includes/upgrade.php' ), true );
 }
 function brendy_release_path_allowed( $path ) {
     if ( brendy_release_core_path( $path ) || 'wp-admin/includes/brendy-install.php' === $path ) { return true; }

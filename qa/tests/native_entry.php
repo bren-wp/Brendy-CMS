@@ -88,6 +88,7 @@ foreach([[false,false,false,false],[false,true,true,false],[false,true,true,true
  check(str_contains($error->message,'Brendy:CMS')&&str_contains($error->message,'https://brendigo.com')&&!preg_match('/wordpress|PRIVATE_TEST_ERROR/i',$error->message),'fatal public text branded and no raw error '.($i+1));
 }
 check(brendy_release_core_path('wp-includes/class-wp-fatal-error-handler.php'),'fatal handler can be restored by signed core overlay');
+check(brendy_release_core_path('wp-admin/import.php'),'branded importer screen can be restored by signed core overlay');
 // Mirror the core add_query_arg convention: new values are already encoded.
 function admin_url($p){return '/admin/'.$p;}
 function add_query_arg($args,$url){return $url.'?'.implode('&',array_map(fn($k,$v)=>$k.'='.$v,array_keys($args),array_values($args)));}

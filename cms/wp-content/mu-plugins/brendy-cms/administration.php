@@ -33,6 +33,8 @@ add_action( 'admin_init', static function () {
         wp_send_json_error( array( 'message' => 'Ova mogućnost nije dostupna.' ), 403 );
     }
 }, 1 );
+// Use the existing ZIP-only package policy for importer discovery as well.
+add_filter( 'brendy_import_catalog_enabled', '__return_false', 99 );
 add_filter( 'plugins_api', static function ( $result, $action ) {
     return in_array( $action, array( 'query_plugins', 'hot_tags', 'hot_categories' ), true ) ? new WP_Error( 'brendy_catalog_disabled', 'Javni katalog dodataka nije dostupan.' ) : $result;
 }, 99, 2 );
