@@ -747,7 +747,7 @@ return array( 'version' => '2.0.2', 'files' => array(
     'wp-content/mu-plugins/brendy-cms/updates.php' => array( 'size' => 12980, 'sha256' => '9a733dad148b6944e52d434a8fede9331586edd0d16882a97d4a0737923818e7' ),
     'wp-content/mu-plugins/brendy-cms/workspace.css' => array( 'size' => 8539, 'sha256' => 'aac87a214f44da2c8ce6332d7001bb764107d832b628ec372f4103fa42687721' ),
     'wp-content/mu-plugins/brendy-cms/workspace.js' => array( 'size' => 12756, 'sha256' => '4d1497fd2b1ac7f148feea3ba65458ac4616de42257d9376d860437fd7faee20' ),
-    'wp-content/mu-plugins/brendy-cms/workspace.php' => array( 'size' => 10623, 'sha256' => 'cc933de22111d9be45c4b0acb70ad31196c715e43d7c55f6361e2d0031d51847' ),
+    'wp-content/mu-plugins/brendy-cms/workspace.php' => array( 'size' => 10818, 'sha256' => '26227de9fe7e1463de2f942289fa3a75eca7792af747e8bc59ea8d95f7ba2421' ),
     'wp-content/plugins/brendy-contact/brendy-contact.php' => array( 'size' => 1077, 'sha256' => '8b907ebaa129a5885512b18627100b7b1641a13d7f6d2753256f86fea4ca02d5' ),
     'wp-content/plugins/brendy-faq/brendy-faq.php' => array( 'size' => 698, 'sha256' => 'de88191cc77cef2c81a825e028ef1cfa6efbcfcbd1a5cd98e996f3c277b7e15e' ),
     'wp-content/plugins/brendy-hours/brendy-hours.php' => array( 'size' => 956, 'sha256' => '49e8363f99cc856a46dbd69c26e06e74d3077665b6f9db50c814dd1fa8a805e1' ),

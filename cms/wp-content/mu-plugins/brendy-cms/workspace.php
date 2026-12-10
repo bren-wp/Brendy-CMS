@@ -13,13 +13,19 @@ add_action( 'admin_menu', static function () {
         add_action( 'load-' . $hook, static function () use ( $id ) { brendy_workspace_render( $id ); exit; } );
     }
 }, 20 );
-/** Explicit opt-in to the compatibility dashboard; never grants extra capabilities. */
+/** Explicit opt-in to the branded core dashboard, independent of the active theme.
+ * Retain the third argument for existing integrations; it no longer controls access.
+ */
 function brendy_compatibility_dashboard_requested( $method, array $query, $clean ) {
-    return ! $clean && 'GET' === $method && array( 'brendy_advanced' => '1' ) === $query;
+    return 'GET' === $method && array( 'brendy_advanced' => '1' ) === $query;
+}
+/** Only the plain dashboard landing is replaced. Never discard actions or query data. */
+function brendy_workspace_dashboard_redirect( $method, array $query ) {
+    return 'GET' === $method && array() === $query;
 }
 add_action( 'load-index.php', static function () {
-    if ( current_user_can( 'manage_options' ) && ! is_network_admin() && ! is_user_admin() ) {
-        if ( brendy_compatibility_dashboard_requested( $_SERVER['REQUEST_METHOD'] ?? '', $_GET, brendy_clean_public_theme() ) ) { return; }
+    if ( current_user_can( 'manage_options' ) && ! is_network_admin() && ! is_user_admin()
+        && brendy_workspace_dashboard_redirect( $_SERVER['REQUEST_METHOD'] ?? '', $_GET ) ) {
         wp_safe_redirect( brendy_workspace_url() ); exit;
     }
 } );
@@ -40,7 +46,7 @@ function brendy_workspace_links() {
             $links[$id] = array( $tool[0], admin_url( $tool[1] ) );
         }
     }
-    if ( ! brendy_clean_public_theme() ) { $links['compatibility'] = array( 'Kompatibilni radni prostor', admin_url( 'index.php?brendy_advanced=1' ) ); }
+    $links['compatibility'] = array( 'Napredni radni prostor', admin_url( 'index.php?brendy_advanced=1' ) );
     return $links;
 }
 function brendy_workspace_render( $page ) {

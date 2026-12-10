@@ -95,8 +95,12 @@ require $m.'workspace.php';
 $url=brendy_workspace_url('pages',['s'=>'a&action=trash#id']);parse_str(parse_url($url,PHP_URL_QUERY),$args);
 check($args===['page'=>'brendy-pages','s'=>'a&action=trash#id']&&parse_url($url,PHP_URL_FRAGMENT)===null,'search text cannot inject route parameters');
 check(brendy_compatibility_dashboard_requested('GET',['brendy_advanced'=>'1'],false),'explicit compatibility dashboard permitted');
-check(!brendy_compatibility_dashboard_requested('GET',['brendy_advanced'=>'1'],true),'clean starter keeps original dashboard');
+check(brendy_compatibility_dashboard_requested('GET',['brendy_advanced'=>'1'],true),'clean starter permits explicit branded core dashboard');
 check(!brendy_compatibility_dashboard_requested('POST',['brendy_advanced'=>'1'],false),'no POST bypass');
 check(!brendy_compatibility_dashboard_requested('GET',['brendy_advanced'=>['1']],false),'array parameter rejected');
 check(!brendy_compatibility_dashboard_requested('GET',['brendy_advanced'=>'1','action'=>'unsafe'],false),'extra parameters rejected');
+check(brendy_workspace_dashboard_redirect('GET',[]),'plain landing retains original Brendy workspace');
+foreach ([['GET',['brendy_advanced'=>'1']],['GET',['page'=>'external-plugin']],['GET',['action'=>'dismiss','_wpnonce'=>'token']],['POST',[]],['HEAD',[]],['',[]],['GET',['brendy_advanced'=>['1']]]] as [$method,$query]) {
+    check(!brendy_workspace_dashboard_redirect($method,$query),'core dashboard request preserved '. $method .' '.json_encode($query));
+}
 echo "TOTAL $n\n";

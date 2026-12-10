@@ -46,6 +46,7 @@ $nonce=true;
 check(outcome('wp_ajax_wp_privacy_export_personal_data')==='core-request-lookup','authorized export reaches core request validation');
 check(outcome('wp_ajax_wp_privacy_erase_personal_data')==='core-request-lookup','authorized erase reaches core request validation');
 $links=brendy_workspace_links();
+check(($links['compatibility'][1]??null)===admin_url('index.php?brendy_advanced=1'),'clean starter provides branded advanced dashboard');
 foreach(['import'=>'import.php','export'=>'export.php','privacy-export'=>'export-personal-data.php','privacy-erase'=>'erase-personal-data.php'] as $key=>$path){
     check(($links[$key][1]??null)===admin_url($path),'native navigation '.$key);
 }
