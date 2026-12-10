@@ -71,4 +71,15 @@ check(array_slice($children['woocommerce'],1)===array_slice($sub['woocommerce'],
 check(brendy_shop_brand_menu($branded,$children,true)===[$branded,$children],'menu adapter idempotent');
 check(brendy_shop_menu_label('WooCommerce extension')==='WooCommerce extension'&&brendy_shop_menu_label(null)===null,'unrelated or malformed label unchanged');
 check(is_callable($hooks['admin_menu']??null),'branding hook registered');
+$custom=$branded;$custom[55][6]='custom-icon';
+check(brendy_shop_brand_menu($custom,$children,true)===[$custom,$children],'already branded custom icon preserved');
+foreach(['toplevel_page_woocommerce','woocommerce_page_wc-settings','woocommerce_page_wc-orders','woocommerce_page_wc-status'] as $screen)check(brendy_shop_native_screen($screen,true),'native screen '.$screen);
+foreach(['woocommerce_page_external','edit-product','toplevel_page_other','woocommerce_page_wc-admin'] as $screen)check(!brendy_shop_native_screen($screen,true),'unrelated or ambiguous screen '.$screen);
+check(!brendy_shop_native_screen('toplevel_page_woocommerce',false),'inactive commerce screen not branded');
+$title='WooCommerce &lsaquo; WooCommerce Shop &#8212; Brendy:CMS';
+check(brendy_shop_admin_title($title,'WooCommerce','toplevel_page_woocommerce',true)==='Brendy:Shop &lsaquo; WooCommerce Shop &#8212; Brendy:CMS','only stock title prefix rebranded');
+check(brendy_shop_admin_title($title,'Custom screen','toplevel_page_woocommerce',true)===$title,'custom original title preserved');
+check(brendy_shop_admin_title($title,'WooCommerce','woocommerce_page_external',true)===$title,'extension title preserved');
+check(brendy_shop_admin_title($title,'WooCommerce','toplevel_page_woocommerce',false)===$title,'inactive title preserved');
+check(is_callable($hooks['admin_title']??null),'admin title adapter registered');
 echo 'TOTAL '.$n."\n";

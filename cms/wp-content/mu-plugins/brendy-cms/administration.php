@@ -53,5 +53,11 @@ add_filter( 'determine_current_user', static function ( $id ) {
     return brendy_account_allowed( $id ) ? $id : 0;
 }, 10000 );
 add_action( 'in_admin_header', static function () {
-    if ( current_user_can( 'manage_options' ) ) { echo '<div class="brendy-native-top"><a href="' . esc_url( brendy_workspace_url() ) . '"><strong>Brendy:CMS</strong> · Radni prostor</a><a href="' . esc_url( brendy_workspace_url( 'studio' ) ) . '">Vizualni studio</a></div>'; }
+    if ( ! current_user_can( 'manage_options' ) ) { return; }
+    $screen = get_current_screen();
+    $shop = function_exists( 'brendy_shop_native_screen' ) && brendy_shop_native_screen( $screen->id ?? '', class_exists( 'WooCommerce', false ) );
+    echo '<div class="brendy-native-top"><a href="' . esc_url( brendy_workspace_url() ) . '"><strong>Brendy:CMS</strong> · Radni prostor</a>';
+    if ( $shop ) { echo '<a href="' . esc_url( brendy_workspace_url( 'shop' ) ) . '">Brendy:Shop</a>'; }
+    else { echo '<a href="' . esc_url( brendy_workspace_url( 'studio' ) ) . '">Vizualni studio</a>'; }
+    echo '</div>';
 }, 10 );

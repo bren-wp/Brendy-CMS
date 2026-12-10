@@ -12,11 +12,12 @@ function brendy_shop_brand_menu( array $menu, array $submenu, $loaded ) {
     if ( ! $loaded ) { return array( $menu, $submenu ); }
     foreach ( $menu as &$item ) {
         if ( ! is_array( $item ) || 'woocommerce' !== ( $item[2] ?? null ) ) { continue; }
+        $original_label = $item[0] ?? null;
         foreach ( array( 0, 3 ) as $field ) {
             if ( isset( $item[$field] ) ) { $item[$field] = brendy_shop_menu_label( $item[$field] ); }
         }
-        // Replace the stock icon only when the stock menu title is present.
-        if ( isset( $item[0], $item[6] ) && is_string( $item[0] ) && preg_match( '/^Brendy:Shop(?=\\s*<span\\b|$)/D', $item[0] ) ) {
+        // Do not replace an icon from an already customized or already branded menu.
+        if ( isset( $item[0], $item[6] ) && $original_label !== $item[0] ) {
             $item[6] = 'dashicons-cart';
         }
     }
@@ -37,6 +38,19 @@ add_action( 'admin_menu', static function () {
     if ( ! class_exists( 'WooCommerce', false ) || ! is_array( $menu ) || ! is_array( $submenu ) ) { return; }
     list( $menu, $submenu ) = brendy_shop_brand_menu( $menu, $submenu, true );
 }, 9998 );
+/** Exact native commerce screens only. Never infer ownership from a URL substring. */
+function brendy_shop_native_screen( $screen_id, $loaded ) {
+    return $loaded && in_array( $screen_id, array( 'toplevel_page_woocommerce', 'woocommerce_page_wc-settings', 'woocommerce_page_wc-orders', 'woocommerce_page_wc-status' ), true );
+}
+/** Replace the screen label only, never the site name, extension title or product content. */
+function brendy_shop_admin_title( $title, $original, $screen_id, $loaded ) {
+    if ( ! brendy_shop_native_screen( $screen_id, $loaded ) || 'WooCommerce' !== $original || ! is_string( $title ) ) { return $title; }
+    return preg_replace( '/^WooCommerce(?=\\s|$)/D', 'Brendy:Shop', $title, 1 ) ?? $title;
+}
+add_filter( 'admin_title', static function ( $title, $original ) {
+    $screen = get_current_screen();
+    return brendy_shop_admin_title( $title, $original, $screen->id ?? '', class_exists( 'WooCommerce', false ) );
+}, 100, 2 );
 /** Do not infer a working checkout merely from an active plugin. */
 function brendy_shop_state( array $plugins, $active, $loaded ) {
     if ( ! isset( $plugins[ BRENDY_SHOP_PACKAGE ] ) ) { return 'missing'; }
