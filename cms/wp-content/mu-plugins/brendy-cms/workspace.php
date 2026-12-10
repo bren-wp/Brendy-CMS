@@ -29,6 +29,17 @@ function brendy_icon( $name ) {
 }
 function brendy_workspace_links() {
     $links = array( 'overview' => array( 'Pregled', brendy_workspace_url() ), 'studio' => array( 'Vizualni studio', brendy_workspace_url( 'studio' ) ), 'create' => array( 'Novi sadržaj', brendy_workspace_url( 'create', array( 'kind' => 'page' ) ) ), 'pages' => array( 'Stranice', brendy_workspace_url( 'pages' ) ), 'posts' => array( 'Objave', brendy_workspace_url( 'posts' ) ), 'categories' => array( 'Kategorije', brendy_workspace_url( 'categories' ) ), 'tags' => array( 'Oznake', brendy_workspace_url( 'tags' ) ), 'accounts' => array( 'Administratori', brendy_workspace_url( 'accounts' ) ), 'media' => array( 'Medijska zbirka', brendy_workspace_url( 'media' ) ), 'themes' => array( 'Teme', brendy_workspace_url( 'themes' ) ), 'plugins' => array( 'Dodaci', brendy_workspace_url( 'plugins' ) ), 'shop' => array( 'Brendy:Shop', brendy_workspace_url( 'shop' ) ), 'settings' => array( 'Postavke', brendy_workspace_url( 'settings' ) ), 'reading' => array( 'Prikaz naslovnice', brendy_workspace_url( 'reading' ) ), 'permalinks' => array( 'Trajne poveznice', brendy_workspace_url( 'permalinks' ) ), 'navigation' => array( 'Navigacija', brendy_workspace_url( 'navigation' ) ), 'seo' => array( 'SEO centar', brendy_workspace_url( 'seo' ) ), 'security' => array( 'Sigurnosni centar', brendy_workspace_url( 'security' ) ), 'updates' => array( 'Nadogradnje', brendy_workspace_url( 'updates' ) ) );
+    // Native core tools retain their own capability and request validation.
+    foreach ( array(
+        'import' => array( 'Uvoz sadržaja', 'import.php', 'import' ),
+        'export' => array( 'Izvoz sadržaja', 'export.php', 'export' ),
+        'privacy-export' => array( 'Izvoz osobnih podataka', 'export-personal-data.php', 'export_others_personal_data' ),
+        'privacy-erase' => array( 'Brisanje osobnih podataka', 'erase-personal-data.php', 'erase_others_personal_data' ),
+    ) as $id => $tool ) {
+        if ( current_user_can( $tool[2] ) && ( 'privacy-erase' !== $id || current_user_can( 'delete_users' ) ) ) {
+            $links[$id] = array( $tool[0], admin_url( $tool[1] ) );
+        }
+    }
     if ( ! brendy_clean_public_theme() ) { $links['compatibility'] = array( 'Kompatibilni radni prostor', admin_url( 'index.php?brendy_advanced=1' ) ); }
     return $links;
 }

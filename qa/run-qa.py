@@ -25,7 +25,7 @@ def main():
         run([sys.executable, HERE/'verify.py',root],env)
         with tempfile.TemporaryDirectory(prefix='brendy-qa-') as tmp:
             env['BRENDY_QA_OUTPUT'] = tmp
-            for name in ['update','backup','backup_encryption','backup_direct','regression','brand','public_markup','modules','auth','install','native_login','admin_alias','consolidation','native_entry','native_install','native_reading','native_lifecycle','native_permalinks','native_extra_settings','native_management','extensions','shop','starter_compat','starter_templates','starter_render']:
+            for name in ['update','backup','backup_encryption','backup_direct','regression','brand','public_markup','modules','auth','install','native_login','admin_alias','admin_portability','consolidation','native_entry','native_install','native_reading','native_lifecycle','native_permalinks','native_extra_settings','native_management','extensions','shop','starter_compat','starter_templates','starter_render']:
                 run(['php',HERE/'tests'/f'{name}.php'],env)
             run([sys.executable,HERE/'tests/http_gate.py'],env)
             run([sys.executable,HERE/'tests/mail_link_test.py'],env)

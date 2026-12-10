@@ -1,8 +1,8 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) { exit; }
-/** Minimal administrative navigation; maintain native security checks for uploads and upgrades. */
+/** Minimal branded navigation; preserve core content portability and privacy tools. */
 function brendy_hidden_admin_pages() {
-    return array( 'about.php', 'credits.php', 'freedoms.php', 'privacy.php', 'contribute.php', 'import.php', 'export.php', 'export-personal-data.php', 'erase-personal-data.php', 'options-discussion.php', 'options-writing.php', 'options-connectors.php', 'link-manager.php', 'link-add.php', 'link.php', 'edit-tags.php?taxonomy=link_category' );
+    return array( 'about.php', 'credits.php', 'freedoms.php', 'privacy.php', 'contribute.php', 'options-discussion.php', 'options-writing.php', 'options-connectors.php', 'link-manager.php', 'link-add.php', 'link.php', 'edit-tags.php?taxonomy=link_category' );
 }
 function brendy_prune_admin_menu() {
     foreach ( brendy_hidden_admin_pages() as $page ) {
@@ -26,7 +26,8 @@ add_action( 'admin_init', static function () {
     if ( in_array( $pagenow, brendy_hidden_admin_pages(), true ) ) { wp_die( 'Ova mogućnost nije dostupna u administraciji.', 'Brendy:CMS', array( 'response' => 404 ) ); }
     $action = isset( $_REQUEST['action'] ) && is_string( $_REQUEST['action'] ) ? $_REQUEST['action'] : '';
     if ( 'update.php' === $pagenow && in_array( $action, array( 'install-plugin', 'install-theme' ), true ) ) { wp_die( 'Koristite vlastiti ZIP paket.', 'Brendy:CMS', array( 'response' => 403 ) ); }
-    if ( wp_doing_ajax() && in_array( $action, array( 'query-themes', 'install-theme', 'install-plugin', 'search-install-plugins', 'get-community-events', 'fetch-list', 'wp-privacy-export-personal-data', 'wp-privacy-erase-personal-data' ), true ) ) {
+    // Privacy export/erasure must reach core handlers and their capability/nonce checks.
+    if ( wp_doing_ajax() && in_array( $action, array( 'query-themes', 'install-theme', 'install-plugin', 'search-install-plugins', 'get-community-events', 'fetch-list' ), true ) ) {
         // fetch-list is shared by installed item lists; do not block those requests.
         if ( 'fetch-list' === $action ) { return; }
         wp_send_json_error( array( 'message' => 'Ova mogućnost nije dostupna.' ), 403 );
