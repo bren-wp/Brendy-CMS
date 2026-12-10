@@ -16,13 +16,21 @@ jobs:
           persist-credentials: false
       - name: Require complete source migration
         run: |
-          test -f cms/index.php
-          test -f cms/wp-includes/version.php
-          test -f cms/wp-content/mu-plugins/brendy-cms/workspace.php
-          test -f qa/manifest.json
-          test -f qa/verify.py
-          test -f qa/run-qa.py
-          test -f qa/run-real.py
+          printf 'Tracked CMS files: '
+          git ls-files cms | wc -l
+          printf 'Tracked QA files: '
+          git ls-files qa | wc -l
+          missing=0
+          for path in cms/index.php cms/wp-includes/version.php cms/wp-content/mu-plugins/brendy-cms/workspace.php qa/manifest.json qa/verify.py qa/run-qa.py qa/run-real.py qa/staging/compose.yaml; do
+            if [ ! -f "$path" ]; then
+              echo "::error file=$path::Required source migration file missing: $path"
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            echo "::error::Incomplete source migration; functional acceptance cannot run."
+            exit 1
+          fi
           python3 qa/verify.py cms
   local-qa:
     needs: source-integrity
