@@ -67,3 +67,11 @@ body.wp-admin .media-modal .media-router .media-menu-item.active {color:var(--br
 body.wp-admin .media-modal .media-modal-close:focus-visible {outline:2px solid var(--brendy-teal);outline-offset:-3px}
 body.wp-admin .media-modal .media-frame-content,
 body.upload-php #wp-media-grid .media-frame-content {border-color:var(--brendy-line)}
+
+/* Keep extension-owned names and actions intact in compatibility package screens. */
+body.themes-php .wrap > h1.wp-heading-inline,
+body.plugins-php .wrap > h1.wp-heading-inline,
+body.theme-install-php .wrap > h1,
+body.plugin-install-php .wrap > h1 {color:var(--brendy-ink);font-weight:650;letter-spacing:-.025em}
+body.themes-php .theme-browser .theme {border-color:var(--brendy-line)}
+body.themes-php .theme-browser .theme:focus-visible {outline:2px solid var(--brendy-teal);outline-offset:2px}

@@ -23,3 +23,10 @@
 .b-media-heading svg{width:24px;height:24px;color:var(--accent);flex-shrink:0}
 .b-media-card{border-color:var(--line);border-radius:calc(var(--radius) - 4px)}
 .b-media-card img{background:var(--bg)}
+
+/* Package management uses the shared workspace palette and original navigation icons. */
+.b-package-heading{display:flex;align-items:center;gap:10px}
+.b-package-heading svg{width:24px;height:24px;color:var(--accent);flex-shrink:0}
+.b-package-state{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-weight:600;white-space:nowrap}
+.b-package-state::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;flex-shrink:0}
+.b-package-state.is-active{color:var(--accent-dark)}
