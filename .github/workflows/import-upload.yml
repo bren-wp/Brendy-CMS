@@ -34,9 +34,56 @@ jobs:
         run: |
           set -euo pipefail
           python3 - <<'PY'
-          import hashlib, json, os, pathlib, stat, zipfile
+          import hashlib, json, lzma, os, pathlib, shutil, stat, tarfile, zipfile
           root = pathlib.Path.cwd()
-          archive = pathlib.Path(os.environ['RUNNER_TEMP']) / 'brendy-upload.zip'
+          temp = pathlib.Path(os.environ['RUNNER_TEMP'])
+          archive = temp / 'brendy-upload.zip'
+          # The uploaded ZIP is a transport envelope for a single TAR.XZ.
+          # Never extract paths from either archive to the filesystem.
+          with zipfile.ZipFile(archive) as outer:
+              if outer.namelist() == ['GitHub-import.tar.xz']:
+                  entry = outer.getinfo('GitHub-import.tar.xz')
+                  if entry.file_size > 64*1024*1024 or outer.testzip() is not None:
+                      raise SystemExit('Invalid outer ZIP')
+                  inner = temp / 'source.tar.xz'
+                  with outer.open(entry) as inp, inner.open('xb') as out:
+                      shutil.copyfileobj(inp, out)
+                  tar = temp / 'source.tar'
+                  total = 0
+                  with lzma.open(inner, 'rb') as inp, tar.open('xb') as out:
+                      while chunk := inp.read(1024*1024):
+                          total += len(chunk)
+                          if total > 600*1024*1024:
+                              raise SystemExit('Inner TAR exceeds safe size')
+                          out.write(chunk)
+                  normalized = temp / 'source-normalized.zip'
+                  seen = set()
+                  size = 0
+                  with tarfile.open(tar, 'r:') as src, zipfile.ZipFile(normalized, 'x', compression=zipfile.ZIP_STORED) as dst:
+                      for idx, item in enumerate(src):
+                          if idx >= 20000:
+                              raise SystemExit('Too many TAR entries')
+                          name = item.name
+                          p = pathlib.PurePosixPath(name)
+                          if item.isdir() and not p.parts:
+                              continue
+                          if not p.parts or p.is_absolute() or '..' in p.parts or '\\' in name or ':' in name or any(ord(c)<32 for c in name):
+                              raise SystemExit('Unsafe TAR path: '+repr(name))
+                          if item.isdir():
+                              continue
+                          if not item.isreg() or getattr(item, 'sparse', None):
+                              raise SystemExit('Unsupported TAR entry: '+repr(name))
+                          key = p.as_posix()
+                          if key in seen:
+                              raise SystemExit('Duplicate TAR entry: '+repr(key))
+                          seen.add(key)
+                          size += item.size
+                          if size > 512*1024*1024:
+                              raise SystemExit('Inner TAR exceeds file size limit')
+                          with src.extractfile(item) as inp, dst.open(key, 'w') as out:
+                              shutil.copyfileobj(inp, out)
+                  print('Unwrapped TAR.XZ; regular files:',len(seen),'bytes:',size)
+                  archive = normalized
           expected = {'cms': (3699, '61ba8f2a12bcbcbede221c251a3e1c68016b82914962d6ba7b458b44b31788ba'),
                       'qa': (228, '5504dc0dde47c891a593a3de42ad4914eaabe0de5c4c3eee86d1b27463df803d')}
           allowed_root = {'.gitattributes', '.gitignore', '.github/workflows/unified-ci.yml', 'README.md', 'IMPORT-STATUS.md'}
