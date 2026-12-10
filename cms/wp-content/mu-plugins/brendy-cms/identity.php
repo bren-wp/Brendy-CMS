@@ -64,7 +64,22 @@ add_filter( 'the_generator', '__return_empty_string', 99 );
 foreach ( array( 'html', 'xhtml', 'atom', 'rss2', 'rdf', 'comment', 'export' ) as $format ) {
     add_filter( 'get_the_generator_' . $format, '__return_empty_string', 99 );
 }
-add_filter( 'show_admin_bar', '__return_false', 99 );
+/** The clean public starter has its own editing surface. Imported integrations may
+ * depend on the core toolbar; respect the existing preference for authenticated users. */
+function brendy_frontend_toolbar_preference( $show ) {
+    if ( ! $show || ! is_user_logged_in() || brendy_clean_public_theme() ) { return false; }
+    // The starter's inline editor already provides an independent editing toolbar.
+    if ( 'brendy-starter' === get_stylesheet() && '1' === ( $_GET['brendy_edit'] ?? null ) ) { return false; }
+    return $show;
+}
+add_filter( 'show_admin_bar', 'brendy_frontend_toolbar_preference', 99 );
+/** Scope the Brendy colors to the toolbar; never load the administration stylesheet
+ * into an imported public theme or change its own form and typography styles. */
+function brendy_frontend_toolbar_style() {
+    if ( ! is_admin_bar_showing() ) { return; }
+    wp_add_inline_style( 'admin-bar', '#wpadminbar{background:#12243a}#wpadminbar #wp-admin-bar-wp-logo>.ab-item{font-weight:750;letter-spacing:-.03em;color:#e3fbfa}@media(min-width:783px){#wpadminbar #wp-admin-bar-wp-logo>.ab-item{padding:0 15px}}' );
+}
+add_action( 'wp_enqueue_scripts', 'brendy_frontend_toolbar_style', 99 );
 add_action( 'init', static function () {
     // Preserve discovery and embed hooks when an installed integration may depend on them.
     if ( ! brendy_clean_public_theme() ) { return; }
@@ -202,8 +217,12 @@ add_action( 'init', static function () {
 // Brendy:Starter does not advertise comment feeds or discovery metadata.
 add_filter( 'feed_links_show_comments_feed', '__return_false', 99 );
 add_filter( 'feed_links_extra_show_post_comments_feed', '__return_false', 99 );
-add_filter( 'feed_links_extra_show_category_feed', '__return_false', 99 );
-add_filter( 'feed_links_extra_show_tag_feed', '__return_false', 99 );
+// Taxonomy discovery is presentation, not the comments access policy.
+function brendy_public_taxonomy_feed_preference( $show ) {
+    return brendy_clean_public_theme() ? false : $show;
+}
+add_filter( 'feed_links_extra_show_category_feed', 'brendy_public_taxonomy_feed_preference', 99 );
+add_filter( 'feed_links_extra_show_tag_feed', 'brendy_public_taxonomy_feed_preference', 99 );
 add_action( 'init', static function () {
     if ( ! brendy_clean_public_theme() ) { return; }
     remove_action( 'wp_head', 'wp_shortlink_wp_head', 10 );
