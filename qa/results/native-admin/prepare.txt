@@ -1,0 +1,2 @@
+Pripremljeno: 3686 datoteka, 20 provjerenih zamjena. Samo testna kopija.
+Provjereno 3686 očekivanih datoteka; ukupno razlika: 0

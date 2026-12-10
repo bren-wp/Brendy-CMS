@@ -1,0 +1,668 @@
++ /opt/pyvenv/bin/python /mnt/data/work/qa/verify.py /mnt/data/work/site
+Provjereno 3686 očekivanih datoteka; ukupno razlika: 0
++ php /mnt/data/work/qa/tests/update.php
+PASS original three core files allowed
+PASS arbitrary core/config/traversal denied
+PASS core patch missing base hash rejected
+PASS core base mismatch rejected
+PASS mismatch makes no writes
+PASS real RSA signed core patch applied
+PASS new core and release written
+PASS journal finalized
+PASS rollback rejects foreign edit
+PASS conflict leaves every file and journal intact
+PASS rollback restores owned files
+PASS idempotent already restored journal
+PASS legacy journal requires manual recovery
+PASS legacy journal preserved
+PASS ordinary signed overlay still works
+PASS rollback removes owned new file
+PASS login branding file explicitly allowed
+PASS installer paths explicitly allowed
+PASS new installer helper requires explicit base state
+PASS installer core replacement requires base hash
+PASS format 2 requires workspace base hash
+PASS unknown format refused
+PASS expected absent target already exists
+PASS existing local edit preserved
+PASS non-core baseline mismatch refused
+PASS mismatch before writes
+PASS format 2 signed overlay applies
+PASS format 2 rollback restores prior state
+TOTAL 28
++ php /mnt/data/work/qa/tests/regression.php
+PASS lock name size
+PASS lock isolation
+PASS lock acquired
+PASS same request reuses lock
+PASS busy lock refused
+PASS unavailable lock refused
+PASS journal saved
+PASS old bytes retained
+PASS pending prevents overwrite
+PASS crash before write
+PASS cannot close incomplete write
+PASS crash after write
+PASS unrelated edit blocked
+PASS changed privacy blocked
+PASS changed author blocked
+PASS tampered snapshot rejected
+PASS malformed record rejected
+PASS completed journal removed
+PASS unchanged save no journal
+PASS exact revision accepted
+PASS wrong revision rejected
+PASS SEO text sanitized
+PASS array blocked
+PASS oversize blocked
+PASS public metadata loaded
+PASS title escaped
+PASS description escaped
+PASS schema rendered
+PASS plugin compatibility
+PASS protected page excluded
+PASS anonymous index unavailable
+PASS namespace index unavailable
+PASS anonymous core content route blocked
+PASS anonymous POST discovery blocked
+PASS plugins preserve discovery
+PASS custom namespace preserved
+PASS authenticated core API preserved
+PASS explicit integration opt-in preserved
+PASS earlier dispatch result preserved
+PASS core health namespace restricted
+PASS case-insensitive core route blocked
+PASS case-insensitive oembed route blocked
+PASS case-insensitive health route blocked
+PASS unrelated route preserved
+PASS generator filter html
+PASS generator filter xhtml
+PASS generator filter atom
+PASS generator filter rss2
+PASS generator filter rdf
+PASS generator filter comment
+PASS generator filter export
+TOTAL 51
++ php /mnt/data/work/qa/tests/brand.php
+PASS same origin with port preserves query and fragment
+PASS protocol relative URL
+PASS root-relative subdirectory URL
+PASS external port untouched
+PASS external hostname untouched
+PASS userinfo untouched
+PASS external path untouched
+PASS IPv6 host with port
+PASS neutral sitemap index
+PASS nested site name preserved
+PASS nonreserved path untouched
+PASS index resolved from legacy rewrite table
+PASS provider resolved
+PASS provider without subtype resolved
+PASS unreserved content unchanged
+PASS plugin compatibility
+PASS plugin route unchanged
+PASS plain archive framework styles unhooked
+PASS block archive styles kept
+PASS shortcode archive styles kept
+PASS public homepage description
+PASS protected homepage description suppressed
+PASS preview description suppressed
+PASS settings conflict fingerprint changes
+PASS cookie error is branded
+PASS unrelated authentication error preserved
+TOTAL 26
++ php /mnt/data/work/qa/tests/modules.php
+PASS legacy flat model preserved
+PASS 3 levels accepted, child before parent
+PASS cycle rejected
+PASS self parent rejected
+PASS missing parent rejected
+PASS depth 4 rejected
+PASS duplicate rejected
+PASS front page duplicate rejected
+PASS non-scalar parent rejected
+PASS protected page rejected
+PASS draft rejected
+PASS tree built in sibling order
+PASS nonpublic parent prunes descendants
+PASS real navigation form markers
+PASS real theme markup nested and accessible
+PASS normal ZIP path
+PASS traversal rejected
+PASS backslash rejected
+PASS normal hierarchy accepted
+PASS file ancestor collision rejected
+PASS full shipped manifest matches
+PASS time limit reported
+PASS changed, missing, symlink and traversal detected
+PASS anonymous OPTIONS catalogue blocked
+PASS anonymous public user lookup blocked
+PASS anonymous core content API blocked
+PASS user sitemap excluded only
+PASS plugin compatibility
+PASS site schema public
+PASS private site schema suppressed
+TOTAL 30
++ php /mnt/data/work/qa/tests/auth.php
+PASS admin capability required
+PASS single-site delete-users alone insufficient
+PASS network super administrator retained
+PASS ordinary account rejected
+PASS administrator allowed
+PASS existing cookie session restricted
+PASS reset authorization
+PASS application password restricted
+PASS forced TLS on neutral admin URL
+PASS account TLS preference on neutral admin URL
+PASS raw admin cookie denied and cleared
+PASS valid administrator cookie allowed
+PASS missing cookie redirects to login
+PASS native cookie identity
+PASS cookie scope follows canonical aliases
+PASS recovery cookie branded
+PASS redirect header branding preserves third parties
+PASS ambiguous ZIP paths rejected
+TOTAL 18
++ php /mnt/data/work/qa/tests/install.php
+PASS eight independent installation keys
+PASS all keys use safe 256-bit hex encoding
+PASS new installation secrets differ
+PASS installation notification branded
+PASS notification uses neutral login route
+PASS real starter post marker accepted
+PASS HTTP 500 rejected
+PASS unrelated homepage rejected
+PASS redirect rejected
+PASS new configuration written
+PASS configuration exact bytes
+PASS configuration private at creation
+PASS existing configuration cannot be overwritten
+PASS empty failed configuration cleaned up
+PASS symlink target preserved
+PASS setup uses local-only secrets
+PASS setup exclusive writer integrated
+PASS new single site content and URL probe integrated
+PASS installer notification excludes password argument
+PASS valid database form accepted
+PASS GET cannot submit database credentials
+PASS array password rejected
+PASS missing required field rejected
+PASS invalid optional language rejected
+PASS empty database password retained as valid input shape
+PASS database password exact spaces and escaped characters preserved
+PASS validation integrated in both controllers
+PASS setup no longer trims DB password
+PASS failed form does not reflect submitted password
+PASS configuration warning preserves existing data
+PASS installer referrer protection
+TOTAL 31
++ php /mnt/data/work/qa/tests/native_login.php
+PASS clean default login native
+PASS native recovery enabled
+PASS interim login retained
+PASS customizer retained
+PASS plugin and custom theme fallback
+PASS recovery mode fallback
+PASS explicit opt out
+PASS native form posts to canonical controller
+PASS core credential and test cookie contract
+PASS neutral redirect preserved
+PASS remember contract
+PASS normal HTML without checked identity markers
+PASS brand and recovery link
+PASS no legacy JS or registration
+PASS input attributes escaped
+PASS generic failure and remember state
+PASS cookie guidance
+PASS logout notice and prior local draft cleanup
+PASS no-cache and login form hook
+PASS native renderer follows existing authentication
+PASS recovery request contract
+PASS recovery escapes input and routes redirect
+PASS expired key notice
+PASS reset contract
+PASS reset token escaped and mismatch notice
+PASS password fields not populated
+PASS distinct recovery status pages
+PASS recovery branded HTML and referrer protection
+PASS recovery branded HTML and referrer protection
+PASS recovery branded HTML and referrer protection
+PASS recovery branded HTML and referrer protection
+PASS native actions scoped to existing recovery
+PASS controller retains key validation and password mutation
+PASS controller includes type guards (source check)
+TOTAL 34
++ php /mnt/data/work/qa/tests/consolidation.php
+PASS anonymous batch discovery restricted
+PASS batch route case insensitive
+PASS custom endpoint remains available
+PASS clean discovery header disabled
+PASS clean JSONP disabled
+PASS native image handle
+PASS CSS cascade preserved
+PASS image CSS rule preserved
+PASS plugin discovery retained
+PASS plugin JSONP retained
+PASS compatibility CSS handle preserved
+PASS identical image CSS
+PASS multisite discovery retained
+PASS custom theme JSONP retained
+PASS actual recovery mail class generates message
+PASS recipient unchanged
+PASS branded recovery subject
+PASS branded recovery signature
+PASS recovery link preserved
+PASS accurate private core diagnostic
+PASS all message placeholders resolved
+PASS no original brand in test recovery message
+PASS rate limit retained
+PASS real REST controller checks header policy
+PASS reset error no upstream support link
+PASS sitemap error title branded
+TOTAL 26
++ php /mnt/data/work/qa/tests/native_entry.php
+PASS route case 1
+PASS route case 2
+PASS route case 3
+PASS route case 4
+PASS route case 5
+PASS route case 6
+PASS route case 7
+PASS route case 8
+PASS route case 9
+PASS route case 10
+PASS route case 11
+PASS route case 12
+PASS route case 13
+PASS route case 14
+PASS route case 15
+PASS route case 16
+PASS route case 17
+PASS route case 18
+PASS menu https://example.test:8443/site/login
+PASS menu /site/wp-login.php?action=register
+PASS menu //example.test:8443/site/register/
+PASS menu https://other.test/site/login
+PASS menu https://example.test:8444/site/login
+PASS menu /outside/login
+PASS menu /site/customer/login
+PASS menu /site/login/help
+PASS menu https://user@example.test:8443/site/login
+PASS menu javascript:/site/login
+PASS menu /site/contact
+PASS fatal status preserved 1
+PASS fatal public text branded and no raw error 1
+PASS fatal status preserved 2
+PASS fatal public text branded and no raw error 2
+PASS fatal status preserved 3
+PASS fatal public text branded and no raw error 3
+PASS fatal status preserved 4
+PASS fatal public text branded and no raw error 4
+PASS fatal handler can be restored by signed core overlay
+TOTAL 38
++ php /mnt/data/work/qa/tests/native_install.php
+PASS shared shell database
+PASS no legacy assets or brand database
+PASS no password reflection database
+PASS shared shell site
+PASS no legacy assets or brand site
+PASS no password reflection site
+PASS title escaped
+PASS validation announced
+PASS Croatian locale retained in form
+PASS bundled Croatian default
+PASS explicit locale retained
+PASS missing local translation fallback retained
+PASS generated or 12-character password accepted
+PASS short ASCII and Unicode passwords rejected
+PASS Unicode character count
+PASS both controllers independent of core assets
+PASS server enforces password minimum
+TOTAL 17
++ php /mnt/data/work/qa/tests/native_reading.php
+PASS reading validation 1
+PASS reading validation 2
+PASS reading validation 3
+PASS reading validation 4
+PASS reading validation 5
+PASS reading validation 6
+PASS reading validation 7
+PASS reading validation 8
+PASS reading validation 9
+PASS reading validation 10
+PASS reading validation 11
+PASS reading validation 12
+PASS reading validation 13
+PASS edit route validation 1
+PASS edit route validation 2
+PASS edit route validation 3
+PASS edit route validation 4
+PASS edit route validation 5
+PASS edit route validation 6
+PASS edit route validation 7
+PASS edit route validation 8
+PASS native reading entry
+PASS advanced reading bypass
+PASS other integrations unchanged
+PASS supported post redirected
+PASS inline page redirected
+PASS attachment redirected
+PASS complex content preserved
+PASS unauthorized edit not redirected
+PASS plugin compatibility preserved
+PASS advanced edit does not loop
+PASS GET cannot mutate
+PASS capability enforced
+PASS nonce enforced
+PASS write lock enforced
+PASS multisite not changed
+PASS stale revision refused
+PASS draft not accepted
+PASS unconfirmed write stops further writes
+PASS confirmed write preserves unrelated options
+PASS posts mode preserves page selections
+PASS native settings form has revision
+PASS page title escaped
+PASS draft protected and non-page choices omitted
+PASS explicit compatibility link
+TOTAL 45
++ php /mnt/data/work/qa/tests/native_lifecycle.php
+PASS display validation
+PASS display invalid 1
+PASS display invalid 2
+PASS display invalid 3
+PASS display invalid 4
+PASS display invalid 5
+PASS display invalid 6
+PASS display invalid 7
+PASS display invalid 8
+PASS display invalid 9
+PASS display invalid 10
+PASS GET refused
+PASS capability
+PASS multisite
+PASS nonce
+PASS lock
+PASS stale form
+PASS invalid form
+PASS failed write stops
+PASS confirmed save
+PASS old form after save rejected
+PASS native display form
+PASS valid activate
+PASS changed version
+PASS changed activity
+PASS different package
+PASS inactive deactivate
+PASS array revision
+PASS valid deactivate
+PASS theme deactivate refused
+PASS double slash rejected
+PASS legacy metadata retained
+PASS unchanged rich metadata retained
+PASS changed metadata sanitized
+PASS invalid metadata type
+PASS oversize description rejected
+PASS explicit caption clear
+PASS browser newline normalization preserves original
+TOTAL 38
++ php /mnt/data/work/qa/tests/native_permalinks.php
+PASS preset plain
+PASS preset name
+PASS preset month
+PASS preset day
+PASS preset numeric
+PASS preserve arbitrary existing structure
+PASS reject invalid or unconfirmed choice 1
+PASS reject invalid or unconfirmed choice 2
+PASS reject invalid or unconfirmed choice 3
+PASS reject invalid or unconfirmed choice 4
+PASS reject invalid or unconfirmed choice 5
+PASS reject invalid or unconfirmed choice 6
+PASS reject invalid or unconfirmed choice 7
+PASS native route
+PASS advanced bypass
+PASS compatibility route
+PASS GET cannot mutate
+PASS capability
+PASS integration guard
+PASS nonce
+PASS lock
+PASS stale form
+PASS changed category base
+PASS no-op preserves custom pattern and rules
+PASS explicit confirmation
+PASS failed write does not flush
+PASS confirmed write soft flush only
+PASS unrelated URL options preserved
+PASS missing pretty rules not accepted
+PASS plain mode saved
+PASS escape existing custom structure
+PASS native form contract
+PASS compatible installations read only
+TOTAL 33
++ php /mnt/data/work/qa/tests/native_extra_settings.php
+PASS native media route
+PASS explicit advanced route
+PASS compatible route
+PASS invalid dimension 0
+PASS invalid dimension 1
+PASS invalid dimension 2
+PASS invalid dimension 3
+PASS invalid dimension 4
+PASS invalid dimension 5
+PASS invalid dimension 6
+PASS invalid dimension 7
+PASS invalid switch 0
+PASS invalid switch 1
+PASS invalid switch 2
+PASS invalid format 0
+PASS invalid format 1
+PASS invalid format 2
+PASS invalid format 3
+PASS invalid format 4
+PASS invalid zone
+PASS invalid weekday
+PASS GET cannot mutate
+PASS capability
+PASS compatibility guard
+PASS nonce
+PASS lock
+PASS invalid group
+PASS stale form
+PASS no-op
+PASS stale fixed offset
+PASS write failure stops
+PASS confirmed media save
+PASS URL and existing upload path untouched
+PASS old form rejected after save
+PASS preserve existing fixed offset
+PASS named zone and format confirmed
+PASS legacy custom dimension retained
+PASS native forms
+PASS compatible read-only forms
+TOTAL 39
++ /opt/pyvenv/bin/python /mnt/data/work/qa/tests/http_gate.py
+PASS real starter homepage shape
+PASS HTTP 500 rejected
+PASS login form shape
+PASS homepage instead of login rejected
+PASS login instead of homepage rejected
+PASS XML sitemap accepted
+PASS HTML fallback sitemap rejected
+PASS wrong XML root rejected
+PASS expected REST rejection
+PASS generic REST failure rejected
+PASS HTML API error rejected
+PASS non-object API response rejected
+PASS correct asset MIME types
+PASS wrong MIME/status rejected
+PASS additional login fingerprints detected
+PASS recovery request shape
+PASS invalid reset leads to recovery request
+PASS ordinary login rejected for recovery
+PASS recovery status shape
+PASS recovery error rejected
+PASS REST discovery header fingerprint detected
+PASS image sizing style fingerprint detected
+PASS cookie values excluded
+PASS batch discovery blocked
+TOTAL 24
++ /opt/pyvenv/bin/python /mnt/data/work/qa/tests/mail_link_test.py
+test_ambiguous (__main__.Recovery.test_ambiguous) ... ok
+test_duplicate_key (__main__.Recovery.test_duplicate_key) ... ok
+test_foreign (__main__.Recovery.test_foreign) ... ok
+test_missing (__main__.Recovery.test_missing) ... ok
+test_old_path (__main__.Recovery.test_old_path) ... ok
+test_quoted_printable (__main__.Recovery.test_quoted_printable) ... ok
+test_sender_branded (__main__.Recovery.test_sender_branded) ... ok
+test_sender_legacy (__main__.Recovery.test_sender_legacy) ... ok
+test_sender_missing (__main__.Recovery.test_sender_missing) ... ok
+test_valid (__main__.Recovery.test_valid) ... ok
+test_wrong_port (__main__.Recovery.test_wrong_port) ... ok
+test_wrong_user (__main__.Recovery.test_wrong_user) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.018s
+
+OK
++ /opt/pyvenv/bin/python /mnt/data/work/qa/tests/mail_sender.py
+PASS default local PHPMailer sender
+PASS custom local PHPMailer sender
+TOTAL 2
++ php /mnt/data/work/qa/tests/create.php create-page
+PASS create page as draft
++ php /mnt/data/work/qa/tests/create.php create-post
+PASS create post as draft
++ php /mnt/data/work/qa/tests/create.php create-denied
+PASS unauthorized creation blocked
++ php /mnt/data/work/qa/tests/create.php create-empty
+PASS empty title blocked
++ php /mnt/data/work/qa/tests/create.php publish-page
+PASS publish saved page only
++ php /mnt/data/work/qa/tests/create.php publish-post
+PASS publish saved post only
++ php /mnt/data/work/qa/tests/create.php permission
+PASS publish refused: permission
++ php /mnt/data/work/qa/tests/create.php revision
+PASS publish refused: revision
++ php /mnt/data/work/qa/tests/create.php confirmation
+PASS publish refused: confirmation
++ php /mnt/data/work/qa/tests/create.php protected
+PASS publish refused: protected
++ php /mnt/data/work/qa/tests/create.php complex
+PASS publish refused: complex
++ php /mnt/data/work/qa/tests/create.php busy
+PASS publish refused: busy
++ php /mnt/data/work/qa/tests/create.php pending
+PASS publish refused: pending
++ php /mnt/data/work/qa/tests/create.php external-lock
+PASS publish refused: external-lock
++ php /mnt/data/work/qa/tests/create.php badnonce
+PASS publish refused: badnonce
++ php /mnt/data/work/qa/tests/create.php legacy
+PASS legacy form redirects without writing or publishing
++ node --check /mnt/data/work/site/wp-content/mu-plugins/brendy-cms/workspace.js
++ node --check /mnt/data/work/site/wp-content/mu-plugins/brendy-cms/inline.js
+PHP lint: 1462/1462
++ /opt/pyvenv/bin/python /mnt/data/work/qa/tests/browser.py
+PASS actual PHP form rendered hierarchy
+PASS root branch preview
+PASS third level preview
+PASS move child to root
+PASS cycle warning
+PASS missing selected parent warning
+PASS missing parent not silently rewritten
+PASS repair preview
+PASS local image prepared
+PASS vertical flip changes actual pixels
+PASS half dimensions
+PASS rotate resized copy
+PASS original selection restored
+PASS external origin rejected
+PASS live font preview
+PASS live color preview
+PASS live content width preview
+PASS no JS exceptions
+PASS collapsed native submenu
+PASS native submenu opens on mobile
+PASS second-level submenu opens
+PASS current page semantic marker
+TOTAL 22
++ /opt/pyvenv/bin/python /mnt/data/work/qa/tests/media.py
+PASS initial history empty
+PASS rotation recorded
+PASS new state has no redo
+PASS undo restores prior dimensions
+PASS undo reaches source
+PASS original bytes preserved
+PASS redo restores edit
+PASS new edit clears redo branch
+PASS reset clears history
+PASS no JS exceptions
+TOTAL 10
++ /opt/pyvenv/bin/python /mnt/data/work/qa/tests/native_login_browser.py
+PASS no horizontal overflow 320px
+PASS accessible labels 320px
+PASS browser form data contract (no network) 320px
+PASS no horizontal overflow 390px
+PASS accessible labels 390px
+PASS browser form data contract (no network) 390px
+PASS no horizontal overflow 1280px
+PASS accessible labels 1280px
+PASS browser form data contract (no network) 1280px
+PASS error announced; password not retained
+PASS lost responsive 320px
+PASS recovery request data contract
+PASS lost responsive 1280px
+PASS recovery request data contract
+PASS reset responsive 320px
+PASS reset data contract (no network)
+PASS reset responsive 1280px
+PASS reset data contract (no network)
+TOTAL 18
++ /opt/pyvenv/bin/python /mnt/data/work/qa/tests/native_install_browser.py
+PASS database responsive 320
+PASS database no external scripts/styles 320
+PASS database password blank 320
+PASS database original POST contract 320
+PASS database responsive 390
+PASS database no external scripts/styles 390
+PASS database password blank 390
+PASS database original POST contract 390
+PASS database responsive 1280
+PASS database no external scripts/styles 1280
+PASS database password blank 1280
+PASS database original POST contract 1280
+PASS site responsive 320
+PASS site no external scripts/styles 320
+PASS administrator passwords blank 320
+PASS site original POST contract 320
+PASS site responsive 390
+PASS site no external scripts/styles 390
+PASS administrator passwords blank 390
+PASS site original POST contract 390
+PASS site responsive 1280
+PASS site no external scripts/styles 1280
+PASS administrator passwords blank 1280
+PASS site original POST contract 1280
+TOTAL 24
++ /opt/pyvenv/bin/python /mnt/data/work/qa/brand-check.py /mnt/data/work/site/wp-content/themes/brendy-starter/style.css /mnt/data/work/site/wp-content/themes/brendy-starter/mark.svg /mnt/data/work/site/wp-content/mu-plugins/brendy-cms/workspace.css /mnt/data/work/site/wp-content/mu-plugins/brendy-cms/workspace.js /mnt/data/work/site/wp-content/mu-plugins/brendy-cms/inline.css /mnt/data/work/site/wp-content/mu-plugins/brendy-cms/inline.js /mnt/data/work/site/wp-content/mu-plugins/brendy-cms/login-native.css /tmp/brendy-qa-atqyay2x/native-login.html /tmp/brendy-qa-atqyay2x/native-login-error.html /tmp/brendy-qa-atqyay2x/native-lost.html /tmp/brendy-qa-atqyay2x/native-reset.html /tmp/brendy-qa-atqyay2x/native-sent.html /tmp/brendy-qa-atqyay2x/native-done.html /tmp/brendy-qa-atqyay2x/native-install-database.html /tmp/brendy-qa-atqyay2x/native-install-site.html
+/mnt/data/work/site/wp-content/themes/brendy-starter/style.css: bez provjeravanih oznaka
+/mnt/data/work/site/wp-content/themes/brendy-starter/mark.svg: bez provjeravanih oznaka
+/mnt/data/work/site/wp-content/mu-plugins/brendy-cms/workspace.css: bez provjeravanih oznaka
+/mnt/data/work/site/wp-content/mu-plugins/brendy-cms/workspace.js: bez provjeravanih oznaka
+/mnt/data/work/site/wp-content/mu-plugins/brendy-cms/inline.css: bez provjeravanih oznaka
+/mnt/data/work/site/wp-content/mu-plugins/brendy-cms/inline.js: bez provjeravanih oznaka
+/mnt/data/work/site/wp-content/mu-plugins/brendy-cms/login-native.css: bez provjeravanih oznaka
+/tmp/brendy-qa-atqyay2x/native-login.html: bez provjeravanih oznaka
+/tmp/brendy-qa-atqyay2x/native-login-error.html: bez provjeravanih oznaka
+/tmp/brendy-qa-atqyay2x/native-lost.html: bez provjeravanih oznaka
+/tmp/brendy-qa-atqyay2x/native-reset.html: bez provjeravanih oznaka
+/tmp/brendy-qa-atqyay2x/native-sent.html: bez provjeravanih oznaka
+/tmp/brendy-qa-atqyay2x/native-done.html: bez provjeravanih oznaka
+/tmp/brendy-qa-atqyay2x/native-install-database.html: bez provjeravanih oznaka
+/tmp/brendy-qa-atqyay2x/native-install-site.html: bez provjeravanih oznaka
+Provjereno: 15; s nalazima: 0.
+STAGING NIJE PROVJEREN: nema snimljenih javnih odgovora.
+LOKALNI QA USPJEŠAN. Produkcijska instalacija, baza, autorizacija i potpuni audit nisu potvrđeni ovim alatom.

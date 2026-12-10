@@ -1,0 +1,61 @@
+# Brendy:CMS routes — Apache 2.4 / mod_rewrite, document root or subdirectory.
+# Keep this section outside the generated permalink rules.
+Options -Indexes
+<IfModule mod_rewrite.c>
+RewriteEngine On
+# Deny temporary update files and hidden paths (except certificate validation).
+RewriteRule (^|/)\.(?!well-known(?:/|$)) - [R=404,L,NC]
+# Private distribution tools, metadata and source-only modules.
+RewriteRule ^(?:brendy-update\.php|BRENDY-[^/]+\.(?:md|json)|(?:wp-content|cms-assets/content)/mu-plugins/(?:brendy-cms\.php|brendy-cms/[^/]+\.php))(?:/.*)?$ - [R=404,L,NC]
+# Translation catalogs are server-side resources; JSON remains available for JS localization.
+RewriteRule ^(?:wp-content|cms-assets/content)/languages/.*\.(?:po|mo|l10n\.php)(?:/.*)?$ - [R=404,L,NC]
+# Distribution documentation is retained in the ZIP, not served as a public page.
+RewriteRule ^(?:license\.txt|BR(ENDY|ENDIGO)[^/]*\.md|IZMJENE\.txt)$ - [R=404,L,NC]
+RewriteRule ^(?:wp-content|cms-assets/content)/uploads/.*\.(?:php[0-9]*|phtml|phtm?|phar|phps|cgi|pl|shtml)(?:[./]|$) - [R=404,L,NC]
+# Never expose source copies or environment/log files in core and content directories.
+RewriteRule ^(?:wp-includes|wp-admin|wp-content|cms-assets/core|cms-assets/content|admin)/.*\.(?:php[0-9]*|phtml|phar)(?:\.(?:bak|old|orig|save|swp|txt|dist|backup)|~)$ - [R=404,L,NC]
+RewriteRule ^(?:wp-includes|wp-admin|wp-content|cms-assets/core|cms-assets/content|admin)/.*\.(?:log|sql)(?:\.(?:bak|old|gz|zip|[0-9]+))?$ - [R=404,L,NC]
+# Never serve extracted or backed-up package files during native installations.
+RewriteRule ^(?:wp-content|cms-assets/content)/(?:upgrade|upgrade-temp-backup)(?:/|$) - [R=404,L,NC]
+# Block obsolete public endpoints and sensitive files.
+RewriteRule ^(?:wp-comments-post\.php|wp-signup\.php|wp-activate\.php|wp-trackback\.php|xmlrpc\.php|wp-mail\.php|wp-links-opml\.php|readme\.html)$ - [R=404,L,NC]
+RewriteRule ^(?:wp-config(?:-sample)?\.php(?:[./~]|$)|\.git(?:/|$)) - [R=404,L,NC]
+RewriteRule ^(?:wp-content|cms-assets/content)/debug\.log(?:[./~]|$) - [R=404,L,NC]
+# Canonicalize legacy public static paths only on external GET/HEAD requests.
+RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$
+RewriteCond %{THE_REQUEST} \s/+[^?\ ]*wp-includes/ [NC]
+RewriteCond %{REQUEST_URI} ^((?:/[^/]+)*)/wp-includes/ [NC]
+RewriteRule ^wp-includes/(.+\.(?:css|js|mjs|png|jpe?g|gif|webp|avif|svg|ico|woff2?|ttf|eot|otf|mp4|webm|mp3|ogg|wav|m4a))$ %1/cms-assets/core/$1 [R=307,L,NC]
+RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$
+RewriteCond %{THE_REQUEST} \s/+[^?\ ]*wp-content/ [NC]
+RewriteCond %{REQUEST_URI} ^((?:/[^/]+)*)/wp-content/ [NC]
+RewriteRule ^wp-content/(.+\.(?:css|js|mjs|png|jpe?g|gif|webp|avif|svg|ico|woff2?|ttf|eot|otf|mp4|webm|mp3|ogg|wav|m4a))$ %1/cms-assets/content/$1 [R=307,L,NC]
+# Direct old administrative requests are routed to the canonical aliases.
+RewriteCond %{THE_REQUEST} \s/+[^?\ ]*wp-admin(?:[/\s?]) [NC]
+RewriteCond %{REQUEST_URI} ^((?:/[^/]+)*)/wp-admin(?:/|$) [NC]
+RewriteRule ^wp-admin(?:/(.*))?$ %1/admin/$1 [R=307,L]
+RewriteCond %{THE_REQUEST} \s/+[^?\ ]*wp-login\.php(?:[\s?]) [NC]
+RewriteCond %{REQUEST_URI} ^((?:/[^/]+)*)/wp-login\.php$ [NC]
+RewriteRule ^wp-login\.php$ %1/login [R=307,L]
+RewriteCond %{REQUEST_URI} ^((?:/[^/]+)*)/admin$
+RewriteRule ^admin$ %1/admin/ [R=301,L]
+RewriteRule ^admin/$ wp-admin/index.php [L]
+RewriteRule ^admin/(.+)$ wp-admin/$1 [L]
+RewriteRule ^login/?$ wp-login.php [L]
+RewriteRule ^scheduler/?$ wp-cron.php [L]
+RewriteRule ^cms-assets/core/(.+)$ wp-includes/$1 [L]
+RewriteRule ^cms-assets/content/(.+)$ wp-content/$1 [L]
+# Preserve hard-coded legacy REST clients, including POST/webhook requests.
+# Same dispatcher and permissions; no external redirect or duplicate API.
+RewriteRule ^wp-json/?$ index.php?rest_route=/ [QSA,L]
+RewriteRule ^wp-json/(.+)$ index.php?rest_route=/$1 [QSA,L]
+RewriteRule ^api/?$ index.php?rest_route=/ [QSA,L]
+RewriteRule ^api/(.+)$ index.php?rest_route=/$1 [QSA,L]
+RewriteRule ^index\.php$ - [L]
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule . index.php [L]
+</IfModule>
+<FilesMatch "^(?:wp-config(?:-sample)?\.php|debug\.log|\.htaccess|\.htpasswd)$">
+Require all denied
+</FilesMatch>

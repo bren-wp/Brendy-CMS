@@ -1,0 +1,56 @@
+PASS native route accounts
+PASS native route categories
+PASS native route tags
+PASS mutation stays native core
+PASS custom taxonomy preserved
+PASS taxonomy POST only
+PASS taxonomy capability
+PASS taxonomy nonce
+PASS taxonomy lock
+PASS taxonomy stale
+PASS array ID rejected
+PASS empty name
+PASS parent confirmation
+PASS parent cycle
+PASS wrong taxonomy parent
+PASS rejected taxonomy no writes
+PASS taxonomy edit
+PASS existing slug description relationships retained
+PASS new category
+PASS new category persisted
+PASS tag edit
+PASS unverified term write
+PASS self protected
+PASS custom role protected
+PASS direct capability protected
+PASS target permission
+PASS multisite blocked
+PASS role POST only
+PASS role nonce
+PASS role confirmation
+PASS role lock
+PASS stale role
+PASS self demotion rejected
+PASS existing app credential blocked
+PASS rejections no role or session writes
+PASS grant admin
+PASS grant verified and sessions invalidated
+PASS revoke admin
+PASS account retained and sessions invalidated
+PASS unconfirmed role change
+PASS create requires create_users
+PASS create requires promote_users
+PASS create POST only
+PASS create nonce
+PASS create confirmation
+PASS invalid email
+PASS invalid username
+PASS create lock
+PASS duplicate account
+PASS rejected creation no writes
+PASS new administrator created
+PASS generated credential and admin role
+PASS replayed creation rejected
+PASS category HTML
+PASS accounts HTML
+TOTAL 55

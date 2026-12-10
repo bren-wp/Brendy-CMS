@@ -1,0 +1,77 @@
+PASS public modules no overflow 320
+PASS FAQ native interaction 320
+PASS public hours and contacts 320
+PASS admin catalog no overflow 320
+PASS six native insert options 320
+PASS visual FAQ settings 320
+PASS undo visual settings 320
+PASS client save payload with stub transport 320
+PASS editor no overflow or JS error 320
+PASS visual field E-adresa 320
+PASS visual field Ponedjeljak 320
+PASS visual field Vrsta obavijesti 320
+PASS visual field Najveći broj stranica 320
+PASS automatic reading module 320
+PASS invalid sitemap limit rejected 320
+PASS sitemap settings applied 320
+PASS notice settings applied 320
+PASS legacy code preserved 320
+PASS all six visual modules responsive 320
+PASS public modules no overflow 390
+PASS FAQ native interaction 390
+PASS public hours and contacts 390
+PASS admin catalog no overflow 390
+PASS six native insert options 390
+PASS visual FAQ settings 390
+PASS undo visual settings 390
+PASS client save payload with stub transport 390
+PASS editor no overflow or JS error 390
+PASS visual field E-adresa 390
+PASS visual field Ponedjeljak 390
+PASS visual field Vrsta obavijesti 390
+PASS visual field Najveći broj stranica 390
+PASS automatic reading module 390
+PASS invalid sitemap limit rejected 390
+PASS sitemap settings applied 390
+PASS notice settings applied 390
+PASS legacy code preserved 390
+PASS all six visual modules responsive 390
+PASS public modules no overflow 768
+PASS FAQ native interaction 768
+PASS public hours and contacts 768
+PASS admin catalog no overflow 768
+PASS six native insert options 768
+PASS visual FAQ settings 768
+PASS undo visual settings 768
+PASS client save payload with stub transport 768
+PASS editor no overflow or JS error 768
+PASS visual field E-adresa 768
+PASS visual field Ponedjeljak 768
+PASS visual field Vrsta obavijesti 768
+PASS visual field Najveći broj stranica 768
+PASS automatic reading module 768
+PASS invalid sitemap limit rejected 768
+PASS sitemap settings applied 768
+PASS notice settings applied 768
+PASS legacy code preserved 768
+PASS all six visual modules responsive 768
+PASS public modules no overflow 1280
+PASS FAQ native interaction 1280
+PASS public hours and contacts 1280
+PASS admin catalog no overflow 1280
+PASS six native insert options 1280
+PASS visual FAQ settings 1280
+PASS undo visual settings 1280
+PASS client save payload with stub transport 1280
+PASS editor no overflow or JS error 1280
+PASS visual field E-adresa 1280
+PASS visual field Ponedjeljak 1280
+PASS visual field Vrsta obavijesti 1280
+PASS visual field Najveći broj stranica 1280
+PASS automatic reading module 1280
+PASS invalid sitemap limit rejected 1280
+PASS sitemap settings applied 1280
+PASS notice settings applied 1280
+PASS legacy code preserved 1280
+PASS all six visual modules responsive 1280
+TOTAL 76

@@ -1,0 +1,18 @@
+PASS api GET
+PASS api POST
+PASS api/qa/v1/check GET
+PASS api/qa/v1/check POST
+PASS wp-json GET
+PASS wp-json POST
+PASS wp-json/qa/v1/check GET
+PASS wp-json/qa/v1/check POST
+PASS sub/api GET
+PASS sub/api POST
+PASS sub/api/qa/v1/check GET
+PASS sub/api/qa/v1/check POST
+PASS sub/wp-json GET
+PASS sub/wp-json POST
+PASS sub/wp-json/qa/v1/check GET
+PASS sub/wp-json/qa/v1/check POST
+TOTAL 16
+Exit code: 0

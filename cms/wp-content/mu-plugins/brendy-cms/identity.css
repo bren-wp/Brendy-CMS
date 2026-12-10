@@ -1,0 +1,24 @@
+:root {--brendy-navy:#12243a;--brendy-teal:#087c80;--brendy-ink:#17283b;--brendy-paper:#f3f6f9;--brendy-line:#d8e2eb;--brendy-violet:#7665a9;--wp-admin-theme-color:#087c80;--wp-admin-theme-color-darker-10:#07696d;--wp-admin-theme-color-darker-20:#065559;}
+body.wp-admin {background:var(--brendy-paper);color:var(--brendy-ink)}
+#adminmenuback,#adminmenuwrap,#adminmenu,#wpadminbar {background:var(--brendy-navy)}
+#adminmenu .wp-submenu {background:#20364f}
+#adminmenu li.wp-has-current-submenu a.wp-has-current-submenu,#adminmenu li.current a.menu-top,#adminmenu .wp-menu-open .wp-submenu-head {background:var(--brendy-teal);color:white}
+#adminmenu a:hover,#adminmenu li.menu-top:hover,#adminmenu li.opensub>a.menu-top {color:#b5f5ee;background:#20364f}
+#adminmenu div.wp-menu-image:before {color:#a8c0d3}
+#adminmenu .current div.wp-menu-image:before,#adminmenu .wp-has-current-submenu div.wp-menu-image:before {color:white}
+#wpadminbar #wp-admin-bar-brendy-brand>.ab-item {font-weight:750;letter-spacing:-.03em;color:#e3fbfa;padding:0 15px}
+.wrap h1,.wrap h2 {letter-spacing:-.025em;color:var(--brendy-ink)}
+.wp-core-ui .button-primary {background:var(--brendy-teal);border-color:var(--brendy-teal);color:white;border-radius:6px;box-shadow:none}
+.wp-core-ui .button-primary:hover,.wp-core-ui .button-primary:focus {background:#065f63;border-color:#065f63;color:white}
+.wp-core-ui .button:not(.button-primary),.wp-core-ui .button-secondary {color:#07696d;border-color:#a9c7cd;border-radius:6px}
+.wp-core-ui input:not([type=checkbox]):not([type=radio]),.wp-core-ui textarea,.wp-core-ui select {border-color:#b9c9d6;border-radius:6px}
+.wp-core-ui input:focus,.wp-core-ui textarea:focus,.wp-core-ui select:focus {border-color:var(--brendy-teal);box-shadow:0 0 0 1px var(--brendy-teal)}
+.postbox,.stuffbox,.card,.notice,.widefat {border-color:var(--brendy-line);border-radius:8px;box-shadow:0 2px 6px #12243a0a}
+.brendy-overview {padding:8px 4px 14px}.brendy-overview h2 {font-size:21px;font-weight:650}
+body.login {background:linear-gradient(145deg,#e5f1f3,#f3f6f9 52%,#edeaf6);color:var(--brendy-ink);min-height:100vh}
+.login h1 a {background-image:url(brand.svg)!important;background-size:260px auto!important;width:260px!important;height:82px!important;max-width:100%}
+.login form {border:1px solid var(--brendy-line);border-radius:14px;box-shadow:0 15px 44px #12243a13;padding:26px}
+.login #nav a,.login #backtoblog a {color:#07696d}
+.login .message,.login .success {border-left-color:var(--brendy-teal)}
+.brendy-credit{text-align:center;margin:20px 0;color:#516477}.brendy-credit a{color:#087c80;text-decoration:none;font-weight:650}.brendy-upload{max-width:900px}.brendy-upload .wp-upload-form{background:#fff;border:1px solid #d8e2eb;border-radius:10px;padding:24px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}.brendy-upload .upload-plugin{display:block!important}.options-general-php tr:has(#users_can_register),.options-general-php tr:has(#default_role),.user-edit-php .user-admin-color-wrap,.profile-php .user-admin-color-wrap{display:none!important}.login #nav a[href*="action=register"]{display:none}
+.brendy-native-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px;margin:0 0 15px -20px;background:#fff;border-bottom:1px solid #d8e2eb}.brendy-native-top a{color:#056367;text-decoration:none;font-size:14px}.brendy-native-top strong{letter-spacing:-.03em}.brendy-native-top a:focus-visible{outline:2px solid #087c80;outline-offset:3px}

@@ -1,0 +1,35 @@
+PASS private root accepted
+PASS public private path refused
+PASS unrelated document root refused
+PASS nonprivate mode refused
+PASS traversal and ambiguous paths refused
+PASS snapshot published
+PASS manifest media and logical DB fixture verified
+PASS streamed binary hash identical
+PASS native Croatian panel without private path
+PASS unauthorized panel not rendered
+PASS panel rejects missing nonce
+PASS panel verifies actual snapshot without revealing private path
+PASS panel rejects invalid id
+PASS private permissions
+PASS verified private media stage
+PASS empty and numeric-name files staged
+PASS no overwrite of live media or existing stage
+PASS invalid snapshot id rejected
+PASS tampered media refused
+PASS tampered snapshot cannot be staged
+PASS unexpected media refused
+PASS snapshot symlink refused
+PASS tampered DB refused
+PASS truncated logical export refused even with matching hash
+PASS valid snapshot remains recoverable
+PASS source symlink refused
+PASS failed capture not published
+PASS changing source refused
+PASS changing capture not published
+PASS concurrent operation refused
+PASS media-only fixture explicit, no DB success claimed
+PASS invalid database connection refused
+PASS incomplete private captures retained for diagnosis
+PASS CLI requires explicit maintenance argument
+TOTAL 34

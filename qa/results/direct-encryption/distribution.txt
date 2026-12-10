@@ -1,0 +1,4 @@
+Brendy-CMS-2.0.2-development-direct-encryption-hr.zip
+ZIP CRC: OK
+SHA-256: b2711303cbbf8578ae9843b6c595dd1e4ea8d15f153840c088ba74677fd752da
+Datoteke prema manifestu: 3688; razlike: 0

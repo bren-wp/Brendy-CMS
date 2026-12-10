@@ -1,0 +1,34 @@
+PASS preset plain
+PASS preset name
+PASS preset month
+PASS preset day
+PASS preset numeric
+PASS preserve arbitrary existing structure
+PASS reject invalid or unconfirmed choice 1
+PASS reject invalid or unconfirmed choice 2
+PASS reject invalid or unconfirmed choice 3
+PASS reject invalid or unconfirmed choice 4
+PASS reject invalid or unconfirmed choice 5
+PASS reject invalid or unconfirmed choice 6
+PASS reject invalid or unconfirmed choice 7
+PASS native route
+PASS advanced bypass
+PASS compatibility route
+PASS GET cannot mutate
+PASS capability
+PASS integration guard
+PASS nonce
+PASS lock
+PASS stale form
+PASS changed category base
+PASS no-op preserves custom pattern and rules
+PASS explicit confirmation
+PASS failed write does not flush
+PASS confirmed write soft flush only
+PASS unrelated URL options preserved
+PASS missing pretty rules not accepted
+PASS plain mode saved
+PASS escape existing custom structure
+PASS native form contract
+PASS compatible installations read only
+TOTAL 33

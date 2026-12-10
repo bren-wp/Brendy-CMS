@@ -1,0 +1,29 @@
+PASS public modules no overflow 320
+PASS FAQ native interaction 320
+PASS public hours and contacts 320
+PASS admin catalog no overflow 320
+PASS six native insert options 320
+PASS client save payload with stub transport 320
+PASS editor no overflow or JS error 320
+PASS public modules no overflow 390
+PASS FAQ native interaction 390
+PASS public hours and contacts 390
+PASS admin catalog no overflow 390
+PASS six native insert options 390
+PASS client save payload with stub transport 390
+PASS editor no overflow or JS error 390
+PASS public modules no overflow 768
+PASS FAQ native interaction 768
+PASS public hours and contacts 768
+PASS admin catalog no overflow 768
+PASS six native insert options 768
+PASS client save payload with stub transport 768
+PASS editor no overflow or JS error 768
+PASS public modules no overflow 1280
+PASS FAQ native interaction 1280
+PASS public hours and contacts 1280
+PASS admin catalog no overflow 1280
+PASS six native insert options 1280
+PASS client save payload with stub transport 1280
+PASS editor no overflow or JS error 1280
+TOTAL 28

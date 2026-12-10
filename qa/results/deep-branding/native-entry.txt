@@ -1,0 +1,58 @@
+PASS route case 1
+PASS route case 2
+PASS route case 3
+PASS route case 4
+PASS route case 5
+PASS route case 6
+PASS route case 7
+PASS route case 8
+PASS route case 9
+PASS route case 10
+PASS route case 11
+PASS route case 12
+PASS route case 13
+PASS route case 14
+PASS route case 15
+PASS route case 16
+PASS route case 17
+PASS route case 18
+PASS route case 19
+PASS route case 20
+PASS route case 21
+PASS route case 22
+PASS route case 23
+PASS route case 24
+PASS route case 25
+PASS route case 26
+PASS route case 27
+PASS route case 28
+PASS route case 29
+PASS route case 30
+PASS route case 31
+PASS route case 32
+PASS route case 33
+PASS route case 34
+PASS route case 35
+PASS route case 36
+PASS menu https://example.test:8443/site/login
+PASS menu /site/wp-login.php?action=register
+PASS menu //example.test:8443/site/register/
+PASS menu https://other.test/site/login
+PASS menu https://example.test:8444/site/login
+PASS menu /outside/login
+PASS menu /site/customer/login
+PASS menu /site/login/help
+PASS menu https://user@example.test:8443/site/login
+PASS menu javascript:/site/login
+PASS menu /site/contact
+PASS fatal status preserved 1
+PASS fatal public text branded and no raw error 1
+PASS fatal status preserved 2
+PASS fatal public text branded and no raw error 2
+PASS fatal status preserved 3
+PASS fatal public text branded and no raw error 3
+PASS fatal status preserved 4
+PASS fatal public text branded and no raw error 4
+PASS fatal handler can be restored by signed core overlay
+PASS search text cannot inject route parameters
+TOTAL 57

@@ -1,0 +1,3 @@
+FULL ZIP: 3695 datoteka, CRC i svi SHA-256 zapisi potvrđeni.
+Lokalni QA exit 0.
+Stvarni DB/HTTP staging nije izvršen: nedostaju mysqli i Docker.

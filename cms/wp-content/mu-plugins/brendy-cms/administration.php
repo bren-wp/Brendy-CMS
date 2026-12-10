@@ -1,0 +1,58 @@
+<?php
+if ( ! defined( 'ABSPATH' ) ) { exit; }
+/** Minimal administrative navigation; maintain native security checks for uploads and upgrades. */
+function brendy_hidden_admin_pages() {
+    return array( 'about.php', 'credits.php', 'freedoms.php', 'privacy.php', 'contribute.php', 'import.php', 'export.php', 'export-personal-data.php', 'erase-personal-data.php', 'options-discussion.php', 'options-writing.php', 'options-connectors.php', 'link-manager.php', 'link-add.php', 'link.php', 'edit-tags.php?taxonomy=link_category' );
+}
+function brendy_prune_admin_menu() {
+    foreach ( brendy_hidden_admin_pages() as $page ) {
+        remove_menu_page( $page );
+        foreach ( array( 'tools.php', 'options-general.php', 'index.php', 'link-manager.php', 'settings.php' ) as $parent ) { remove_submenu_page( $parent, $page ); }
+    }
+    // Native ZIP upload remains available under the installed themes and plugins sections.
+    global $submenu;
+    foreach ( array( 'plugins.php' => 'plugin-install.php', 'themes.php' => 'theme-install.php' ) as $parent => $target ) {
+        if ( empty( $submenu[ $parent ] ) ) { continue; }
+        foreach ( $submenu[ $parent ] as &$entry ) {
+            if ( isset( $entry[2] ) && $target === $entry[2] ) { $entry[0] = 'plugin-install.php' === $target ? 'Učitaj dodatak (ZIP)' : 'Učitaj temu (ZIP)'; }
+        }
+        unset( $entry );
+    }
+}
+add_action( 'admin_menu', 'brendy_prune_admin_menu', 9999 );
+add_action( 'network_admin_menu', 'brendy_prune_admin_menu', 9999 );
+add_action( 'admin_init', static function () {
+    global $pagenow;
+    if ( in_array( $pagenow, brendy_hidden_admin_pages(), true ) ) { wp_die( 'Ova mogućnost nije dostupna u administraciji.', 'Brendy:CMS', array( 'response' => 404 ) ); }
+    $action = isset( $_REQUEST['action'] ) && is_string( $_REQUEST['action'] ) ? $_REQUEST['action'] : '';
+    if ( 'update.php' === $pagenow && in_array( $action, array( 'install-plugin', 'install-theme' ), true ) ) { wp_die( 'Koristite vlastiti ZIP paket.', 'Brendy:CMS', array( 'response' => 403 ) ); }
+    if ( wp_doing_ajax() && in_array( $action, array( 'query-themes', 'install-theme', 'install-plugin', 'search-install-plugins', 'get-community-events', 'fetch-list', 'wp-privacy-export-personal-data', 'wp-privacy-erase-personal-data' ), true ) ) {
+        // fetch-list is shared by installed item lists; do not block those requests.
+        if ( 'fetch-list' === $action ) { return; }
+        wp_send_json_error( array( 'message' => 'Ova mogućnost nije dostupna.' ), 403 );
+    }
+}, 1 );
+add_filter( 'plugins_api', static function ( $result, $action ) {
+    return in_array( $action, array( 'query_plugins', 'hot_tags', 'hot_categories' ), true ) ? new WP_Error( 'brendy_catalog_disabled', 'Javni katalog dodataka nije dostupan.' ) : $result;
+}, 99, 2 );
+add_filter( 'themes_api', static function ( $result, $action ) {
+    return in_array( $action, array( 'query_themes', 'hot_tags', 'feature_list' ), true ) ? new WP_Error( 'brendy_catalog_disabled', 'Javni katalog tema nije dostupan.' ) : $result;
+}, 99, 2 );
+add_filter( 'admin_footer_text', static function () { return '<a href="https://brendigo.com" target="_blank" rel="noopener noreferrer"><strong>Powered by Brendigo</strong></a>'; }, 10000 );
+add_filter( 'update_footer', static function () { return 'Brendy:CMS'; }, 10000 );
+add_filter( 'login_headerurl', static function () { return 'https://brendigo.com'; }, 100 );
+add_action( 'login_footer', static function () { echo '<p class="brendy-credit"><a href="https://brendigo.com" rel="noopener">Powered by Brendigo</a></p>'; } );
+add_action( 'admin_head', static function () {
+    $screen = get_current_screen();
+    if ( $screen && brendy_clean_public_theme() ) { $screen->remove_help_tabs(); $screen->set_help_sidebar( '' ); }
+}, 99 );
+add_action( 'wp_dashboard_setup', static function () { remove_meta_box( 'dashboard_secondary', 'dashboard', 'side' ); }, 10000 );
+add_action( 'wp_network_dashboard_setup', static function () { remove_meta_box( 'dashboard_primary', 'dashboard-network', 'side' ); remove_meta_box( 'dashboard_secondary', 'dashboard-network', 'side' ); }, 10000 );
+// Only administrator accounts may use interactive or existing cookie-based sessions.
+add_filter( 'determine_current_user', static function ( $id ) {
+    if ( ! $id ) { return $id; }
+    return brendy_account_allowed( $id ) ? $id : 0;
+}, 10000 );
+add_action( 'in_admin_header', static function () {
+    if ( current_user_can( 'manage_options' ) ) { echo '<div class="brendy-native-top"><a href="' . esc_url( brendy_workspace_url() ) . '"><strong>Brendy:CMS</strong> · Radni prostor</a><a href="' . esc_url( brendy_workspace_url( 'studio' ) ) . '">Vizualni studio</a></div>'; }
+}, 10 );

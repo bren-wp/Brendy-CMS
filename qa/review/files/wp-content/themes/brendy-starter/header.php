@@ -1,0 +1,10 @@
+<?php
+if ( ! defined( 'ABSPATH' ) ) { exit; }
+$layout = brendy_starter_layout();
+?>
+<!doctype html>
+<html <?php language_attributes(); ?>>
+<head><meta charset="<?php bloginfo( 'charset' ); ?>"><meta name="viewport" content="width=device-width, initial-scale=1"><?php wp_head(); ?></head>
+<body <?php brendy_starter_body_attributes(); ?> data-font="<?php echo esc_attr( $layout['font'] ?? 'system' ); ?>" style="--accent:<?php echo esc_attr( $layout['accent_color'] ); ?>;--header-bg:<?php echo esc_attr( $layout['header_color'] ); ?>;--header-ink:<?php echo esc_attr( brendy_starter_contrast( $layout['header_color'] ) ); ?>;--ink:<?php echo esc_attr( $layout['body_color'] ?? '#12243a' ); ?>;--paper:<?php echo esc_attr( $layout['page_color'] ?? '#f6f8fa' ); ?>;--font-size:<?php echo esc_attr( $layout['font_size'] ?? '16' ); ?>px;--content-width:<?php echo esc_attr( $layout['content_width'] ?? '820' ); ?>px"><?php wp_body_open(); if ( function_exists( 'brendy_inline_active' ) && brendy_inline_active() ) { brendy_inline_toolbar( get_queried_object() ); } ?>
+<a class="skip-link" href="#content">Preskoči na sadržaj</a>
+<header class="site-header" data-layout="<?php echo esc_attr( $layout['header_layout'] ?? 'split' ); ?>"><div class="shell"><div><?php if ( '' !== $layout['header_title'] ) { ?><a class="site-name" href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php echo esc_html( $layout['header_title'] ); ?></a><?php } elseif ( has_custom_logo() ) { the_custom_logo(); } else { ?><a class="site-name" href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php bloginfo( 'name' ); ?></a><?php } ?></div><?php if ( $layout['show_navigation'] || ( function_exists( 'brendy_inline_active' ) && brendy_inline_active() ) ) { ?><nav class="site-nav" aria-label="Glavna navigacija" <?php if ( ! $layout['show_navigation'] ) { echo 'hidden'; } ?>><?php if ( is_array( get_option( 'brendy_navigation', null ) ) ) { brendy_starter_navigation(); } else { wp_nav_menu( array( 'theme_location' => 'main', 'container' => false, 'menu_class' => 'site-links', 'menu_id' => 'main-links', 'fallback_cb' => 'brendy_starter_navigation' ) ); } ?></nav><?php } ?></div></header>

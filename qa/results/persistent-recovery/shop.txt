@@ -1,0 +1,31 @@
+PASS missing package
+PASS missing package never reported loaded
+PASS inactive package
+PASS active but unloaded package
+PASS loaded active package
+PASS valid shop activate
+PASS valid shop deactivate
+PASS invalid return contract ["shop","themes","activate","woocommerce\/woocommerce.php"]
+PASS invalid return contract ["shop","plugins","upload","woocommerce\/woocommerce.php"]
+PASS invalid return contract ["shop","plugins","activate","other\/other.php"]
+PASS invalid return contract ["https:\/\/evil.test","plugins","activate","woocommerce\/woocommerce.php"]
+PASS invalid return contract ["shop","plugins",["activate"],"woocommerce\/woocommerce.php"]
+PASS basic guest settings
+PASS reject conflicting woocommerce_enable_guest_checkout
+PASS reject absent woocommerce_enable_guest_checkout
+PASS reject conflicting woocommerce_enable_signup_and_login_from_checkout
+PASS reject absent woocommerce_enable_signup_and_login_from_checkout
+PASS reject conflicting woocommerce_enable_myaccount_registration
+PASS reject absent woocommerce_enable_myaccount_registration
+PASS reject conflicting woocommerce_enable_checkout_login_reminder
+PASS reject absent woocommerce_enable_checkout_login_reminder
+PASS reject conflicting woocommerce_enable_delayed_account_creation
+PASS reject absent woocommerce_enable_delayed_account_creation
+PASS reject conflicting woocommerce_enable_signup_from_checkout_for_subscriptions
+PASS reject absent woocommerce_enable_signup_from_checkout_for_subscriptions
+PASS guest customer registration denied, existing errors retained
+PASS admin customer creation API unchanged
+PASS registration hook registered
+PASS starter declares commerce support
+PASS commerce template uses starter shell
+TOTAL 30

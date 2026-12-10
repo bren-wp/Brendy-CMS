@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+"""Build and test a fresh, disposable local Apache/PHP/MariaDB environment; never target a real site."""
+import argparse, json, os, pathlib, re, secrets, shutil, socket, subprocess, sys, tempfile, time, urllib.request, urllib.error, zipfile
+HERE=pathlib.Path(__file__).resolve().parent
+from prepare_review import prepare
+
+def main():
+    p=argparse.ArgumentParser(description='Disposable local Brendy:CMS installation with a real database (Docker Compose).')
+    p.add_argument('package',type=pathlib.Path,nargs='?',help='Izvorni RC3 ZIP za reprodukciju.')
+    p.add_argument('--source',type=pathlib.Path,help='Čista konsolidirana distribucija, provjerena manifestom.')
+    a=p.parse_args()
+    if (a.package is None)==(a.source is None): p.error('Odaberite točno jedan izvor: RC3 ZIP ili --source.')
+    if not shutil.which('docker'):
+        print('BLOCKED: Docker nije dostupan. Stvarna baza nije verificirana.');return 2
+    if subprocess.run(['docker','compose','version'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode:
+        print('BLOCKED: Docker Compose nije dostupan.');return 2
+    # prepare() validates the exact original RC3 archive SHA-256 and every final file.
+    with socket.socket() as sock:
+        sock.bind(('127.0.0.1',0));port=sock.getsockname()[1]
+    project='brendyqa'+secrets.token_hex(7);env=dict(os.environ,BRENDY_QA_PORT=str(port),BRENDY_QA_DB_PASSWORD=secrets.token_hex(24),BRENDY_QA_ROOT_PASSWORD=secrets.token_hex(24),BRENDY_QA_URL=f'http://127.0.0.1:{port}/',BRENDY_QA_DISPOSABLE='1')
+    with tempfile.TemporaryDirectory(prefix='brendy-real-') as tmp:
+        root=pathlib.Path(tmp);site=root/'site'
+        for f in ('Dockerfile','compose.yaml','start.sh','mail-capture.php'):shutil.copy2(HERE/'staging'/f,root/f)
+        if a.source is not None:
+            subprocess.run([sys.executable,str(HERE/'verify.py'),str(a.source)],check=True)
+            shutil.copytree(a.source.resolve(strict=True),site,symlinks=True)
+            subprocess.run([sys.executable,str(HERE/'verify.py'),str(site)],check=True)
+        else:
+            prepare(a.package,site)
+        cmd=['docker','compose','-p',project,'-f',str(root/'compose.yaml')]
+        try:
+            subprocess.run(cmd+['up','--build','-d'],cwd=root,env=env,check=True,timeout=900)
+            for _ in range(60):
+                try:
+                    urllib.request.urlopen(env['BRENDY_QA_URL']+'admin/setup-config.php?step=1',timeout=2).close();break
+                except (OSError,urllib.error.URLError):time.sleep(2)
+            else:print('BLOCKED: Apache/PHP staging nije spreman.');return 2
+            env['BRENDY_QA_MAIL_COMMAND']=json.dumps(cmd+['exec','-T','web','cat','/var/lib/brendy-qa-mail/latest.eml'])
+            functional=subprocess.run([sys.executable,str(HERE/'staging'/'acceptance.py')],env=env,timeout=300).returncode
+            backup=1
+            if functional==0:
+                # Dedicated test container only; no commands target the user's hosting.
+                cli=cmd+['exec','-T','-u','www-data','web']
+                subprocess.run(cli+['sh','-c','mkdir -p /var/www/html/wp-content/uploads && printf "Brendy QA binary\\000\\377" > /var/www/html/wp-content/uploads/brendy-qa-backup.bin'],cwd=root,env=env,check=True,timeout=30)
+                base=cli+['php','/var/www/html/brendy-update.php']; args=['/var/lib/brendy-qa-backups','/var/www/html']
+                result=subprocess.run(base+['backup-create']+args+['--maintenance'],cwd=root,env=env,check=True,capture_output=True,text=True,timeout=120)
+                ids=re.findall(r'snapshot-[0-9]{8}T[0-9]{6}Z-[a-f0-9]{16}',result.stdout)
+                if len(ids)!=1: raise RuntimeError('Snapshot ID nije potvrđen.')
+                sid=ids[0]; result=subprocess.run(base+['backup-verify']+args+[sid],cwd=root,env=env,check=True,capture_output=True,text=True,timeout=120)
+                if 'zapis baze: da' not in result.stdout: raise RuntimeError('DB snapshot nije potvrđen.')
+                result=subprocess.run(base+['backup-stage-media']+args+[sid],cwd=root,env=env,check=True,capture_output=True,text=True,timeout=120)
+                stage=re.findall(r'restore-'+re.escape(sid)+r'-[a-f0-9]{16}',result.stdout)
+                if len(stage)!=1: raise RuntimeError('Media stage nije potvrđen.')
+                subprocess.run(cli+['cmp','/var/www/html/wp-content/uploads/brendy-qa-backup.bin',args[0]+'/'+stage[0]+'/brendy-qa-backup.bin'],cwd=root,env=env,check=True,timeout=30)
+                key='/var/lib/brendy-qa-mail/backup-test.key'
+                subprocess.run(cli+['php','-r','umask(0077); $f=fopen($argv[1], "xb"); if (!$f || fwrite($f, random_bytes(32)) !== 32) exit(1); fclose($f);',key],cwd=root,env=env,check=True,timeout=30)
+                for command in ('backup-seal','backup-verify-sealed','backup-unseal'):
+                    result=subprocess.run(base+[command]+args+[sid,key],cwd=root,env=env,check=True,capture_output=True,text=True,timeout=180)
+                stage=re.findall(r'unsealed-'+re.escape(sid)+r'-[a-f0-9]{16}',result.stdout)
+                if len(stage)!=1: raise RuntimeError('Encrypted stage nije potvrđen.')
+                subprocess.run(cli+['cmp','/var/www/html/wp-content/uploads/brendy-qa-backup.bin',args[0]+'/'+stage[0]+'/media/brendy-qa-backup.bin'],cwd=root,env=env,check=True,timeout=30)
+                subprocess.run(cli+['cmp',args[0]+'/'+sid+'/database.jsonl',args[0]+'/'+stage[0]+'/database.jsonl'],cwd=root,env=env,check=True,timeout=30)
+                new_key='/var/lib/brendy-qa-mail/backup-direct.key'
+                subprocess.run(base+['backup-key-create']+args+[new_key],cwd=root,env=env,check=True,timeout=30)
+                result=subprocess.run(base+['backup-create-sealed']+args+['--maintenance',new_key],cwd=root,env=env,check=True,capture_output=True,text=True,timeout=180)
+                ids=re.findall(r'snapshot-[0-9]{8}T[0-9]{6}Z-[a-f0-9]{16}',result.stdout)
+                if len(ids)!=1: raise RuntimeError('Direct snapshot ID nije potvrđen.')
+                direct=ids[0]
+                subprocess.run(cli+['test','!','-e',args[0]+'/'+direct],cwd=root,env=env,check=True,timeout=30)
+                subprocess.run(base+['backup-verify-sealed']+args+[direct,new_key],cwd=root,env=env,check=True,timeout=180)
+                result=subprocess.run(base+['backup-unseal']+args+[direct,new_key],cwd=root,env=env,check=True,capture_output=True,text=True,timeout=180)
+                stage=re.findall(r'unsealed-'+re.escape(direct)+r'-[a-f0-9]{16}',result.stdout)
+                if len(stage)!=1: raise RuntimeError('Direct encrypted stage nije potvrđen.')
+                subprocess.run(cli+['cmp','/var/www/html/wp-content/uploads/brendy-qa-backup.bin',args[0]+'/'+stage[0]+'/media/brendy-qa-backup.bin'],cwd=root,env=env,check=True,timeout=30)
+                subprocess.run(cli+['test','-s',args[0]+'/'+stage[0]+'/database.jsonl'],cwd=root,env=env,check=True,timeout=30)
+                print('REAL BACKUP: mysqli export, manifest verification, encrypted round trip, direct encrypted creation and private media stage passed; database restore not tested.',flush=True);backup=0
+            branding=subprocess.run([sys.executable,str(HERE/'http-check.py'),env['BRENDY_QA_URL']],env=env,timeout=300).returncode
+            return int(bool(functional or branding or backup))
+        except (subprocess.CalledProcessError,subprocess.TimeoutExpired,RuntimeError):print('FAIL: Docker build, staging ili scenarij nije završio.');return 1
+        finally:
+            subprocess.run(cmd+['down','--volumes','--remove-orphans'],cwd=root,env=env,timeout=120)
+if __name__=='__main__':sys.exit(main())
