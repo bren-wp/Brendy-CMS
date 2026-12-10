@@ -1,0 +1,2 @@
+BLOCKED: Docker nije dostupan. Stvarna baza nije verificirana.
+Exit code: 2

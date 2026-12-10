@@ -1,0 +1,66 @@
+name: Unified CI
+on:
+  push:
+    branches: [main, 'development/v2.0.2']
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  source-integrity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Require complete source migration
+        run: |
+          printf 'Tracked CMS files: '
+          git ls-files cms | wc -l
+          printf 'Tracked QA files: '
+          git ls-files qa | wc -l
+          missing=0
+          for path in cms/index.php cms/wp-includes/version.php cms/wp-content/mu-plugins/brendy-cms/workspace.php qa/manifest.json qa/verify.py qa/run-qa.py qa/run-real.py qa/staging/compose.yaml; do
+            if [ ! -f "$path" ]; then
+              echo "::error file=$path::Required source migration file missing: $path"
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            echo "::error::Incomplete source migration; functional acceptance cannot run."
+            exit 1
+          fi
+          python3 qa/verify.py cms
+  local-qa:
+    needs: source-integrity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install QA prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y php-cli php-xml php-mbstring php-zip php-mysql
+          python3 -m venv .venv
+          .venv/bin/pip install playwright Pillow
+          .venv/bin/python -m playwright install --with-deps chromium
+      - name: Integrity, syntax and browser regression gates
+        run: .venv/bin/python qa/run-qa.py cms --full-lint --browser
+  real-staging:
+    needs: source-integrity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install browser prerequisites
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install playwright Pillow
+          .venv/bin/python -m playwright install --with-deps chromium
+      - name: Real isolated Apache and MariaDB acceptance
+        run: .venv/bin/python qa/run-real.py --source cms

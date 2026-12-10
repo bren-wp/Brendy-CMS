@@ -6,6 +6,17 @@ Verzija ostaje 2.0.2 do stvarne produkcijske verifikacije. Nastaviti iz posljedn
 
 Zadržati izvornu WordPress jezgru i njezine javne PHP API-je, hookove, REST ugovore, shemu baze, predloške, učitavanje resursa, sigurnosne nadogradnje i GPL/autorske obavijesti. Brendy:Starter mora biti stvarna kompatibilna tema; šest Brendy dodataka moraju biti stvarni kompatibilni dodaci. Uvoz klasičnih, blokovskih i child tema te vlastitih i vanjskih ZIP dodataka bez prepravljanja izvornog koda. Brendy:Shop je opcionalna integracija WooCommerce mehanizma; deaktivacija ne smije brisati podatke. Očuvati sigurnosne kontrole, a sukobe s kompatibilnošću jasno dokumentirati. Ne jamčiti univerzalnu kompatibilnost niti tehničku neprepoznatljivost bez dokaza. Ne skrivati obvezne licencne obavijesti.
 
+## Apsolutni aktivni razvojni prioritet — dubinsko white-label brendiranje
+
+Daljnje funkcionalne izmjene prvenstveno služe originalnom Brendy identitetu i očuvanju kompatibilnosti. Ne zamjenjivati jezgru vlastitom imitacijom niti uvoditi nestandardne zahtjeve za razvoj tema/dodataka.
+
+- Originalni Brendy:CMS by Brendigo dizajn na instalaciji, prijavi, oporavku lozinke, svim administracijskim zaslonima, navigaciji, izbornicima, kategorijama, postavkama, dijalozima, obavijestima, alatima, sistemskoj e-pošti i javnoj zadanoj temi.
+- Uklanjati nepotrebne identifikatore platforme iz javnog HTML-a, CSS-a, JavaScripta, URL-ova, HTTP zaglavlja i discovery metapodataka pomoću usko ograničenih, reverzibilnih kompatibilnih adaptera. Ne mijenjati korisnički sadržaj, API ugovore, CSS/JS selektore o kojima ovise integracije, sigurnosne kontrole, licencne obavijesti ili autorska prava.
+- Izvorni WP hookovi, predlošci, REST rute, autentikacija, standardi razvoja, struktura direktorija i baza ostaju dostupni gdje su tehnički potrebni. Uvezene klasične, blokovske i child teme te dodaci instaliraju se iz originalnog ZIP-a, bez prerade. Njihovi vlastiti izbornici, postavke, ovisnosti i ažuriranja moraju biti funkcionalni.
+- Brendy:Starter i šest Brendy dodataka moraju biti standardna kompatibilna tema i dodaci. Brendy:Shop ostaje opcionalna kompatibilna integracija, ne zamjena jezgre trgovine.
+- Za svaku izmjenu brendiranja testirati čistu instalaciju i instalaciju s vanjskom temom/dodatkom. Testirati javni izvor, stvarno učitavanje resursa, autorizaciju i funkcionalne tokove. Kada se brendiranje i kompatibilnost sukobe, očuvati sigurnost, podatke i funkcionalnost te dokumentirati preostali identifikator. Ne proglašavati nemogućnost tehničke detekcije ili univerzalnu kompatibilnost bez dokaza.
+- Svih 24 trajna kriterija ostaje obvezno; v2.0.2 ostaje razvojna dok cijeli skup nije verificiran. Ne otvarati novi razvojni PR.
+
 ## 24 trajna produkcijska kriterija
 
 1. Complete Original Brendy:CMS by Brendigo Branding

@@ -1,0 +1,16 @@
+/tmp/bc-next/site/wp-content/themes/brendy-starter/style.css: bez provjeravanih oznaka
+/tmp/bc-next/site/wp-content/themes/brendy-starter/mark.svg: bez provjeravanih oznaka
+/tmp/bc-next/site/wp-content/mu-plugins/brendy-cms/workspace.css: bez provjeravanih oznaka
+/tmp/bc-next/site/wp-content/mu-plugins/brendy-cms/workspace.js: bez provjeravanih oznaka
+/tmp/bc-next/site/wp-content/mu-plugins/brendy-cms/inline.css: bez provjeravanih oznaka
+/tmp/bc-next/site/wp-content/mu-plugins/brendy-cms/inline.js: bez provjeravanih oznaka
+/tmp/bc-next/site/wp-content/mu-plugins/brendy-cms/login-native.css: bez provjeravanih oznaka
+/tmp/bc-next/fixtures/native-login.html: bez provjeravanih oznaka
+/tmp/bc-next/fixtures/native-login-error.html: bez provjeravanih oznaka
+/tmp/bc-next/fixtures/native-lost.html: bez provjeravanih oznaka
+/tmp/bc-next/fixtures/native-reset.html: bez provjeravanih oznaka
+/tmp/bc-next/fixtures/native-sent.html: bez provjeravanih oznaka
+/tmp/bc-next/fixtures/native-done.html: bez provjeravanih oznaka
+/tmp/bc-next/fixtures/native-install-database.html: bez provjeravanih oznaka
+/tmp/bc-next/fixtures/native-install-site.html: bez provjeravanih oznaka
+Provjereno: 15; s nalazima: 0.

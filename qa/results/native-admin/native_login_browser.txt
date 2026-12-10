@@ -1,0 +1,19 @@
+PASS no horizontal overflow 320px
+PASS accessible labels 320px
+PASS browser form data contract (no network) 320px
+PASS no horizontal overflow 390px
+PASS accessible labels 390px
+PASS browser form data contract (no network) 390px
+PASS no horizontal overflow 1280px
+PASS accessible labels 1280px
+PASS browser form data contract (no network) 1280px
+PASS error announced; password not retained
+PASS lost responsive 320px
+PASS recovery request data contract
+PASS lost responsive 1280px
+PASS recovery request data contract
+PASS reset responsive 320px
+PASS reset data contract (no network)
+PASS reset responsive 1280px
+PASS reset data contract (no network)
+TOTAL 18

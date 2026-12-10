@@ -1,0 +1,35 @@
+PASS original three core files allowed
+PASS arbitrary core/config/traversal denied
+PASS core patch missing base hash rejected
+PASS core base mismatch rejected
+PASS mismatch makes no writes
+PASS real RSA signed core patch applied
+PASS new core and release written
+PASS journal finalized
+PASS read only recovery preview identifies pending files
+PASS preview preserves installation and journal
+PASS preview detects foreign change
+PASS rollback rejects foreign edit
+PASS conflict leaves every file and journal intact
+PASS rollback restores owned files
+PASS preview identifies already restored journal
+PASS idempotent already restored journal
+PASS legacy journal requires manual recovery
+PASS legacy journal preserved
+PASS ordinary signed overlay still works
+PASS rollback removes owned new file
+PASS login branding file explicitly allowed
+PASS installer paths explicitly allowed
+PASS new installer helper requires explicit base state
+PASS installer core replacement requires base hash
+PASS format 2 requires workspace base hash
+PASS unknown format refused
+PASS expected absent target already exists
+PASS existing local edit preserved
+PASS non-core baseline mismatch refused
+PASS mismatch before writes
+PASS format 2 signed overlay applies
+PASS format 2 rollback restores prior state
+PASS malformed journal rejected
+PASS symlink journal rejected
+TOTAL 34

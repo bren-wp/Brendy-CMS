@@ -1,0 +1,2 @@
+Brendy-CMS-2.0.2-development-deep-branding-hr.zip: ZIP CRC i SHA-256 svih 3695 datoteka prolaze.
+SHA-256: c4ed5988d63fba98621773e407f894316e29783e09f787a66e1dd83e2997a76d

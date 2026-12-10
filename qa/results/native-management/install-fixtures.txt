@@ -1,0 +1,18 @@
+PASS shared shell database
+PASS no legacy assets or brand database
+PASS no password reflection database
+PASS shared shell site
+PASS no legacy assets or brand site
+PASS no password reflection site
+PASS title escaped
+PASS validation announced
+PASS Croatian locale retained in form
+PASS bundled Croatian default
+PASS explicit locale retained
+PASS missing local translation fallback retained
+PASS generated or 12-character password accepted
+PASS short ASCII and Unicode passwords rejected
+PASS Unicode character count
+PASS both controllers independent of core assets
+PASS server enforces password minimum
+TOTAL 17

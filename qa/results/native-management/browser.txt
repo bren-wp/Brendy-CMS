@@ -1,0 +1,25 @@
+PASS no horizontal overflow 320
+PASS categories actual form data 320
+PASS tags actual form data 320
+PASS confirmation required 320
+PASS confirmed role form 320
+PASS account creation form 320
+PASS no horizontal overflow 390
+PASS categories actual form data 390
+PASS tags actual form data 390
+PASS confirmation required 390
+PASS confirmed role form 390
+PASS account creation form 390
+PASS no horizontal overflow 768
+PASS categories actual form data 768
+PASS tags actual form data 768
+PASS confirmation required 768
+PASS confirmed role form 768
+PASS account creation form 768
+PASS no horizontal overflow 1280
+PASS categories actual form data 1280
+PASS tags actual form data 1280
+PASS confirmation required 1280
+PASS confirmed role form 1280
+PASS account creation form 1280
+TOTAL 24

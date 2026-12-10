@@ -1,0 +1,35 @@
+PASS clean default login native
+PASS native recovery enabled
+PASS interim login retained
+PASS customizer retained
+PASS plugin and custom theme fallback
+PASS recovery mode fallback
+PASS explicit opt out
+PASS native form posts to canonical controller
+PASS core credential and test cookie contract
+PASS neutral redirect preserved
+PASS remember contract
+PASS normal HTML without checked identity markers
+PASS brand and recovery link
+PASS no legacy JS or registration
+PASS input attributes escaped
+PASS generic failure and remember state
+PASS cookie guidance
+PASS logout notice and prior local draft cleanup
+PASS no-cache and login form hook
+PASS native renderer follows existing authentication
+PASS recovery request contract
+PASS recovery escapes input and routes redirect
+PASS expired key notice
+PASS reset contract
+PASS reset token escaped and mismatch notice
+PASS password fields not populated
+PASS distinct recovery status pages
+PASS recovery branded HTML and referrer protection
+PASS recovery branded HTML and referrer protection
+PASS recovery branded HTML and referrer protection
+PASS recovery branded HTML and referrer protection
+PASS native actions scoped to existing recovery
+PASS controller retains key validation and password mutation
+PASS controller includes type guards (source check)
+TOTAL 34

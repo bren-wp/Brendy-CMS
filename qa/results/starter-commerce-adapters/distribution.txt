@@ -1,0 +1,3 @@
+Brendy-CMS-2.0.2-development-starter-commerce-adapters-hr.zip
+SHA-256: c4548368ff2f4b9e958978f1fff10ae1336082f96e7151114e37c79669fd4297
+ZIP CRC: OK

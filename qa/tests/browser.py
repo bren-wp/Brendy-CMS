@@ -1,0 +1,34 @@
+from pathlib import Path
+import os
+from playwright.sync_api import sync_playwright
+from PIL import Image
+from io import BytesIO
+r=Path(os.environ['BRENDY_ROOT'])/'wp-content/mu-plugins/brendy-cms'
+b=BytesIO(); img=Image.new('RGB',(16,8),'red'); img.paste('blue',(0,0,16,4));img.save(b,'PNG');png=b.getvalue()
+html=(Path(os.environ['BRENDY_QA_OUTPUT'])/'navigation.html').read_text()+'''<form><input type=file data-media-file><div data-image-tools hidden><img data-image-preview><button type=button data-image-rotate>rotate</button><button type=button data-image-flip>flip</button><button type=button data-image-crop>crop</button><button type=button data-image-flip-vertical>vertical</button><button type=button data-image-half>half</button><button type=button data-image-reset>reset</button><p data-image-status></p></div></form><button data-image-source="https://outside.test/image.png">external</button><form data-brendy-layout><input name="layout[header_title]" value="Naziv"><input name="layout[footer_text]" value="Footer"><input type=checkbox name="layout[show_navigation]" checked><input type=color name="layout[header_color]" value="#14263a"><input type=color name="layout[accent_color]" value="#087c80"><input name="layout[header_layout]" value="split"><input name="layout[footer_layout]" value="split"><select name="layout[font]"><option value="system">system</option><option value="serif">serif</option></select><input name="layout[font_size]" value="16"><input type=color name="layout[body_color]" value="#12243a"><input type=color name="layout[page_color]" value="#f6f8fa"><input name="layout[content_width]" value="820"></form><div class=b-preview id=b-preview data-site-name=Site><div data-preview=title></div><div data-preview=nav></div><div class=b-preview-body><strong>Title</strong><p>Body</p></div><div data-preview=footer></div></div>'''
+n=0
+def check(v,label):
+ global n
+ assert v,label
+ n+=1;print('PASS',label)
+with sync_playwright() as pw:
+ browser=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox']);page=browser.new_page();errors=[];page.on('pageerror',lambda e: errors.append(str(e)))
+ page.set_content(html);page.add_style_tag(content=(r/'workspace.css').read_text());page.add_script_tag(content=(r/'workspace.js').read_text())
+ check(page.locator('[data-nav-preview] .b-nav-preview-node').count()==3,'actual PHP form rendered hierarchy')
+ check(page.locator('[data-nav-preview] > .b-nav-preview-node > span').all_text_contents()==['Stranica 1'],'root branch preview')
+ check(page.locator('[data-nav-preview] .b-nav-preview-node .b-nav-preview-node .b-nav-preview-node > span').all_text_contents()==['Stranica 3'],'third level preview')
+ page.locator('select[name="parents[3]"]').select_option('0');check(page.locator('[data-nav-preview] > .b-nav-preview-node > span').all_text_contents()==['Stranica 1','Stranica 3'],'move child to root')
+ page.locator('select[name="parents[1]"]').select_option('2');check('petlja' in page.locator('[data-nav-preview]').inner_text(),'cycle warning')
+ page.locator('select[name="parents[1]"]').select_option('0');page.locator('input[name="pages[]"][value="1"]').uncheck();check('petlja' in page.locator('[data-nav-preview]').inner_text(),'missing selected parent warning');check(page.locator('select[name="parents[2]"]').input_value()=='1','missing parent not silently rewritten')
+ page.locator('select[name="parents[2]"]').select_option('0');check('petlja' not in page.locator('[data-nav-preview]').inner_text(),'repair preview')
+ page.locator('[data-media-file]').set_input_files({'name':'test.png','mimeType':'image/png','buffer':png});page.wait_for_function("document.querySelector('[data-image-preview]').naturalWidth===16");check(True,'local image prepared')
+ page.locator('[data-image-flip-vertical]').click();page.wait_for_function("document.querySelector('[data-image-status]').textContent.includes('Pripremljena')");check(page.evaluate("""async()=>{const f=document.querySelector('[data-media-file]').files[0];const b=await createImageBitmap(f);const c=document.createElement('canvas');c.width=b.width;c.height=b.height;const ctx=c.getContext('2d');ctx.drawImage(b,0,0);return [...ctx.getImageData(0,0,1,1).data].join(',')==='255,0,0,255';}"""),'vertical flip changes actual pixels')
+ page.locator('[data-image-half]').click();page.wait_for_function("document.querySelector('[data-image-preview]').naturalWidth===8&&document.querySelector('[data-image-preview]').naturalHeight===4");check(True,'half dimensions')
+ page.locator('[data-image-rotate]').click();page.wait_for_function("document.querySelector('[data-image-preview]').naturalWidth===4&&document.querySelector('[data-image-preview]').naturalHeight===8");check(True,'rotate resized copy')
+ page.locator('[data-image-reset]').click();page.wait_for_function("document.querySelector('[data-image-preview]').naturalWidth===16");check(page.locator('[data-media-file]').evaluate('(e)=>e.files[0].name')=='test.png','original selection restored')
+ page.locator('[data-image-source]').click();page.wait_for_function("document.querySelector('[data-image-status]').textContent.includes('istom poslužitelju')");check(True,'external origin rejected')
+ page.locator('select[name="layout[font]"]').select_option('serif');page.locator('input[name="layout[font_size]"]').fill('20');page.locator('input[name="layout[body_color]"]').fill('#123456');page.locator('input[name="layout[page_color]"]').fill('#ffffff');page.locator('input[name="layout[content_width]"]').fill('1120');check(page.locator('#b-preview').evaluate("el=>getComputedStyle(el).fontSize==='20px'&&getComputedStyle(el).fontFamily.includes('Georgia')"),'live font preview');check(page.locator('.b-preview-body').evaluate("el=>getComputedStyle(el).backgroundColor==='rgb(255, 255, 255)'&&getComputedStyle(el).color==='rgb(18, 52, 86)'"),'live color preview');check(page.locator('#b-preview').evaluate("el=>el.style.getPropertyValue('--preview-width')==='100%'"),'live content width preview')
+ check(not errors,'no JS exceptions')
+ # Real theme-generated HTML, no JS required for native details
+ pub=browser.new_page(viewport={'width':390,'height':844});pub.set_content('<nav class="site-nav">'+(Path(os.environ['BRENDY_QA_OUTPUT'])/'public-nav.html').read_text()+'</nav>');pub.add_style_tag(content=(Path(os.environ['BRENDY_ROOT'])/'wp-content/themes/brendy-starter/style.css').read_text());check(pub.locator('details[open]').count()==0,'collapsed native submenu');pub.locator('summary').first.click();check(pub.locator('details[open]').count()==1,'native submenu opens on mobile');pub.locator('summary').nth(1).click();check(pub.locator('details[open]').count()==2,'second-level submenu opens');check(pub.locator('a[aria-current=page]').count()==1,'current page semantic marker');browser.close()
+ print('TOTAL',n)

@@ -1,0 +1,21 @@
+PASS no horizontal overflow 320
+PASS encrypted operations documented 320
+PASS direct backup and key creation documented 320
+PASS empty ID rejected by browser 320
+PASS actual form submission 320
+PASS no horizontal overflow 390
+PASS encrypted operations documented 390
+PASS direct backup and key creation documented 390
+PASS empty ID rejected by browser 390
+PASS actual form submission 390
+PASS no horizontal overflow 768
+PASS encrypted operations documented 768
+PASS direct backup and key creation documented 768
+PASS empty ID rejected by browser 768
+PASS actual form submission 768
+PASS no horizontal overflow 1280
+PASS encrypted operations documented 1280
+PASS direct backup and key creation documented 1280
+PASS empty ID rejected by browser 1280
+PASS actual form submission 1280
+TOTAL 20

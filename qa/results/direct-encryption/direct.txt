@@ -1,0 +1,37 @@
+PASS new key private
+PASS no key overwrite
+PASS old key unchanged
+PASS independent new key
+PASS public key destination rejected
+PASS co-located key rejected
+PASS symlink parent rejected
+PASS public key directory rejected
+PASS database spool encrypted during export
+PASS direct sealed snapshot private
+PASS no plaintext snapshot or pending files
+PASS media encrypted
+PASS database manifest correct
+PASS new key cannot read old backup
+PASS database round trip byte exact
+PASS media round trip byte exact
+PASS empty media preserved
+PASS media-only direct backup
+PASS old backup still readable
+PASS interrupted export rejected
+PASS interrupted export not published
+PASS malformed database records rejected
+PASS database spool encrypted during export
+PASS concurrent media modification rejected
+PASS live media unchanged by failed backup
+PASS symlink media rejected
+PASS concurrent operation rejected
+PASS authenticated but malformed logical database rejected without staging
+PASS authenticated malformed database cannot be staged
+PASS malformed authenticated stage cleaned
+PASS record boundaries preserved across chunks
+PASS incomplete database line rejected
+PASS real CLI key creation
+PASS real CLI key overwrite rejected
+PASS real CLI direct backup requires maintenance
+PASS real CLI verifies direct backup
+36 direct backup checks passed

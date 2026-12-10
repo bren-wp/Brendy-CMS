@@ -1,0 +1,1398 @@
+# Translation of Plugins - Akismet Anti-spam: Spam Protection - Stable (latest release) in Croatian
+# This file is distributed under the same license as the Plugins - Akismet Anti-spam: Spam Protection - Stable (latest release) package.
+msgid ""
+msgstr ""
+"PO-Revision-Date: 2026-09-20 09:09:08+0000\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n % 10 == 1 && n % 100 != 11) ? 0 : ((n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? 1 : 2);\n"
+"X-Generator: GlotPress/4.1.0\n"
+"Language: hr\n"
+"Project-Id-Version: Plugins - Akismet Anti-spam: Spam Protection - Stable (latest release)\n"
+
+#. translators: 1: URL, 2: hidden screen-reader text noting the link opens in a
+#. new tab.
+#: views/setup-jetpack.php:83
+msgid "Want to use a different account? <a href=\"%1$s\" class=\"akismet-external-link\" target=\"_blank\" rel=\"noopener\">Visit akismet.com%2$s</a> to set it up and get your API key."
+msgstr "Želite li koristiti drugi račun? <a href=\"%1$s\" class=\"akismet-external-link\" target=\"_blank\" rel=\"noopener\">Posjetite akismet.com%2$s</a> kako biste ga postavili i dobili svoj API ključ."
+
+#. translators: 1: clickable URL that leads to more information regarding an
+#. error code, 2: hidden screen-reader text noting the link opens in a new tab.
+#: views/notice.php:90
+msgid "For more information, see the <a class=\"akismet-external-link\" href=\"%1$s\" target=\"_blank\" rel=\"noopener\">error documentation on akismet.com%2$s</a>"
+msgstr "Za više informacija pogledajte <a class=\"akismet-external-link\" href=\"%1$s\" target=\"_blank\" rel=\"noopener\">dokumentaciju o greškama na akismet.com%2$s</a>"
+
+#. translators: 1: URL to the contact form, 2: hidden screen-reader text noting
+#. the link opens in a new tab.
+#: views/notice.php:61
+msgid "If you believe your site should not be classified as commercial, <a class=\"akismet-external-link\" href=\"%1$s\" target=\"_blank\" rel=\"noopener\">please get in touch%2$s</a>"
+msgstr "Ako smatrate da vaša web-stranica ne bi trebala biti klasificirana kao komercijalna, <a class=\"akismet-external-link\" href=\"%1$s\" target=\"_blank\" rel=\"noopener\">molimo vas da nam se javite%2$s</a>"
+
+#. translators: 1: URL, 2: hidden screen-reader text noting the link opens in a
+#. new tab.
+#: views/notice.php:55
+msgid "Your current subscription is for <a class=\"akismet-external-link\" href=\"%1$s\" target=\"_blank\" rel=\"noopener\">personal, non-commercial use%2$s</a>. Please upgrade your plan to continue using Akismet."
+msgstr "Vaša trenutna pretplata namijenjena je za <a class=\"akismet-external-link\" href=\"%1$s\" target=\"_blank\" rel=\"noopener\">osobnu, nekomercijalnu upotrebu%2$s</a>. Molimo vas da nadogradite svoj paket kako biste nastavili koristiti Akismet."
+
+#: views/config.php:331
+msgid "Account overview on akismet.com (opens in a new tab)"
+msgstr "Pregled računa na akismet.com (otvara se u novoj kartici)"
+
+#. translators: The placeholder is the name of a plugin, like "Jetpack" .
+#: views/compatible-plugins.php:81
+msgid "Documentation for %s (opens in a new tab)"
+msgstr "Dokumentacija za %s (otvara se u novoj kartici)"
+
+#. translators: The placeholder is a URL for checking pending comments.
+#: views/notice.php:211
+msgid "Would you like to <a href=\"%s\">scan pending comments for spam</a>?"
+msgstr "Želite li <a href=\"%s\">skenirati komentare na čekanju jesu li spam</a>?"
+
+#: views/config.php:268
+msgid "MCP (Model Context Protocol) allows AI assistants to access Akismet statistics and spam checking features."
+msgstr "MCP (Model Context Protocol) omogućuje AI asistentima pristup Akismet statistikama i mogućnostima provjere spama."
+
+#: views/config.php:264
+msgid " clients to access Akismet data and functionality"
+msgstr " klijentima pristup Akismet podacima i funkcionalnostima"
+
+#: views/config.php:264
+msgid "MCP"
+msgstr "MCP"
+
+#: views/config.php:264
+msgid "Model Context Protocol"
+msgstr "Model Context Protocol"
+
+#: views/config.php:264
+msgid "Allow "
+msgstr "Dopusti "
+
+#: views/config.php:251
+msgid "Tool access"
+msgstr "Pristup alatima"
+
+#: views/config.php:104
+msgid "Copy API key"
+msgstr "Kopiraj API ključ"
+
+#: views/config.php:72
+msgid "View detailed stats"
+msgstr "Prikaži detaljnu statistiku"
+
+#: class.akismet-rest-api.php:65
+msgid "If true, allow MCP clients to access Akismet data and functionality."
+msgstr "Ako je true, dopusti MCP klijentima pristup Akismet podacima i funkcionalnostima."
+
+#: class.akismet-admin.php:117
+msgid "API key for Akismet."
+msgstr "API ključ za Akismet."
+
+#: class.akismet-admin.php:116
+msgid "Akismet API Key"
+msgstr "Akismet API ključ"
+
+#: class-akismet-connector.php:130
+msgid "Protect your site from spam."
+msgstr "Zaštitite svoju web-stranicu od spama."
+
+#: class-akismet-abilities.php:67
+msgid "Abilities for spam protection and comment moderation with Akismet."
+msgstr "Mogućnosti zaštite od spama i moderiranja komentara pomoću Akismeta."
+
+#: abilities/class-akismet-ability-get-stats.php:189
+msgid "Failed to retrieve stats from Akismet API."
+msgstr "Nije uspjelo dohvaćanje statistike iz Akismet API-ja."
+
+#: abilities/class-akismet-ability-get-stats.php:137
+msgid "Error message if the operation could not be completed."
+msgstr "Poruka o grešci ako operacija nije mogla biti dovršena."
+
+#: abilities/class-akismet-ability-get-stats.php:133
+msgid "The time interval for these stats."
+msgstr "Vremenski interval za ove statistike."
+
+#: abilities/class-akismet-ability-get-stats.php:126
+msgid "Date for this period."
+msgstr "Datum za ovo razdoblje."
+
+#: abilities/class-akismet-ability-get-stats.php:122
+msgid "Number of legitimate comments incorrectly marked as spam in this period."
+msgstr "Broj zakonitih komentara netočno označenih kao spam u ovom razdoblju."
+
+#: abilities/class-akismet-ability-get-stats.php:118
+msgid "Number of spam comments that were missed in this period."
+msgstr "Broj propuštenih spam komentara u ovom razdoblju."
+
+#: abilities/class-akismet-ability-get-stats.php:114
+msgid "Total number of legitimate comments approved in this period."
+msgstr "Ukupan broj odobrenih zakonitih komentara u ovom razdoblju."
+
+#: abilities/class-akismet-ability-get-stats.php:110
+msgid "Total number of spam comments blocked in this period."
+msgstr "Ukupan broj blokiranih spam omentara u ovom razdoblju."
+
+#: abilities/class-akismet-ability-get-stats.php:104
+msgid "Monthly breakdown of statistics."
+msgstr "Mjesečna analiza statistike."
+
+#: abilities/class-akismet-ability-get-stats.php:100
+msgid "Estimated time saved by Akismet blocking spam, in seconds."
+msgstr "Procijenjeno vrijeme ušteđeno blokiranjem spama Akismetom, u sekundama."
+
+#: abilities/class-akismet-ability-get-stats.php:96
+msgid "Accuracy percentage of spam detection."
+msgstr "Postotak točnosti otkrivanja spama."
+
+#: abilities/class-akismet-ability-get-stats.php:92
+msgid "Number of legitimate comments incorrectly marked as spam."
+msgstr "Broj zakonitih komentara netočno označenih kao spam."
+
+#: abilities/class-akismet-ability-get-stats.php:88
+msgid "Number of spam comments that were missed."
+msgstr "Broj propuštenih spam komentara."
+
+#: abilities/class-akismet-ability-get-stats.php:84
+msgid "Total number of legitimate comments approved."
+msgstr "Ukupan broj odobrenih zakonitih komentara."
+
+#: abilities/class-akismet-ability-get-stats.php:80
+msgid "Total number of spam comments blocked."
+msgstr "Ukupan broj blokiranih spam komentara."
+
+#: abilities/class-akismet-ability-get-stats.php:76
+msgid "Whether the stats were successfully retrieved."
+msgstr "Jesu li statistike uspješno dohvaćene."
+
+#: abilities/class-akismet-ability-get-stats.php:56
+msgid "The time interval for stats. Options: \"6-months\", \"all\", or \"60-days\"."
+msgstr "Vremenski interval za statistiku. Opcije: \"6 mjeseci\", \"sve\" ili \"60 dana\"."
+
+#: abilities/class-akismet-ability-get-stats.php:42
+msgid "Retrieves Akismet spam protection statistics including spam blocked count, accuracy percentage, and other key metrics."
+msgstr "Dohvaća statistiku Akismet zaštite od spama, uključujući broj blokiranih spamova, postotak točnosti i druga ključna mjerenja."
+
+#: abilities/class-akismet-ability-get-stats.php:33
+msgid "Get Akismet statistics"
+msgstr "Dobivanje Akismet statistike"
+
+#: abilities/class-akismet-ability-comment-check.php:201
+msgid "Failed to check comment with Akismet API."
+msgstr "Provjera komentara Akismet API-jem nije uspjela."
+
+#: abilities/class-akismet-ability-comment-check.php:138
+msgid "Debug information to help troubleshoot issues."
+msgstr "Informacije o ispravljanju grešaka radi rješavanja problema."
+
+#: abilities/class-akismet-ability-comment-check.php:134
+msgid "Error message if the check could not be completed."
+msgstr "Poruka o grešci ako provjera nije mogla biti dovršena."
+
+#: abilities/class-akismet-ability-comment-check.php:130
+msgid "Unique identifier for this check, used for webhooks and updates."
+msgstr "Jedinstveni identifikator za ovu provjeru, koristi se za web-kuke i ažuriranja."
+
+#: abilities/class-akismet-ability-comment-check.php:126
+msgid "Optional recommendation from Akismet (e.g., \"discard\" for obvious spam)."
+msgstr "Neobvezna preporuka Akismeta (npr. \"odbaci\" za očiti spam)."
+
+#: abilities/class-akismet-ability-comment-check.php:122
+msgid "Whether the comment is identified as spam."
+msgstr "Je li komentar identificiran kao spam."
+
+#: abilities/class-akismet-ability-comment-check.php:118
+msgid "Whether the check was successfully performed."
+msgstr "Je li provjera uspješno izvršena."
+
+#: abilities/class-akismet-ability-comment-check.php:100
+msgid "The user role of the comment author if logged in."
+msgstr "Korisnička uloga autora komentara ako je prijavljen."
+
+#: abilities/class-akismet-ability-comment-check.php:96
+msgid "The HTTP_REFERER header."
+msgstr "HTTP_REFERER zaglavlje."
+
+#: abilities/class-akismet-ability-comment-check.php:92
+msgid "User agent string of the web browser submitting the comment."
+msgstr "Niz znakova korisničkog agenta web-preglednika koji šalje komentar."
+
+#: abilities/class-akismet-ability-comment-check.php:88
+msgid "IP address of the commenter."
+msgstr "IP adresa komentatora."
+
+#: abilities/class-akismet-ability-comment-check.php:83
+msgid "The permanent link to the post or page."
+msgstr "Trajna poveznica na objavu ili stranicu."
+
+#: abilities/class-akismet-ability-comment-check.php:79
+msgid "The ID of the post the comment is being submitted to."
+msgstr "ID objave na koju se komentar šalje."
+
+#: abilities/class-akismet-ability-comment-check.php:74
+msgid "The comment type (e.g., \"comment\", \"trackback\", \"pingback\")."
+msgstr "Vrsta komentara (npr. \"komentar\", \"povratna veza\", \"povratni ping\")."
+
+#: abilities/class-akismet-ability-comment-check.php:70
+msgid "The comment content/text."
+msgstr "Sadržaj/tekst komentara."
+
+#: abilities/class-akismet-ability-comment-check.php:65
+msgid "URL/website of the comment author."
+msgstr "URL/web-stranica autora komentara."
+
+#: abilities/class-akismet-ability-comment-check.php:60
+msgid "Email address of the comment author."
+msgstr "Adresa e-pošte autora komentara."
+
+#: abilities/class-akismet-ability-comment-check.php:56
+msgid "Name of the comment author."
+msgstr "Ime autora komentara."
+
+#: abilities/class-akismet-ability-comment-check.php:42
+msgid "Checks a comment against the Akismet spam filter to determine if it is spam or legitimate content."
+msgstr "Provjerava komentar Akismet filtrom spama kako bi se utvrdilo je li riječ o spamu ili o zakonitom sadržaju."
+
+#: abilities/class-akismet-ability-comment-check.php:33
+msgid "Check comment for spam"
+msgstr "Provjera je li komentar spam"
+
+#: views/setup.php:71
+msgid "Get started"
+msgstr "Započnite"
+
+#: views/setup.php:60
+msgid "Name your own price for personal sites. Businesses start on a paid plan."
+msgstr "Odredite vlastitu cijenu za osobne web-stranice. Tvrtke počinju s plaćenim planom."
+
+#: views/setup.php:57
+msgid "Flexible pricing"
+msgstr "Fleksibilno određivanje cijena"
+
+#: views/setup.php:49
+msgid "Seamlessly integrates with plugins like Elementor, Contact Form 7, Jetpack and WPForms."
+msgstr "Besprijekorno se integrira s dodacima poput Elementora, Contact Form 7, Jetpacka i WPFormsa."
+
+#: views/setup.php:46
+msgid "Works with popular contact forms"
+msgstr "Radi s popularnim kontakt obrascima"
+
+#: views/setup.php:38
+msgid "Akismet runs quietly in the background, saving you hours of manual moderation."
+msgstr "Akismet tiho radi u pozadini, štedeći vam sate ručnog moderiranja."
+
+#: views/setup.php:35
+msgid "Zero effort"
+msgstr "Bez napora"
+
+#: views/setup.php:27
+msgid "Learns from billions of spam signals across the web to stop junk before it reaches you."
+msgstr "Uči iz milijardi spam signala diljem weba kako bi zaustavio smeće prije nego što dođe do vas."
+
+#: views/setup.php:24
+msgid "Machine learning accuracy"
+msgstr "Točnost strojnog učenja"
+
+#: views/setup.php:16
+msgid "Protect your site from comment spam and contact form spam — automatically."
+msgstr "Zaštitite svoju web-stranicu od spam komentara i spam obrazaca za kontaktiranje — automatski."
+
+#: views/setup-jetpack.php:73
+msgid "By connecting, we'll use your Jetpack account to activate Akismet on this site."
+msgstr "Povezivanjem ćemo koristiti vaš Jetpack račun za aktivaciju Akismeta na ovoj web-stranici."
+
+#: views/setup-jetpack.php:62
+msgid "Contact support"
+msgstr "Kontaktirajte podršku"
+
+#: views/setup-jetpack.php:58
+msgid "Your Akismet account appears to be suspended. This sometimes happens if there's a billing or verification issue. Please contact our support team so we can help you get it sorted."
+msgstr "Čini se da je vaš Akismet račun suspendiran. To se ponekad događa ako postoji problem s naplatom ili provjerom. Obratite se našem timu za podršku kako bismo vam mogli pomoći da to riješite."
+
+#: views/setup-jetpack.php:49
+msgid "Choose a plan on Akismet.com"
+msgstr "Odaberite plan na Akismet.com"
+
+#: views/setup-jetpack.php:45
+msgid "Your Jetpack account is connected, but it doesn't have an active Akismet subscription yet. To continue, please choose a plan on Akismet.com."
+msgstr "Vaš Jetpack račun je povezan, ali još nema aktivnu Akismet pretplatu. Za nastavak odaberite plan na Akismet.com."
+
+#. translators: %s is the WordPress.com username
+#: views/setup-jetpack.php:31
+msgid "Signed in as %s"
+msgstr "Prijavljeni ste kao %s"
+
+#: views/notice.php:357
+msgid "Increase your limit"
+msgstr "Povećajte svoje ograničenje"
+
+#. translators: The placeholder is the name of an Akismet subscription plan,
+#. like "Akismet Pro" or "Akismet Business" .
+#: views/notice.php:352
+msgid "Add an %s subscription"
+msgstr "Dodajte %s pretplatu"
+
+#: views/notice.php:307
+msgid "Your Akismet usage has been over your plan&#8217;s limit for two consecutive months. Next month, we will restrict your account after you reach the limit. Increase your limit to make sure your site stays protected from spam."
+msgstr "Vaša upotreba Akismeta premašuje limit vašeg plana dva mjeseca zaredom. Sljedeći mjesec ćemo ograničiti vaš račun nakon što dosegnete limit. Povećajte limit kako biste osigurali da vaša web-stranica ostane zaštićena od spama."
+
+#. translators: 1: URL to the Akismet contact form, 2: hidden screen-reader
+#. text noting the link opens in a new tab.
+#: views/notice.php:234
+msgid "Please enter a new key or <a class=\"akismet-external-link\" href=\"%1$s\" target=\"_blank\" rel=\"noopener\">contact Akismet support%2$s</a>"
+msgstr "Molimo unesite novi ključ ili <a class=\"akismet-external-link\" href=\"%1$s\" target=\"_blank\" rel=\"noopener\">kontaktirajte Akismet podršku%2$s</a>"
+
+#: views/notice.php:188 views/setup-jetpack.php:53
+msgid "Once you've chosen a plan, return here to complete your setup."
+msgstr "Nakon što odaberete plan, vratite se ovdje kako biste dovršili postavljanje."
+
+#. translators: 1: URL to the Akismet pricing page, 2: hidden screen-reader
+#. text noting the link opens in a new tab.
+#: views/notice.php:185
+msgid "Please <a class=\"akismet-external-link\" href=\"%1$s\" target=\"_blank\" rel=\"noopener\">choose a free or paid plan%2$s</a> so Akismet can protect your site from spam."
+msgstr "Molimo <a class=\"akismet-external-link\" href=\"%1$s\" target=\"_blank\" rel=\"noopener\">odaberite besplatni ili plaćeni paket%2$s</a> kako bi Akismet mogao zaštititi vašu web-stranicu od spama."
+
+#. translators: 1: clickable URL to the Akismet account upgrade page, 2: hidden
+#. screen-reader text noting the link opens in a new tab.
+#: views/notice.php:163
+msgid "You can help us fight spam and upgrade your account by <a class=\"akismet-external-link\" href=\"%1$s\" target=\"_blank\" rel=\"noopener\">contributing a token amount%2$s</a>"
+msgstr "Možete nam pomoći u borbi protiv spama i nadograditi svoj račun <a class=\"akismet-external-link\" href=\"%1$s\" target=\"_blank\" rel=\"noopener\">uplatom simboličnog iznosa%2$s</a>"
+
+#. translators: 1: URL, 2: hidden screen-reader text noting the link opens in a
+#. new tab.
+#. translators: 1: URL to the Akismet contact form, 2: hidden screen-reader
+#. text noting the link opens in a new tab.
+#: views/notice.php:152 views/notice.php:174
+msgid "Please contact <a class=\"akismet-external-link\" href=\"%1$s\" target=\"_blank\" rel=\"noopener\">Akismet support%2$s</a> for assistance."
+msgstr "Molimo kontaktirajte <a class=\"akismet-external-link\" href=\"%1$s\" target=\"_blank\" rel=\"noopener\">Akismet podršku%2$s</a> za pomoć."
+
+#. translators: 1: URL, 2: hidden screen-reader text noting the link opens in a
+#. new tab.
+#: views/notice.php:141
+msgid "Please visit <a class=\"akismet-external-link\" href=\"%1$s\" target=\"_blank\" rel=\"noopener\">Akismet.com%2$s</a> to purchase a new subscription."
+msgstr "Posjetite <a class=\"akismet-external-link\" href=\"%1$s\" target=\"_blank\" rel=\"noopener\">Akismet.com%2$s</a> kako biste kupili novu pretplatu."
+
+#. translators: 1: URL, 2: hidden screen-reader text noting the link opens in a
+#. new tab.
+#: views/notice.php:119
+msgid "Please contact your web host or firewall administrator and give them <a class=\"akismet-external-link\" href=\"%1$s\" target=\"_blank\" rel=\"noopener\">this information about Akismet&#8217;s system requirements%2$s</a>"
+msgstr "Obratite se svom pružatelju usluge hostinga ili administratoru vatrozida i dajte im <a class=\"akismet-external-link\" href=\"%1$s\" target=\"_blank\" rel=\"noopener\">ove informacije o sistemskim zahtjevima za Akismet%2$s</a>"
+
+#: views/notice.php:113
+msgid "Your web host or server administrator has disabled PHP&#8217;s <code>gethostbynamel</code> function."
+msgstr "Vaš administrator web hostinga ili poslužitelja onemogućio je PHP-ovu funkciju <code>gethostbynamel</code>."
+
+#: class.akismet-admin.php:737
+msgid "Akismet provisionally cleared this comment."
+msgstr "Akismet je privremeno uklonio ovaj komentar."
+
+#: views/compatible-plugins.php:110
+msgid "Show less"
+msgstr "Prikaži manje"
+
+#. translators: %d: number of compatible plugins, which is guaranteed to be
+#. more than 1.
+#: views/compatible-plugins.php:106 views/compatible-plugins.php:114
+msgid "Show all %d plugins"
+msgstr "Prikaži sve %d dodatke"
+
+#: views/compatible-plugins.php:91
+msgid "View documentation"
+msgstr "Prikaz dokumentacije"
+
+#. translators: The placeholder is the name of a plugin, like "Jetpack" .
+#: views/compatible-plugins.php:62
+msgid "%s logo"
+msgstr "%s logotip"
+
+#: views/compatible-plugins.php:33
+msgid "This plugin you've installed is compatible. Follow the documentation link to get started."
+msgid_plural "These plugins you've installed are compatible. Follow the documentation links to get started."
+msgstr[0] "Ovaj dodatak koji ste instalirali je kompatibilan. Slijedite poveznicu na dokumentaciju da biste započeli."
+msgstr[1] "Ovi dodaci koje ste instalirali su kompatibilni. Slijedite poveznice na dokumentaciju da biste započeli."
+msgstr[2] "Ovi dodaci koje ste instalirali su kompatibilni. Slijedite poveznice na dokumentaciju da biste započeli."
+
+#: views/compatible-plugins.php:28
+msgid "See supported integrations"
+msgstr "Pogledajte podržane integracije"
+
+#: views/compatible-plugins.php:21
+msgid "Akismet works with other plugins to keep spam away."
+msgstr "Akismet radi s drugim dodacima kako bi se spriječio spam."
+
+#: views/compatible-plugins.php:13
+msgid "Compatible plugins"
+msgstr "Kompatibilni dodaci"
+
+#: class-akismet-compatible-plugins.php:81
+msgid "Error getting compatible plugins."
+msgstr "Greška pri preuzimanju kompatibilnih dodataka."
+
+#: views/notice.php:70
+msgid "Upgrade plan"
+msgstr "Plan nadogradnje"
+
+#: views/notice.php:51
+msgid "We detected commercial activity on your site"
+msgstr "Otkrili smo komercijalnu aktivnost na vašoj web-tranici"
+
+#: views/notice.php:25
+msgid "Almost done! Configure Akismet and say goodbye to spam"
+msgstr "Gotovo! Konfigurirajte Akismet i oprostite se od spama"
+
+#: class.akismet-admin.php:801
+msgid "This comment was not sent to Akismet when it was submitted because it was caught by the comment disallowed list."
+msgstr "Ovaj komentar nije poslan Akismetu pri slanju jer ga je uhvatio popis nedopuštenih komentara."
+
+#: class.akismet-admin.php:798
+msgid "This comment was not sent to Akismet when it was submitted because it was caught by something else."
+msgstr "Ovaj komentar nije poslan Akismetu pri slanju jer ga je uhvatilo nešto drugo."
+
+#: class.akismet-rest-api.php:511
+msgid "Multiple comments matched request."
+msgstr "Više komentara odgovara zahtjevu."
+
+#: class.akismet-rest-api.php:501
+msgid "Could not find matching comment."
+msgstr "Nije pronađen odgovarajući komentar."
+
+#: class.akismet-rest-api.php:459
+msgid "The 'comments' parameter must be an array."
+msgstr "Parametar 'komentari' mora biti niz."
+
+#: class.akismet-admin.php:795
+msgid "Akismet cleared this comment during a recheck. It did not update the comment status because it had already been modified by another user or plugin."
+msgstr "Akismet je obrisao ovaj komentar tijekom ponovne provjere. Nije ažurirao status komentara jer ga je već izmijenio drugi korisnik ili dodatak."
+
+#: class.akismet-admin.php:792
+msgid "Akismet determined this comment was spam during a recheck. It did not update the comment status because it had already been modified by another user or plugin."
+msgstr "Akismet je utvrdio da je ovaj komentar spam tijekom ponovne provjere. Nije ažurirao status komentara jer ga je već izmijenio drugi korisnik ili dodatak."
+
+#: class.akismet-admin.php:789
+msgid "Akismet cleared this comment and updated its status via webhook."
+msgstr "Akismet je uklonio ovaj komentar i ažurirao njegov status putem webhooka."
+
+#: class.akismet-admin.php:786
+msgid "Akismet caught this comment as spam and updated its status via webhook."
+msgstr "Akismet je uhvatio ovaj komentar kao spam i ažurirao njegov status putem webhooka."
+
+#: views/notice.php:204
+msgid "Akismet is now protecting your site from spam."
+msgstr "Akismet sada štiti vašu web-stranicu od spama."
+
+#: views/config.php:331
+msgid "Account overview"
+msgstr "Pregled računa"
+
+#. translators: %1$s: spam folder link, %2$d: delete interval in days
+#: views/config.php:202
+msgid "Spam in the %1$s older than %2$d day is deleted automatically."
+msgid_plural "Spam in the %1$s older than %2$d days is deleted automatically."
+msgstr[0] "Spam u %1$s stariji od %2$d dana automatski se briše."
+msgstr[1] "Spam u %1$s stariji od %2$d dana automatski se briše."
+msgstr[2] "Spam u %1$s stariji od %2$d dana automatski se briše."
+
+#: views/config.php:197
+msgid "spam folder"
+msgstr "mapa spama"
+
+#: views/stats.php:15
+msgid "Akismet detailed stats"
+msgstr "Akismet detaljna statistika"
+
+#: views/stats.php:9
+msgid "Back to settings"
+msgstr "Natrag na postavke"
+
+#: views/config.php:303
+msgid "Subscription type"
+msgstr "Vrsta pretplate"
+
+#: views/config.php:242
+msgid "To help your site with transparency under privacy laws like the GDPR, Akismet can display a notice to your users under your comment forms."
+msgstr "Kako bi vaša web-stranica bila transparentna prema zakonima o privatnosti poput GDPR-a, Akismet može prikazati obavijest vašim korisnicima ispod vaših obrazaca za komentare."
+
+#: views/config.php:164
+msgid "Spam filtering"
+msgstr "Filtriranje spama"
+
+#: views/config.php:99 views/enter.php:9
+msgid "API key"
+msgstr "API ključ"
+
+#: views/config.php:42
+msgid "Akismet stats"
+msgstr "Akismet statistika"
+
+#. Author of the plugin
+#: akismet.php
+msgid "Automattic - Anti-spam Team"
+msgstr "Automattic - Tim za zaštitu od spama"
+
+#. Plugin Name of the plugin
+#: akismet.php
+msgid "Akismet Anti-spam: Spam Protection"
+msgstr "Akismet Anti-spam: Zaštita od spama"
+
+#: views/notice.php:44
+msgid "WP-Cron has been disabled using the DISABLE_WP_CRON constant. Comment rechecks may not work properly."
+msgstr "WP-Cron je onemogućen pomoću konstante DISABLE_WP_CRON. Ponovne provjere komentara možda neće ispravno raditi."
+
+#. translators: %1$s is a human-readable time difference, like "3 hours ago",
+#. and %2$s is an already-translated phrase describing how a comment's status
+#. changed, like "This comment was reported as spam."
+#: class.akismet-admin.php:833
+msgid "%1$s - %2$s"
+msgstr "%1$s - %2$s"
+
+#: class.akismet.php:163
+msgid "(opens in a new tab)"
+msgstr "(otvori u novom tabu)"
+
+#. translators: The placeholder is the name of a subscription level, like
+#. "Akismet Business" or "Akismet Enterprise" .
+#: views/notice.php:363
+msgid "Upgrade to %s"
+msgstr "Nadogradi na %s"
+
+#: views/notice.php:301 views/notice.php:310 views/notice.php:319
+#: views/notice.php:329
+msgid "Learn more about usage limits"
+msgstr "Saznajte više o ograničenjima korištenja"
+
+#. translators: The first placeholder is a date, the second is a (formatted)
+#. number, the third is another formatted number.
+#: views/notice.php:293
+msgid "Since %1$s, your account made %2$s API calls, compared to your plan&#8217;s limit of %3$s."
+msgstr "Od %1$s, vaš je račun uputio %2$s API poziva, u usporedbi s ograničenjem vašeg plana od %3$s."
+
+#: views/notice.php:326
+msgid "Your Akismet usage has been over your plan&#8217;s limit for three consecutive months. We have restricted your account for the rest of the month. Increase your limit to make sure your site stays protected from spam."
+msgstr "Vaša upotreba Akismeta premašuje ograničenje vašeg plana tri mjeseca zaredom. Ograničili smo vaš račun do kraja mjeseca. Povećajte ograničenje kako biste osigurali da vaša web-stranica ostane zaštićena od spama."
+
+#: views/notice.php:316
+msgid "Your Akismet usage is nearing your plan&#8217;s limit for the third consecutive month. We will restrict your account after you reach the limit. Increase your limit to make sure your site stays protected from spam."
+msgstr "Vaša upotreba Akismeta približava se ograničenju vašeg plana treći mjesec zaredom. Ograničit ćemo vaš račun nakon što dosegnete ograničenje. Povećajte ograničenje kako biste osigurali da vaša web-stranica ostane zaštićena od spama."
+
+#: views/notice.php:280
+msgid "Your account has been restricted"
+msgstr "Vaš je račun ograničen"
+
+#: views/notice.php:276
+msgid "Your Akismet account usage is approaching your plan&#8217;s limit"
+msgstr "Korištenje vašeg Akismet računa približava se ograničenju vašeg plana"
+
+#: views/notice.php:273
+msgid "Your Akismet account usage is over your plan&#8217;s limit"
+msgstr "Korištenje vašeg Akismet računa premašuje ograničenje vašeg plana"
+
+#: views/notice.php:228
+msgid "Your API key is no longer valid."
+msgstr "Vaš API ključ više nije valjan."
+
+#. translators: The placeholder is for showing how much of the process has
+#. completed, as a percent. e.g., "Checking for Spam (40%)"
+#: class.akismet-admin.php:518
+msgid "Checking for Spam (%1$s%)"
+msgstr "Spam provjera (%1$s%)"
+
+#: class.akismet-admin.php:849
+msgid "No comment history."
+msgstr "Nema povijesti komentara."
+
+#: class.akismet-admin.php:782
+msgid "Akismet was unable to recheck this comment."
+msgstr "Akismet nije mogao ponovo provjeriti ovaj komentar."
+
+#: class.akismet-admin.php:774
+msgid "Akismet was unable to check this comment but will automatically retry later."
+msgstr "Akismet nije mogao provjeriti ovaj komentar, ali automatski će ponovno pokušati kasnije."
+
+#. translators: The placeholder is a WordPress PHP function name.
+#: class.akismet-admin.php:743
+msgid "Comment was caught by %s."
+msgstr "Komentar je uhvatio %s."
+
+#: abilities/class-akismet-ability-comment-check.php:191 class.akismet.php:1127
+msgid "Akismet is not configured. Please enter an API key."
+msgstr "Akismet nije konfiguriran. Unesite ključ API-ja."
+
+#: views/enter.php:7
+msgid "Enter your API key"
+msgstr "Unesite API ključ"
+
+#: class.akismet-admin.php:1394
+msgid "Akismet could not recheck your comments for spam."
+msgstr "Akismet nije u mogućnosti provjerit spam komentare."
+
+#: class.akismet-admin.php:551
+msgid "You don&#8217;t have permission to do that."
+msgstr "Nemate dopuštenje za ovu radnju."
+
+#: class.akismet-cli.php:167
+msgid "Stats response could not be decoded."
+msgstr "Nije moguće dekodirati status Statistike."
+
+#: class.akismet-cli.php:161
+msgid "Currently unable to fetch stats. Please try again."
+msgstr "Trenutno nije moguće dohvatiti statistiku. Pokušajte ponovno."
+
+#: class.akismet-cli.php:135
+msgid "API key must be set to fetch stats."
+msgstr "API ključ mora biti postavljen kako bi se dohvatila statistika."
+
+#: views/config.php:235
+msgid "Do not display privacy notice."
+msgstr "Ne prikazuj obavijest o privatnosti."
+
+#: views/config.php:227
+msgid "Display a privacy notice under your comment forms."
+msgstr "Prikaži obavijest o privatnosti ispod forme za komentare."
+
+#: views/config.php:221
+msgid "Akismet privacy notice"
+msgstr "Akismet pravila privatnosti"
+
+#: views/config.php:216
+msgid "Privacy"
+msgstr "Privatnost"
+
+#. translators: %s: Akismet privacy URL
+#: class.akismet.php:2288
+msgid "This site uses Akismet to reduce spam. <a href=\"%s\" target=\"_blank\" rel=\"nofollow noopener\">Learn how your comment data is processed.</a>"
+msgstr "Ova web-stranica koristi Akismet za smanjenje spama. <a href=\"%s\" target=\"_blank\" rel=\"nofollow noopener\">Saznajte kako se obrađuju podaci vaših komentara.</a>"
+
+#: class.akismet-admin.php:107
+msgid "We collect information about visitors who comment on Sites that use our Akismet Anti-spam service. The information we collect depends on how the User sets up Akismet for the Site, but typically includes the commenter's IP address, user agent, referrer, and Site URL (along with other information directly provided by the commenter such as their name, username, email address, and the comment itself)."
+msgstr "Prikupljamo podatke o posjetiteljima koji komentiraju na web-stranicama koje koriste našu Akismet Anti-spam uslugu. Podaci koje prikupljamo ovise o tome kako korisnik postavlja Akismet za web-stranicu, ali obično uključuju IP adresu komentatora, korisničkog agenta, referera i URL web-stranice (zajedno s drugim informacijama koje izravno daje komentator, kao što su njegovo ime, korisničko ime, adresa e-pošte i sam komentar)."
+
+#: class.akismet.php:632
+msgid "Comment discarded."
+msgstr "Komentar je odbačen."
+
+#: class.akismet-rest-api.php:206
+msgid "This site's API key is hardcoded and cannot be deleted."
+msgstr "API ključ ove web-stranice je nepromjenjiv (hardcoded) i ne može biti obrisan."
+
+#: class.akismet-rest-api.php:190
+msgid "The value provided is not a valid and registered API key."
+msgstr "Unos nije valjani registriran API ključ."
+
+#: class.akismet-rest-api.php:184
+msgid "This site's API key is hardcoded and cannot be changed via the API."
+msgstr "API ključ ove web-stranice je nepromjenjiv (hardcoded) i ne može biti promijenjen koristeći API."
+
+#: class.akismet-rest-api.php:84 class.akismet-rest-api.php:97
+msgid "The time period for which to retrieve stats. Options: 60-days, 6-months, all"
+msgstr "Vremenski period za dohvaćanje statistike. Opcije: 60 dana, 6 mjeseci, sve"
+
+#: class.akismet-rest-api.php:60
+msgid "If true, show the number of approved comments beside each comment author in the comments list page."
+msgstr "Ako je točno, prikaži broj odobrenih komentara pokraj svakog autora komentara na stranici liste komentara."
+
+#: class.akismet-rest-api.php:55
+msgid "If true, Akismet will automatically discard the worst spam automatically rather than putting it in the spam folder."
+msgstr "Ako je točno, Akismet će automatski odbaciti najgori spam, bolje nego da ga smješta u spam mapu."
+
+#: class.akismet-rest-api.php:26 class.akismet-rest-api.php:122
+#: class.akismet-rest-api.php:135 class.akismet-rest-api.php:148
+msgid "A 12-character Akismet API key. Available at akismet.com/account"
+msgstr "12-znamenkasti Akismet API ključ. Dostupan na akismet.com/account"
+
+#: views/notice.php:126
+msgid "Your site can&#8217;t connect to the Akismet servers."
+msgstr "Vaša web-stranica se ne može spojiti s Akismet poslužiteljima."
+
+#. translators: %s is the wp-config.php file
+#: views/predefined.php:7
+msgid "An Akismet API key has been defined in the %s file for this site."
+msgstr "Akismet API ključ je definiran u %s datoteci za ovu web-stranicu."
+
+#: views/predefined.php:2
+msgid "Manual configuration"
+msgstr "Manualna konfiguracija"
+
+#: class.akismet-admin.php:298
+msgid "On this page, you are able to update your Akismet settings and view spam stats."
+msgstr "Na ovoj stranici možete ažurirati vaše postavke Akismeta i vidjeti spam statistiku."
+
+#. Description of the plugin
+#: akismet.php
+msgid "Used by millions, Akismet is quite possibly the best way in the world to <strong>protect your blog from spam</strong>. Akismet Anti-spam keeps your site protected even while you sleep. To get started: activate the Akismet plugin and then go to your Akismet Settings page to set up your API key."
+msgstr "Akismet, koji koriste milijuni, vjerojatno je najbolji način na svijetu da <strong>zaštitite svoj blog od spama</strong>. Akismet Anti-spam štiti vašu web-stranicu čak i dok spavate. Za početak: aktivirajte Akismet dodatak, a zatim idite na stranicu postavki Akismeta kako biste postavili svoj API ključ."
+
+#: class-akismet-connector.php:129 class.akismet-admin.php:157
+#: class.akismet-admin.php:159
+msgid "Akismet Anti-spam"
+msgstr "Akismet Anti-spam"
+
+#: views/enter.php:10
+msgid "Connect with API key"
+msgstr "Spoji s API ključem"
+
+#: views/setup-jetpack.php:69
+msgid "Connect with Jetpack"
+msgstr "Spoji s Jetpackom"
+
+#: views/setup.php:13
+msgid "Eliminate spam from your site"
+msgstr "Eliminirajte spam s vaše web-stranice"
+
+#: views/notice.php:23
+msgid "Set up your Akismet account"
+msgstr "Postavite svoj Akismet račun"
+
+#: views/config.php:35
+msgid "Statistics"
+msgstr "Statistika"
+
+#: class.akismet-admin.php:1523
+msgid "Used by millions, Akismet is quite possibly the best way in the world to <strong>protect your blog from spam</strong>. It keeps your site protected even while you sleep. To get started, just go to <a href=\"admin.php?page=akismet-key-config\">your Akismet Settings page</a> to set up your API key."
+msgstr "Korišten od strane milijuna korisnika, Akismet je vjerojatno najbolji način  <strong>zaštite vašeg bloga od spama</strong>. Štiti vašu web-stranicu čak i dok spavate. Kako bi započeli otvorite <a href=\"admin.php?page=akismet-key-config\">konfiguracijski zaslon Akismeta</a> kako bi postavili svoj API ključ."
+
+#: class.akismet-admin.php:1521
+msgid "Used by millions, Akismet is quite possibly the best way in the world to <strong>protect your blog from spam</strong>. Your site is fully configured and being protected, even while you sleep."
+msgstr "Korišten od strane milijuna korisnika, Akismet je vjerojatno najbolji način <strong>zaštite vašeg bloga od spama</strong>. Vaša web-stranica je u potpunosti kofigurirana i zaštićena, čak i dok spavate."
+
+#. translators: %s: Number of comments.
+#: class.akismet-admin.php:1388
+msgid "%s comment was caught as spam."
+msgid_plural "%s comments were caught as spam."
+msgstr[0] "%s komentar je uhvaćen kao spam."
+msgstr[1] "%s komentara su uhvaćena kao spam."
+msgstr[2] "%s komentara je uhvaćeno kao spam."
+
+#: class.akismet-admin.php:1385
+msgid "No comments were caught as spam."
+msgstr "Nijedan komentar nije uhvaćen kao spam."
+
+#. translators: %s: Number of comments.
+#: class.akismet-admin.php:1381
+msgid "Akismet checked %s comment."
+msgid_plural "Akismet checked %s comments."
+msgstr[0] "Akismet je provjerio %s komentar."
+msgstr[1] "Akismet je provjerio %s komentara."
+msgstr[2] "Akismet je provjerio %s komentara."
+
+#: class.akismet-admin.php:1378
+msgid "There were no comments to check. Akismet will only check comments awaiting moderation."
+msgstr "Nema komentara za provjeru. Akismet će provjeriti samo komentare koji su na Čekanju."
+
+#: class.akismet.php:1133
+msgid "Comment not found."
+msgstr "Komentar nije pronađen."
+
+#. translators: %d: Number of comments.
+#: class.akismet-cli.php:89
+msgid "%d comment could not be checked."
+msgid_plural "%d comments could not be checked."
+msgstr[0] "%d komentar nije moguće provjeriti."
+msgstr[1] "%d komentara nije moguće provjeriti."
+msgstr[2] "%d komentara nije moguće provjeriti."
+
+#. translators: %d: Number of comments.
+#: class.akismet-cli.php:85
+msgid "%d comment moved to Spam."
+msgid_plural "%d comments moved to Spam."
+msgstr[0] "%d komentar premješten u Spam."
+msgstr[1] "%d komentara premješteno u Spam."
+msgstr[2] "%d komentara premješteno u Spam."
+
+#. translators: %d: Number of comments.
+#: class.akismet-cli.php:82
+msgid "Processed %d comment."
+msgid_plural "Processed %d comments."
+msgstr[0] "Procesiran %d komentar."
+msgstr[1] "Procesirano %d komentara."
+msgstr[2] "Procesirano %d komentara."
+
+#. translators: %d: Comment ID.
+#: class.akismet-cli.php:45
+msgid "Comment #%d could not be checked."
+msgstr "Nije moguće provjeriti komentar #%d."
+
+#. translators: %d: Comment ID.
+#: class.akismet-cli.php:42
+msgid "Failed to connect to Akismet."
+msgstr "Neuspjelo spajanje s Akismetom."
+
+#. translators: %d: Comment ID.
+#: class.akismet-cli.php:39
+msgid "Comment #%d is not spam."
+msgstr "Komentar #%d nije spam."
+
+#. translators: %d: Comment ID.
+#: class.akismet-cli.php:36
+msgid "Comment #%d is spam."
+msgstr "Komentar #%d je spam."
+
+#. translators: %s: number of false positive spam flagged by Akismet
+#: views/config.php:64
+msgid "%s false positive"
+msgid_plural "%s false positives"
+msgstr[0] "%s lažni pozitiv"
+msgstr[1] "%s lažna pozitiva"
+msgstr[2] "%s lažnih pozitiva"
+
+#. translators: %s: number of spam missed by Akismet
+#: views/config.php:62
+msgid "%s missed spam"
+msgid_plural "%s missed spam"
+msgstr[0] "%s propušteni spam"
+msgstr[1] "%s propuštena spama"
+msgstr[2] "%s propuštenih spamova"
+
+#: views/notice.php:181
+msgid "You don&#8217;t have an Akismet plan."
+msgstr "Vi nemate Akismet plan."
+
+#: views/notice.php:148
+msgid "Your Akismet subscription is suspended."
+msgstr "Vaša Akismet pretplata je suspendirana."
+
+#: views/notice.php:137
+msgid "Your Akismet plan has been cancelled."
+msgstr "Vaš Akismet pretplata je otkazana."
+
+#. translators: %s: Number of minutes.
+#: class.akismet-admin.php:1284
+msgid "Akismet has saved you %d minute!"
+msgid_plural "Akismet has saved you %d minutes!"
+msgstr[0] "Akismet vam je uštedio %d minutu!"
+msgstr[1] "Akismet vam je uštedio %d minute!"
+msgstr[2] "Akismet vam je uštedio %d minuta!"
+
+#. translators: %s: Number of hours.
+#: class.akismet-admin.php:1281
+msgid "Akismet has saved you %d hour!"
+msgid_plural "Akismet has saved you %d hours!"
+msgstr[0] "Akismet vam je uštedio %d sat!"
+msgstr[1] "Akismet vam je uštedio %d sata!"
+msgstr[2] "Akismet vam je uštedio %d sati!"
+
+#. translators: %s: Number of days.
+#: class.akismet-admin.php:1278
+msgid "Akismet has saved you %s day!"
+msgid_plural "Akismet has saved you %s days!"
+msgstr[0] "Akismet vam je uštedio %s dan!"
+msgstr[1] "Akismet vam je uštedio %s dana!"
+msgstr[2] "Akismet vam je uštedio %s dana!"
+
+#: class.akismet-admin.php:247 class.akismet-admin.php:285
+#: class.akismet-admin.php:297
+msgid "Akismet filters out spam, so you can focus on more important things."
+msgstr "Akismet filtrira spam, kako bi se vi mogli fokusirati na važnije stvari."
+
+#. translators: 1: URL, 2: hidden screen-reader text noting the link opens in a
+#. new tab.
+#: views/notice.php:252
+msgid "The connection to akismet.com could not be established. Please refer to <a class=\"akismet-external-link\" href=\"%1$s\" target=\"_blank\" rel=\"noopener\">our guide about firewalls%2$s</a> and check your server configuration."
+msgstr "Nije bilo moguće uspostaviti vezu s akismet.com. Molimo pogledajte <a class=\"akismet-external-link\" href=\"%1$s\" target=\"_blank\" rel=\"noopener\">naš vodič o vatrozidima%2$s</a> i provjerite konfiguraciju svog poslužitelja."
+
+#: views/notice.php:246
+msgid "The API key you entered could not be verified."
+msgstr "API ključ koji ste upisali nije moguće verificirati."
+
+#: views/config.php:131
+msgid "All systems functional."
+msgstr "Svi sistemi su funkcionalni."
+
+#: views/config.php:130
+msgid "Enabled."
+msgstr "Omogućeno."
+
+#: views/config.php:128
+msgid "Akismet encountered a problem with a previous SSL request and disabled it temporarily. It will begin using SSL for requests again shortly."
+msgstr "Akismet je naišao na problem prilikom prethodnog SSL zahtjeva i privremeno ga je onemogućio. Za par trenutaka ponovo će početi sa korištenjem SSL-a za zahtjeve."
+
+#: views/config.php:127
+msgid "Temporarily disabled."
+msgstr "Privremeno onemogućeno."
+
+#: views/config.php:122
+msgid "Your Web server cannot make SSL requests; contact your Web host and ask them to add support for SSL requests."
+msgstr "Vaš web server ne može kreirati SSL zahtjeve; kontaktirajte vaš web hosting i pitajte ih da dodaju podršku za SSL zahtjeve."
+
+#: views/config.php:121
+msgid "Disabled."
+msgstr "Onemogućeo."
+
+#: views/config.php:118
+msgid "SSL status"
+msgstr "SSL status"
+
+#: class.akismet-admin.php:760
+msgid "This comment was reported as not spam."
+msgstr "Ovaj komentar je prijavljen da nije spam."
+
+#: class.akismet-admin.php:752
+msgid "This comment was reported as spam."
+msgstr "Ovaj komentar je prijavljen kao spam."
+
+#. Author URI of the plugin
+#: akismet.php
+msgid "https://automattic.com/wordpress-plugins/"
+msgstr "https://automattic.com/wordpress-plugins/"
+
+#. Plugin URI of the plugin
+#: akismet.php
+msgid "https://akismet.com/"
+msgstr "https://akismet.com/"
+
+#: views/enter.php:2
+msgid "Manually enter an API key"
+msgstr "Ručno unesi API ključ"
+
+#: views/notice.php:345
+msgid "Contact Akismet support"
+msgstr "Kontaktiraj Aksimet podršku"
+
+#: views/notice.php:223
+msgid "The key you entered is invalid. Please double-check it."
+msgstr "Ključ koji ste unijeli nije ispravan. Molim provjerite još jednom."
+
+#: views/notice.php:170
+msgid "There is a problem with your API key."
+msgstr "Postoji problem s vašim API ključem."
+
+#. translators: 1: URL, 2: hidden screen-reader text noting the link opens in a
+#. new tab.
+#: views/notice.php:130
+msgid "Your firewall may be blocking Akismet from connecting to its API. Please contact your host and refer to <a class=\"akismet-external-link\" href=\"%1$s\" target=\"_blank\" rel=\"noopener\">our guide about firewalls%2$s</a>"
+msgstr "Vaš vatrozid možda blokira Akismeta u povezivanju s njegovim API-jem. Molimo obratite se svom pružatelju usluge hostinga i pogledajte <a class=\"akismet-external-link\" href=\"%1$s\" target=\"_blank\" rel=\"noopener\">naš vodič o vatrozidima%2$s</a>"
+
+#: views/notice.php:110
+msgid "Network functions are disabled."
+msgstr "Mrežne funkcije su onesposobljene."
+
+#. translators: The placeholder is an error code returned by Akismet.
+#: views/notice.php:83
+msgid "Akismet error code: %s"
+msgstr "Akismetov kod greške: %s"
+
+#: views/notice.php:34
+msgid "Some comments have not yet been checked for spam by Akismet. They have been temporarily held for moderation and will automatically be rechecked later."
+msgstr "Neki komentare Akismet još nije provjerio za spam. Privremeno su zadržani za moderaciju i kasnije će automatski biti provjereni."
+
+#: views/notice.php:33 views/notice.php:43
+msgid "Akismet has detected a problem."
+msgstr "Akismet je detektirao problem."
+
+#: views/config.php:339
+msgid "Change"
+msgstr "Promijeni"
+
+#: views/config.php:339
+msgid "Upgrade"
+msgstr "Nadogradi"
+
+#: views/config.php:324
+msgid "Next billing date"
+msgstr "Sljedeći datum naplate"
+
+#: views/config.php:318
+msgid "Active"
+msgstr "Aktivno"
+
+#: views/config.php:316
+msgid "No subscription found"
+msgstr "Nije pronađena pretplata"
+
+#: views/config.php:314
+msgid "Missing"
+msgstr "Nedostaje"
+
+#: views/config.php:312
+msgid "Suspended"
+msgstr "Suspendirano"
+
+#: views/config.php:310
+msgid "Cancelled"
+msgstr "Otkazano"
+
+#: views/config.php:286
+msgid "Save changes"
+msgstr "Spremi promjene"
+
+#: views/config.php:278
+msgid "Disconnect this account"
+msgstr "Odspoji ovaj račun"
+
+#: views/config.php:190
+msgid "Note:"
+msgstr "Bilješka:"
+
+#: views/config.php:183
+msgid "Always put spam in the Spam folder for review."
+msgstr "Uvijek smjesti spam u spam mapu za provjeru."
+
+#: views/config.php:175
+msgid "Silently discard the worst and most pervasive spam so I never see it."
+msgstr "Potiho ukloni najgori i najupornij spam tako da ga nikad ne vidim."
+
+#: views/config.php:169
+msgid "Akismet Anti-spam strictness"
+msgstr "Strogost Akismeta Anti-spama"
+
+#: views/config.php:156
+msgid "Show the number of approved comments beside each comment author."
+msgstr "Prikaži broj odobrenih komentara pored svakog autora komentara."
+
+#: views/config.php:57
+msgid "Accuracy"
+msgstr "Preciznost"
+
+#: views/config.php:52
+msgid "All time"
+msgstr "Svo vrijeme"
+
+#: views/config.php:49 views/config.php:54
+msgid "Spam blocked"
+msgid_plural "Spam blocked"
+msgstr[0] "Blokiran spam"
+msgstr[1] "Blokirana spama"
+msgstr[2] "Blokiranih spamova"
+
+#: views/config.php:47
+msgid "Past six months"
+msgstr "Prošlih šest mjeseci"
+
+#. translators: 1: WordPress documentation URL, 2: Akismet download URL.
+#: class.akismet.php:2103
+msgid "Please <a href=\"%1$s\">upgrade WordPress</a> to a current version, or <a href=\"%2$s\">downgrade to version 2.4 of the Akismet plugin</a>."
+msgstr "Molimo <a href=\"%1$s\">nadogradite WordPress</a> na aktualnu inačicu, ili <a href=\"%2$s\">degradirajte na inačicu 2.4 Akismet dodatka</a>."
+
+#. translators: 1: Current Akismet version number, 2: Minimum WordPress version
+#. number required.
+#: class.akismet.php:2101
+msgid "Akismet %1$s requires WordPress %2$s or higher."
+msgstr "Akismet %1$s zahtijeva WordPress %2$s ili noviji."
+
+#: class.akismet-admin.php:767
+msgid "Akismet cleared this comment during an automatic retry."
+msgstr "Akismet je odobrio ovaj komentar prilikom automatske ponovne provjere."
+
+#: class.akismet-admin.php:764
+msgid "Akismet caught this comment as spam during an automatic retry."
+msgstr "Akismet je uhvatio ovaj komentar kao spam tijekom automatske ponovne provjere."
+
+#. translators: The placeholder is a username.
+#: class.akismet-admin.php:758
+msgid "%s reported this comment as not spam."
+msgstr "%s prijavio da ovaj komentar nije spam."
+
+#. translators: The placeholder is a username.
+#: class.akismet-admin.php:750
+msgid "%s reported this comment as spam."
+msgstr "%s prijavio komentar kao spam."
+
+#. translators: %1$s is a username; %2$s is a short string (like 'spam' or
+#. 'approved') denoting the new comment status.
+#: class.akismet-admin.php:815
+msgid "%1$s changed the comment status to %2$s."
+msgstr "%1$s promijenio status komentara u %2$s."
+
+#. translators: The placeholder is an error response returned by the API
+#. server.
+#: class.akismet-admin.php:772
+msgid "Akismet was unable to check this comment (response: %s) but will automatically retry later."
+msgstr "Akismet nije mogao provjeriti ovaj komentar (odgovor: %s), ali će automatski ponovno pokušati kasnije."
+
+#: class.akismet-admin.php:734
+msgid "Akismet cleared this comment."
+msgstr "Akismet je odobrio ovaj komentar."
+
+#. translators: The placeholder is a short string (like 'spam' or 'approved')
+#. denoting the new comment status.
+#: class.akismet-admin.php:809
+msgid "Comment status was changed to %s"
+msgstr "Status komentara je promijenjen u %s"
+
+#: class.akismet-admin.php:728
+msgid "Akismet caught this comment as spam."
+msgstr "Akismet je uhvatio ovaj komentar kao spam."
+
+#. translators: The placeholder is the number of pieces of spam blocked by
+#. Akismet.
+#: class.akismet-widget.php:157
+msgid "<strong class=\"count\">%1$s spam</strong> blocked by <strong>Akismet</strong>"
+msgid_plural "<strong class=\"count\">%1$s spam</strong> blocked by <strong>Akismet</strong>"
+msgstr[0] "<strong class=\"count\">%1$s spam</strong> blokirao <strong>Akismet</strong>"
+msgstr[1] "<strong class=\"count\">%1$s spam</strong> blokirao <strong>Akismet</strong>"
+msgstr[2] "<strong class=\"count\">%1$s spam</strong> blokirao <strong>Akismet</strong>"
+
+#: class.akismet-widget.php:36
+msgid "Title:"
+msgstr "Naslov:"
+
+#: class.akismet-widget.php:31 class.akismet-widget.php:66
+msgid "Spam Blocked"
+msgstr "Spam blokiran"
+
+#: class.akismet-widget.php:18
+msgid "Display the number of spam comments Akismet has caught"
+msgstr "Prikaži broj spam komentara koje je Akismet uhvatio"
+
+#: class.akismet-widget.php:17
+msgid "Akismet Widget"
+msgstr "Akismet widget"
+
+#: class.akismet-admin.php:1274
+msgid "Cleaning up spam takes time."
+msgstr "Čišćenje spama zahtijeva vremena."
+
+#. translators: The Akismet configuration page URL.
+#: class.akismet-admin.php:1146
+msgid "Please check your <a href=\"%s\">Akismet configuration</a> and contact your web host if problems persist."
+msgstr "Molim provjerite vašu <a href=\"%s\">Akismet konfiguraciju</a> i kontaktirajte vaš web host ako se problemi nastave."
+
+#. translators: The placeholder is an amount of time, like "7 seconds" or "3
+#. days" returned by the function human_time_diff().
+#: class.akismet-admin.php:829
+msgid "%s ago"
+msgstr "Prije %s"
+
+#. translators: %s: Number of comments.
+#: class.akismet-admin.php:701
+msgid "%s approved"
+msgid_plural "%s approved"
+msgstr[0] "%s odobren"
+msgstr[1] "%s odobrena"
+msgstr[2] "%s odobrenih"
+
+#: class.akismet-admin.php:675
+msgid "History"
+msgstr "Povijest"
+
+#: class.akismet-admin.php:675 class.akismet-admin.php:683
+msgid "View comment history"
+msgstr "Pregledaj povijest komentara"
+
+#. translators: %s: Username.
+#: class.akismet-admin.php:662
+msgid "Un-spammed by %s"
+msgstr "Od-spamirao %s"
+
+#. translators: %s: Username.
+#: class.akismet-admin.php:659
+msgid "Flagged as spam by %s"
+msgstr "Označio kao spam %s"
+
+#: class.akismet-admin.php:653
+msgid "Cleared by Akismet"
+msgstr "Očistio Akismet"
+
+#: class.akismet-admin.php:651
+msgid "Flagged as spam by Akismet"
+msgstr "Akismet je označio kao spam"
+
+#: class.akismet-admin.php:647
+msgid "Awaiting spam check"
+msgstr "Čeka na spam provjeru"
+
+#. translators: The placeholder is an error response returned by the API
+#. server.
+#: class.akismet-admin.php:780
+msgid "Akismet was unable to recheck this comment (response: %s)."
+msgstr "Akismet nije mogao ponovno provjeriti ovaj komentar (odgovor: %s)."
+
+#: class.akismet-admin.php:731
+msgid "Akismet re-checked and cleared this comment."
+msgstr "Akismet je ponovno provjerio i odobrio ovaj komentar."
+
+#: class.akismet-admin.php:725
+msgid "Akismet re-checked and caught this comment as spam."
+msgstr "Akismet je ponovno provjerio i uhvatio ovaj komentar kao spam."
+
+#: class.akismet-admin.php:535
+msgid "Check for Spam"
+msgstr "Provjeri za spam"
+
+#. translators: %s: Comments page URL.
+#: class.akismet-admin.php:472
+msgid "There&#8217;s nothing in your <a href='%s'>spam queue</a> at the moment."
+msgstr "Trenutno nema ničega u <a href='%s'>spam obradi</a>."
+
+#. translators: 1: Number of comments, 2: Comments page URL.
+#: class.akismet-admin.php:461
+msgid "There&#8217;s <a href=\"%2$s\">%1$s comment</a> in your spam queue right now."
+msgid_plural "There are <a href=\"%2$s\">%1$s comments</a> in your spam queue right now."
+msgstr[0] "Trenutno se <a href=\"%2$s\">%1$s komentar</a> nalazi u spam obradi."
+msgstr[1] "Trenutno se <a href=\"%2$s\">%1$s komentara</a> nalazi u spam obradi."
+msgstr[2] "Trenutno se <a href=\"%2$s\">%1$s komentara</a> nalazi u spam obradi."
+
+#. translators: %s: Akismet website URL.
+#: class.akismet-admin.php:453
+msgid "<a href=\"%s\">Akismet</a> blocks spam from getting to your blog. "
+msgstr "<a href=\"%s\">Akismet</a> blokira pristup spamu vašoj web-stranici. "
+
+#. translators: 1: Akismet website URL, 2: Number of spam comments.
+#: class.akismet-admin.php:442
+msgid "<a href=\"%1$s\">Akismet</a> has protected your site from %2$s spam comment already. "
+msgid_plural "<a href=\"%1$s\">Akismet</a> has protected your site from %2$s spam comments already. "
+msgstr[0] "<a href=\"%1$s\">Akismet</a> je već zaštitio vašu web-stranicu od %2$s spam komentara. "
+msgstr[1] "<a href=\"%1$s\">Akismet</a> je već zaštitio vašu web-stranicu od %2$s spam komentara. "
+msgstr[2] "<a href=\"%1$s\">Akismet</a> je već zaštitio vašu web-stranicu od %2$s spam komentara. "
+
+#. translators: 1: Akismet website URL, 2: Comments page URL, 3: Number of spam
+#. comments.
+#: class.akismet-admin.php:425
+msgid "<a href=\"%1$s\">Akismet</a> has protected your site from <a href=\"%2$s\">%3$s spam comment</a>."
+msgid_plural "<a href=\"%1$s\">Akismet</a> has protected your site from <a href=\"%2$s\">%3$s spam comments</a>."
+msgstr[0] "<a href=\"%1$s\">Akismet</a> je zaštitio vašu web-stranicu od <a href=\"%2$s\">%3$s spam komentara</a>."
+msgstr[1] "<a href=\"%1$s\">Akismet</a> je zaštitio vašu web-stranicu od <a href=\"%2$s\">%3$s spam komentara</a>."
+msgstr[2] "<a href=\"%1$s\">Akismet</a> je zaštitio vašu web-stranicu od <a href=\"%2$s\">%3$s spam komentara</a>."
+
+#: class.akismet-admin.php:421
+msgctxt "comments"
+msgid "Spam"
+msgstr "Spam"
+
+#: class.akismet-admin.php:340
+msgid "Cheatin&#8217; uh?"
+msgstr "Malo varamo, ha?"
+
+#: class.akismet-admin.php:334
+msgid "Akismet Support"
+msgstr "Akismet podrška"
+
+#: class.akismet-admin.php:333
+msgid "Akismet FAQ"
+msgstr "Akismet FAQ"
+
+#: class.akismet-admin.php:331
+msgid "For more information:"
+msgstr "Za više informacija:"
+
+#: class.akismet-admin.php:322
+msgid "The subscription status - active, cancelled or suspended"
+msgstr "Status pretplate - aktivan, otkazan ili suspendiran"
+
+#: class.akismet-admin.php:322 views/config.php:306
+msgid "Status"
+msgstr "Status"
+
+#: class.akismet-admin.php:321
+msgid "The Akismet subscription plan"
+msgstr "Plan Aksimet pretplate"
+
+#: class.akismet-admin.php:321
+msgid "Subscription Type"
+msgstr "Vrsta pretplate"
+
+#: class.akismet-admin.php:318 views/config.php:297
+msgid "Account"
+msgstr "Račun"
+
+#: class.akismet-admin.php:310
+msgid "Choose to either discard the worst spam automatically or to always put all spam in spam folder."
+msgstr "Odaberite želite li se automatski riješiti najgoreg spama ili da se spam uvijek smjesti u spam mapu."
+
+#: class.akismet-admin.php:310
+msgid "Strictness"
+msgstr "Kriterij"
+
+#: class.akismet-admin.php:309
+msgid "Show the number of approved comments beside each comment author in the comments list page."
+msgstr "Prikaz broja odobrenih komentara pokraj svakog autora komentara na stranici liste komentara."
+
+#: class.akismet-admin.php:309 views/config.php:141
+msgid "Comments"
+msgstr "Komentari"
+
+#: class.akismet-admin.php:308
+msgid "Enter/remove an API key."
+msgstr "Unos/uklanjanje API ključa."
+
+#: class.akismet-admin.php:308
+msgid "API Key"
+msgstr "API ključ"
+
+#: class.akismet-admin.php:296 class.akismet-admin.php:307
+#: class.akismet-admin.php:320
+msgid "Akismet Configuration"
+msgstr "Konfiguracija Akismeta"
+
+#: class.akismet-admin.php:286
+msgid "On this page, you are able to view stats on spam filtered on your site."
+msgstr "Na ovoj stranici, možete vidjeti statistiku o filtriranom spamu na vašoj web-stranici."
+
+#: class.akismet-admin.php:284
+msgid "Akismet Stats"
+msgstr "Akismet statistika"
+
+#: class.akismet-admin.php:273
+msgid "Click the Use this Key button."
+msgstr "Kliknite gumb Upotrijebi ovaj ključ."
+
+#: class.akismet-admin.php:272
+msgid "Copy and paste the API key into the text field."
+msgstr "Kopirajte i zalijepite API ključ u tekstualno polje ispod."
+
+#: class.akismet-admin.php:270
+msgid "If you already have an API key"
+msgstr "Ako već imate API ključ"
+
+#: class.akismet-admin.php:267
+msgid "Enter an API Key"
+msgstr "Unesite API ključ"
+
+#. translators: %s: a link to the signup page with the text 'Akismet.com'.
+#: class.akismet-admin.php:260
+msgid "Sign up for an account on %s to get an API Key."
+msgstr "Registrirajte račun na %s kako bi dobili API ključ."
+
+#: class.akismet-admin.php:258
+msgid "You need to enter an API key to activate the Akismet service on your site."
+msgstr "Trebate unijeti API ključ kako bi aktivirali Akismet servis na vašoj web-stranici."
+
+#: class.akismet-admin.php:255
+msgid "New to Akismet"
+msgstr "Novi u Aksimetu"
+
+#: class.akismet-admin.php:248
+msgid "On this page, you are able to set up the Akismet plugin."
+msgstr "Na ovoj stranici možete podesiti Aksimet dodatak."
+
+#: class.akismet-admin.php:246 class.akismet-admin.php:257
+#: class.akismet-admin.php:269
+msgid "Akismet Setup"
+msgstr "Akismet postavljanje"
+
+#: class.akismet-admin.php:244 class.akismet-admin.php:282
+#: class.akismet-admin.php:294
+msgid "Overview"
+msgstr "Pregled"
+
+#: class.akismet-admin.php:212
+msgid "Re-adding..."
+msgstr "Ponovno dodavanje..."
+
+#: class.akismet-admin.php:211
+msgid "(undo)"
+msgstr "(poništi)"
+
+#: class.akismet-admin.php:210
+msgid "URL removed"
+msgstr "URL uklonjen"
+
+#: class.akismet-admin.php:209
+msgid "Removing..."
+msgstr "Uklanjanje..."
+
+#: class.akismet-admin.php:208
+msgid "Remove this URL"
+msgstr "Ukloni ovaj URL"
+
+#: class.akismet-admin.php:106 class.akismet-admin.php:1538
+msgid "Akismet"
+msgstr "Akismet"
+
+#: class.akismet-admin.php:150 class.akismet-admin.php:305
+#: class.akismet-admin.php:856 views/config.php:88
+msgid "Settings"
+msgstr "Postavke"
+
+#: class.akismet-admin.php:103
+msgid "Comment History"
+msgstr "Povijest komentara"

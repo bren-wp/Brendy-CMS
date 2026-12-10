@@ -1,0 +1,40 @@
+PASS native media route
+PASS explicit advanced route
+PASS compatible route
+PASS invalid dimension 0
+PASS invalid dimension 1
+PASS invalid dimension 2
+PASS invalid dimension 3
+PASS invalid dimension 4
+PASS invalid dimension 5
+PASS invalid dimension 6
+PASS invalid dimension 7
+PASS invalid switch 0
+PASS invalid switch 1
+PASS invalid switch 2
+PASS invalid format 0
+PASS invalid format 1
+PASS invalid format 2
+PASS invalid format 3
+PASS invalid format 4
+PASS invalid zone
+PASS invalid weekday
+PASS GET cannot mutate
+PASS capability
+PASS compatibility guard
+PASS nonce
+PASS lock
+PASS invalid group
+PASS stale form
+PASS no-op
+PASS stale fixed offset
+PASS write failure stops
+PASS confirmed media save
+PASS URL and existing upload path untouched
+PASS old form rejected after save
+PASS preserve existing fixed offset
+PASS named zone and format confirmed
+PASS legacy custom dimension retained
+PASS native forms
+PASS compatible read-only forms
+TOTAL 39

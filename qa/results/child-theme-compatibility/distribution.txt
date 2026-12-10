@@ -1,0 +1,4 @@
+FULL: Brendy-CMS-2.0.2-development-child-theme-compatibility-hr.zip
+SHA-256: 7430b60937583205c67cb553d993cb3b6c04b212924729cdef3294f63949da86
+ZIP CRC: OK
+Datoteka: 3699

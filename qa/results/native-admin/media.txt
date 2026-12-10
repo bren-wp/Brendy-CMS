@@ -1,0 +1,11 @@
+PASS initial history empty
+PASS rotation recorded
+PASS new state has no redo
+PASS undo restores prior dimensions
+PASS undo reaches source
+PASS original bytes preserved
+PASS redo restores edit
+PASS new edit clears redo branch
+PASS reset clears history
+PASS no JS exceptions
+TOTAL 10

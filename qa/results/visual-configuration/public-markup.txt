@@ -1,0 +1,9 @@
+PASS local image alias
+PASS local srcset alias
+PASS external srcset untouched
+PASS poster alias
+PASS user text untouched
+PASS logo and image hooks
+PASS idempotent rendering
+PASS admin compatibility untouched
+TOTAL 8

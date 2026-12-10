@@ -6,11 +6,13 @@ Brendy:CMS je sustav za upravljanje sadržajem s originalnim korisničkim iskust
 
 - Hrvatsko administracijsko sučelje.
 - Vizualno uređivanje sadržaja.
-- Opcionalni modul Brendy:Shop.
-- Vlastiti Brendy dodaci.
+- Opcionalna integracija Brendy:Shop.
+- Šest originalnih Brendy dodataka.
 
-**Verzija: 2.0.2 — razvojno izdanje.** Potpuna funkcionalna i sigurnosna verifikacija još nije završena. Izvorni kod konsolidirane distribucije još nije prenesen u ovaj repozitorij.
+**Verzija: 2.0.2 — razvojno izdanje.** Kompletan izvorni kod prenesen je u razvojni PR #1. Potpuna funkcionalna i sigurnosna verifikacija još nije završena.
+
+Instalacijski sadržaj nalazi se u `cms/`; razvojni i QA alati nisu dio javnog web-korijena.
 
 [Brendigo](https://brendigo.com) · Powered by Brendigo
 
-Brendy:CMS zadržava primjenjive GPL licence i autorske obavijesti izvornih komponenti.
+Brendy:CMS zadržava primjenjive GPL licence i autorske obavijesti izvornih komponenti, uključujući licencu u `cms/license.txt`. Korijenska licenca ne mijenja licencne uvjete tih komponenti.

@@ -1,0 +1,26 @@
+services:
+  db:
+    image: mariadb:11.4
+    environment:
+      MARIADB_DATABASE: brendy_qa
+      MARIADB_USER: brendy_qa
+      MARIADB_PASSWORD: ${BRENDY_QA_DB_PASSWORD:?required}
+      MARIADB_ROOT_PASSWORD: ${BRENDY_QA_ROOT_PASSWORD:?required}
+    healthcheck:
+      test: [CMD, healthcheck.sh, --connect, --innodb_initialized]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+    volumes:
+      - dbdata:/var/lib/mysql
+  web:
+    build: .
+    environment:
+      BRENDY_QA_PORT: ${BRENDY_QA_PORT:?required}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - '127.0.0.1:${BRENDY_QA_PORT}:${BRENDY_QA_PORT}'
+volumes:
+  dbdata:

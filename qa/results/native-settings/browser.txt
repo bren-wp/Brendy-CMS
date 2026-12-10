@@ -1,0 +1,21 @@
+PASS no horizontal overflow 320
+PASS media submit 320
+PASS media actual form data 320
+PASS clock submit 320
+PASS clock actual form data 320
+PASS no horizontal overflow 390
+PASS media submit 390
+PASS media actual form data 390
+PASS clock submit 390
+PASS clock actual form data 390
+PASS no horizontal overflow 768
+PASS media submit 768
+PASS media actual form data 768
+PASS clock submit 768
+PASS clock actual form data 768
+PASS no horizontal overflow 1280
+PASS media submit 1280
+PASS media actual form data 1280
+PASS clock submit 1280
+PASS clock actual form data 1280
+TOTAL 20

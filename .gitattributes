@@ -1,0 +1,2 @@
+# Preserve distribution bytes for SHA-256 checks on all platforms.
+* -text

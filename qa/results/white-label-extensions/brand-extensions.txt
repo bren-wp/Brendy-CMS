@@ -1,0 +1,3 @@
+../fixtures/extensions.html: bez provjeravanih oznaka
+../fixtures/extensions-admin.html: bez provjeravanih oznaka
+Provjereno: 2; s nalazima: 0.

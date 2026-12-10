@@ -1,0 +1,38 @@
+PASS private raw key read
+PASS public key permissions rejected
+PASS symlink key rejected
+PASS webroot key rejected
+PASS co-located key rejected
+PASS wrong key size rejected
+PASS hardlinked key rejected
+PASS sealed file private
+PASS payload and manifest not plaintext
+PASS original snapshot retained
+PASS authenticated encrypted verification
+PASS no overwrite existing sealed backup
+PASS wrong key rejected
+PASS wrong key cannot stage
+PASS failed staging unpublished and cleaned
+PASS multi-block binary exact round trip
+PASS active media unchanged
+PASS empty file restored
+PASS database fixture staged and validated
+PASS second stage does not overwrite
+PASS tampered rejected
+PASS tampered failed stage cleaned
+PASS truncated rejected
+PASS truncated failed stage cleaned
+PASS appended rejected
+PASS appended failed stage cleaned
+PASS oversized-frame rejected
+PASS oversized-frame failed stage cleaned
+PASS original ciphertext recoverable
+PASS snapshot identity bound to authentication
+PASS concurrent operation refused
+PASS manifest traversal refused
+PASS empty media-only snapshot round trip
+PASS real CLI authenticated verification
+PASS real CLI private stage
+PASS real CLI seal
+PASS real CLI rejects malformed key
+TOTAL 37

@@ -1,0 +1,56 @@
+PASS six bundled modules
+PASS valid documented element brendy-faq/brendy-faq.php
+PASS valid documented element brendy-contact/brendy-contact.php
+PASS valid documented element brendy-hours/brendy-hours.php
+PASS valid documented element brendy-notice/brendy-notice.php
+PASS valid documented element brendy-reading/brendy-reading.php
+PASS valid documented element brendy-sitemap/brendy-sitemap.php
+PASS clean starter without plugins
+PASS all six modules keep native mode
+PASS unknown plugin retains compatibility
+PASS multisite stays compatible
+PASS bundled shortcode recognized
+PASS other shortcode preserved
+PASS nested shortcode not classified as plain
+PASS escaped shortcode conservative
+PASS reject [gallery]
+PASS reject [brendy_notice] [gallery] [/brendy_notice]
+PASS reject [brendy_reading] [brendy_reading]
+PASS reject [[brendy_reading]]
+PASS reject [brendy_reading other="x"]
+PASS reject [brendy_notice tone="x" invalid="1"]
+PASS reject [brendy_contact phone="[gallery]"]
+PASS FAQ escapes question
+PASS FAQ disclosure
+PASS contact telephone normalized
+PASS invalid contacts rejected
+PASS seven opening hours rows
+PASS closed defaults
+PASS notice tone
+PASS invalid notice tone fallback
+PASS reading time UTF-8 words
+PASS protected content not disclosed
+PASS no archive reading time
+PASS sitemap excludes private and protected
+PASS sitemap query bounded
+PASS extension document round-trip
+PASS stored markup inert
+PASS live model renders module
+PASS unknown element rejected
+PASS catalog displays all six
+PASS catalog is branded
+PASS catalog authorization
+PASS active editor catalog
+PASS inactive editor catalog
+PASS native protected form
+PASS other theme preserves original form
+PASS visible product name case and punctuation
+PASS attribution URLs preserved
+PASS signed scope brendy-faq/brendy-faq.php
+PASS signed scope brendy-contact/brendy-contact.php
+PASS signed scope brendy-hours/brendy-hours.php
+PASS signed scope brendy-notice/brendy-notice.php
+PASS signed scope brendy-reading/brendy-reading.php
+PASS signed scope brendy-sitemap/brendy-sitemap.php
+PASS unrelated plugin file rejected
+TOTAL 55

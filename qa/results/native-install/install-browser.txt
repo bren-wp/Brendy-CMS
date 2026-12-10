@@ -1,0 +1,25 @@
+PASS database responsive 320
+PASS database no external scripts/styles 320
+PASS database password blank 320
+PASS database original POST contract 320
+PASS database responsive 390
+PASS database no external scripts/styles 390
+PASS database password blank 390
+PASS database original POST contract 390
+PASS database responsive 1280
+PASS database no external scripts/styles 1280
+PASS database password blank 1280
+PASS database original POST contract 1280
+PASS site responsive 320
+PASS site no external scripts/styles 320
+PASS administrator passwords blank 320
+PASS site original POST contract 320
+PASS site responsive 390
+PASS site no external scripts/styles 390
+PASS administrator passwords blank 390
+PASS site original POST contract 390
+PASS site responsive 1280
+PASS site no external scripts/styles 1280
+PASS administrator passwords blank 1280
+PASS site original POST contract 1280
+TOTAL 24

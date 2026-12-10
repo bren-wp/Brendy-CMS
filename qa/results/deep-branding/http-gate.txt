@@ -1,0 +1,27 @@
+PASS real starter homepage shape
+PASS HTTP 500 rejected
+PASS login form shape
+PASS homepage instead of login rejected
+PASS login instead of homepage rejected
+PASS XML sitemap accepted
+PASS HTML fallback sitemap rejected
+PASS wrong XML root rejected
+PASS expected REST rejection
+PASS generic REST failure rejected
+PASS HTML API error rejected
+PASS non-object API response rejected
+PASS correct asset MIME types
+PASS wrong MIME/status rejected
+PASS additional login fingerprints detected
+PASS recovery request shape
+PASS invalid reset leads to recovery request
+PASS ordinary login rejected for recovery
+PASS recovery status shape
+PASS recovery error rejected
+PASS REST discovery header fingerprint detected
+PASS image sizing style fingerprint detected
+PASS cookie values excluded
+PASS batch discovery blocked
+PASS generator header name detected
+PASS pingback header name detected
+TOTAL 26

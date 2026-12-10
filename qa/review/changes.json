@@ -1,0 +1,210 @@
+{
+  "base_zip_sha256": "08c2f15a18477a02bf7f080cd0cf4942b0396878e531139cdab5f7d7b97f9492",
+  "version": "2.0.2",
+  "files": {
+    ".htaccess": {
+      "before": "9ca9cc4197ae13dab6e1c9053803bad14f90d3b3d245983eef8638f019d007a9",
+      "after": "29c539d15a56c56238c9f8e02b797f5274e305ddb1f40406028f07591957215a"
+    },
+    "BRENDY-UPUTE.md": {
+      "before": "088db61c16f2be20e5a3afead85ce15c33dc8d12c33a8bd5e79079400fda9531",
+      "after": "32fe0ccc565ebfa12281e97d60af58a467edc08940ccb8cb965fbfd8fe793a1a"
+    },
+    "BRENDY-VERIFIKACIJA.md": {
+      "before": "ecf4dd7b7bcad06d3277ba87f334afab3024f32a2c3198873f2c921aa866b091",
+      "after": "f3c45aac7befa2ad4cef5ee756af37cfe6918c3c123c16282e959c568e9fdaa5"
+    },
+    "brendy-update.php": {
+      "before": "b2ddc19d90871f5ec2255deaeec54bba0496d85770b89da2df3990676c599684",
+      "after": "82bb47999368278b0ed846b80f211cbfc111274a8eb1968848326be84c5f4d6d"
+    },
+    "wp-admin/includes/brendy-install.php": {
+      "before": "bb3e42ec095318eb34d570069e5fe3aab9032c8230de4a90f718d394f4244ec4",
+      "after": "1a7393de0f7cb2d099e8e23f6b5eb77c4bdedfc11928d2d936cf3c2d45c4ce91"
+    },
+    "wp-admin/install.php": {
+      "before": "078d9c4a64c379d29c0b8284d19d81da0557463c2d3bd8ccc6583e4fc627c457",
+      "after": "0a23cd8bcdb6bdebf7e8e2c20f3bb5360d71a8b041755c3861f2216e4633abdb"
+    },
+    "wp-admin/setup-config.php": {
+      "before": "d2fd82ed3a1e63ef40fe333814124d928319d28776114770998fe8735846283c",
+      "after": "28fdc2e034e7a23bf7e47329d4edf590f810f2e23267a82e94c17f95f52c33ab"
+    },
+    "wp-content/mu-plugins/brendy-cms/access.php": {
+      "before": "3a29c6b1d61ac2494b8865d8a440596ac933c92f8c97c0d2538751c52157c938",
+      "after": "8fa3a2b8882302b380ac7884726b4e2ee35daa4be5d2a82c473364dec84b35fa"
+    },
+    "wp-content/mu-plugins/brendy-cms/administration.php": {
+      "before": "f1ca110764ae70cf5f66bb982343ef83b41960568d2794e39376daf5fa9bea5d",
+      "after": "f7db4b1f48493c8724bc4b78d0669f4c2db5971cc19babd15069a41601b7bcad"
+    },
+    "wp-content/mu-plugins/brendy-cms/backup-encryption.php": {
+      "before": null,
+      "after": "95a8d6b7564cc6310ec3c28eb8f3d1777148aa4e56e88dd886160cf86781174f"
+    },
+    "wp-content/mu-plugins/brendy-cms/backup-engine.php": {
+      "before": null,
+      "after": "8794bdfbc7231a4c47e002def39676453bf6bae8b1161fdff9252f0259a0cb5a"
+    },
+    "wp-content/mu-plugins/brendy-cms/brendy-extensions.php": {
+      "before": null,
+      "after": "9050b6dcce192e27f7391b05fd1fe351873df1f0936b6898e6d7b39a7d52a6f0"
+    },
+    "wp-content/mu-plugins/brendy-cms/element-model.php": {
+      "before": "1184a166279cb812a613fb1eb9044a75ddde6269a5548c5a8ccb64b0cb554ba0",
+      "after": "d2c77b86863153d4ef63f51a61101c2ba9e73d695823da1f3d75c5f250aa7e60"
+    },
+    "wp-content/mu-plugins/brendy-cms/identity.php": {
+      "before": "02766e21ce4d1c0f8e2c50ab0e0896538d787cdf63ac5abb955255d7c25a1d66",
+      "after": "2249f50a809ea02a27e3b2e338eadc26fd9982ef0460372b8f3fc119d52d9507"
+    },
+    "wp-content/mu-plugins/brendy-cms/inline.css": {
+      "before": "e412dd672bf34aed7aa94f742cfe6d3ecdf702fff2b52089a82aba6588cdc119",
+      "after": "5cb69851a6f4f000300601993a96c8d247a62140de449484179a264beb56ccd4"
+    },
+    "wp-content/mu-plugins/brendy-cms/inline.js": {
+      "before": "03c4298d034ca5c4c11bca8d44d8f00707181e375341a635e4aa1a6f42ecebb2",
+      "after": "1bdd3fff2158d0a26b1baf417d954e9997952ba0ec94b8498e9f08a6652570a0"
+    },
+    "wp-content/mu-plugins/brendy-cms/inline.php": {
+      "before": "a4592ff5e474810de715102e0f5302c57677575ce5e7047cb8c20ee5f171a6d5",
+      "after": "ff04354c58d188cb70fb9d22407fdd44d82db7460af792803c860a8a27713b0d"
+    },
+    "wp-content/mu-plugins/brendy-cms/integrity-manifest.php": {
+      "before": "56f0dcfdfa2540246181079b09fe50a84a3d2e4580b10f2f6d30c4bb20163ec7",
+      "after": "77b346438e87a81fb2e759404d8a675d1e7602cdee8668503cc9e6abb592d6ed"
+    },
+    "wp-content/mu-plugins/brendy-cms/integrity.php": {
+      "before": "fbc8e3abee35d68caea05c46b7eecc5db2de49351483f7e4fe0a2ed665b6c5cb",
+      "after": "9496c4e9e29ef8e2ab0447308d5f35270cabc8ce9d600cc3c763e50693813c40"
+    },
+    "wp-content/mu-plugins/brendy-cms/media.php": {
+      "before": "562a7ed2b81c55ad9174b4ef7396d5651626ab2e99bc30ce26e8b3ef06a936ec",
+      "after": "8222d11a4af3b73d721ae23aa7110ba7df53ee0cb54bd86db9f7c1a27d659473"
+    },
+    "wp-content/mu-plugins/brendy-cms/native-admin.php": {
+      "before": "345df919c08a87aaa053d8875f50cfdf40f905d4c396fee5cb635a68be6e7acf",
+      "after": "ed7a155147140edfcd866106cc7044d5eecb2aa5f3f5ef39619bb68c1f22e6f1"
+    },
+    "wp-content/mu-plugins/brendy-cms/packages.php": {
+      "before": "dfa8837d4030142ad4b11831129d34a1a27fd90f5d836a9c44b1136820a06860",
+      "after": "2ef3a8c7b4f3785dd085c9a6de0a2eb476e3c488d6dad2268227045748172979"
+    },
+    "wp-content/mu-plugins/brendy-cms/release.php": {
+      "before": "be7d2392d8e799abaea2b9bdbee56a9b400e985842de7c16ae0a7fa92d7ebddb",
+      "after": "a4c3079f3f48e9e77ab7cb5b570cbb276ccfad4734fa0a97ba97d36900ec754e"
+    },
+    "wp-content/mu-plugins/brendy-cms/seo.php": {
+      "before": "6dde90b6603f18a4d7fc0315a29e415838a59a12ad2d8b602351e80e0487f647",
+      "after": "d1f262284433488a0b9416f1627e967dca4829e05dc0d25a78d9c02cd7b22e7c"
+    },
+    "wp-content/mu-plugins/brendy-cms/shop.php": {
+      "before": null,
+      "after": "bd2da448d49e051b18b3a4678ffc45e92284b8265c0c048c15063e272c7bb4f9"
+    },
+    "wp-content/mu-plugins/brendy-cms/site-tools.php": {
+      "before": "d3b615faed45a9d94c650c35fea3bc315f86e2babb1950f124aec9a7be6f3aa6",
+      "after": "e057abb1adf8e8f1ce8c2a19df6bacf796eb4a66af362043567b3eedaadff1a4"
+    },
+    "wp-content/mu-plugins/brendy-cms/studio.php": {
+      "before": "679070ad3e2b925b54700500123d4c9a337d18278729e6d28d2824684d0977e0",
+      "after": "6506471fe2900ca635a441cb411975fc4b89a3560dcef3556be95cd1f296040c"
+    },
+    "wp-content/mu-plugins/brendy-cms/update-engine.php": {
+      "before": "7a21d8d23cc217d4c1004623f837576ff817a297c6666c460fb2093f1a2965c7",
+      "after": "504d17aef62a3cfb0b4ff0ab23f4c11990b4d6e5edf327bc654c19bcbe8a9288"
+    },
+    "wp-content/mu-plugins/brendy-cms/updates.php": {
+      "before": "fe438aa9c2562e04410075936e251f6736b728ee00595e6e94e200d643b0d9d8",
+      "after": "9a733dad148b6944e52d434a8fede9331586edd0d16882a97d4a0737923818e7"
+    },
+    "wp-content/mu-plugins/brendy-cms/workspace.css": {
+      "before": "f7446a0a3ce7b3619e59e877f476fb54b87355bb126831d9c6d5be3d52a04964",
+      "after": "aac87a214f44da2c8ce6332d7001bb764107d832b628ec372f4103fa42687721"
+    },
+    "wp-content/mu-plugins/brendy-cms/workspace.php": {
+      "before": "633392ec4420ee87327689dd600f99afd6448f692078c07523a4210011717502",
+      "after": "653ab59df6a6010823ef378dc7c76a102bede88e8dcfa793a52d19f3d1ae36a6"
+    },
+    "wp-content/mu-plugins/brendy-cms.php": {
+      "before": "f2516c681dcad3e892e90138c80f5325ce02273c707b9dcd1748685298a20448",
+      "after": "155a75e465ad06fc1947e8b2f812782c81dfae1f3c4c95b94177f69240118bd2"
+    },
+    "wp-content/plugins/brendy-contact/brendy-contact.php": {
+      "before": null,
+      "after": "8b907ebaa129a5885512b18627100b7b1641a13d7f6d2753256f86fea4ca02d5"
+    },
+    "wp-content/plugins/brendy-faq/brendy-faq.php": {
+      "before": null,
+      "after": "de88191cc77cef2c81a825e028ef1cfa6efbcfcbd1a5cd98e996f3c277b7e15e"
+    },
+    "wp-content/plugins/brendy-hours/brendy-hours.php": {
+      "before": null,
+      "after": "49e8363f99cc856a46dbd69c26e06e74d3077665b6f9db50c814dd1fa8a805e1"
+    },
+    "wp-content/plugins/brendy-notice/brendy-notice.php": {
+      "before": null,
+      "after": "d845028c72940ce6da8ca6ef2f60cacbdf306b7ee7097537c0bf9c6b04d1b5cd"
+    },
+    "wp-content/plugins/brendy-reading/brendy-reading.php": {
+      "before": null,
+      "after": "fbef2158cbb6470e29c052b6e11956b95a7aa8a64bc5750dc27ff6e65c0181bb"
+    },
+    "wp-content/plugins/brendy-sitemap/brendy-sitemap.php": {
+      "before": null,
+      "after": "965da6da33e97bfd8d6c2ea6cd22cb305536375db967fd2e3b4ce77a34a62d68"
+    },
+    "wp-content/themes/brendy-starter/footer.php": {
+      "before": null,
+      "after": "67730b28cff8d7259c3f5f8eeee613cc6c8fb130a426e934de6a949434d74d96"
+    },
+    "wp-content/themes/brendy-starter/functions.php": {
+      "before": "5e0fc0f7dfe52a719dbb741ef4a7ce46d948dffaf2d7d006ce823a5961f41d32",
+      "after": "65d79dc77daf79ce6146fa9beb3dff8f8db8391508d569082843485b244ac083"
+    },
+    "wp-content/themes/brendy-starter/header.php": {
+      "before": null,
+      "after": "f333eb8bea933a4806c9ba96958ef4dc051b9136019f315d73cc643aac0865e1"
+    },
+    "wp-content/themes/brendy-starter/index.php": {
+      "before": "4d897245d495b0abc2e2220a4b1b0d018b060a4c27a3866f4072157ddbb2ca66",
+      "after": "2d0693bf45b5e85d9b1e27bc7ce68cfbf9668afa51a93546610095acca137574"
+    },
+    "wp-content/themes/brendy-starter/style.css": {
+      "before": "d85e13c22363a14b8965f610b2fc9c6ca8adaeae5f31efa6d6c38050c1145d16",
+      "after": "bc79faf6339c7de0ac1b71789d299c0ce23f678f441812a0afb3e24398d2dfee"
+    },
+    "wp-content/themes/brendy-starter/woocommerce.php": {
+      "before": null,
+      "after": "844ca69002a0fd4dff76b0e8c69da280cc2756ebf63f041a2baa6eddd4be5d0c"
+    },
+    "wp-includes/class-wp-fatal-error-handler.php": {
+      "before": "37d573f5f924e6a8332b15386a16e8f02216f18ddf1ff3563452705f2c54b9a6",
+      "after": "5359f7437217d84a7cdbef6342fbdb15531eac71871298c468b876c53ea4fcaf"
+    },
+    "wp-includes/class-wp-recovery-mode-email-service.php": {
+      "before": "8f24fb883b46dc71aaf99b9e19f290f6d8d15fec6761a52d924085051031055f",
+      "after": "3a66c8bd8ed56c788a15b991f76a318d388f6369582a4da64059600f7a49a571"
+    },
+    "wp-includes/media.php": {
+      "before": "5dbe87759c69fd3bc93987827afedadafe9e39414fc55154e1d380311042aff1",
+      "after": "6a9225d35665e04332125fcf716a8d9956b5988270179a296910beccc2be2935"
+    },
+    "wp-includes/pluggable.php": {
+      "before": "4802ce941683aecd9780179ea77c44330b5485536b3a16ff988867bc649e226b",
+      "after": "2d47bda8f3de113798bd0f555bcd6ba1f6f7d25ba66598c3d5217fee07d05f49"
+    },
+    "wp-includes/rest-api/class-wp-rest-server.php": {
+      "before": "839146a97422fdaabc8084405ffad25d1ca6b1f169142ee0defe97a6b090d956",
+      "after": "2dd7de5de429a443b0f8ac7e2b19ece955ad839ae6762ea9fbd33015a51d5a2b"
+    },
+    "wp-includes/sitemaps/class-wp-sitemaps-renderer.php": {
+      "before": "c300b79056e724e8658f11125c57e2f98f07a5e80fb63c641106a579f08d807e",
+      "after": "76c2191ef3abf48c1e2f80ff3d9236637f286c34b562f8bebc221bac21bd953f"
+    },
+    "wp-includes/user.php": {
+      "before": "6bb238c1722984d83e3d460e8d8d66d5f76e7f86c4489f01ca85846f88d713b7",
+      "after": "9fe576553c628dbe89591d9b7b587a8836033c986ae33ebba0988945662d2fb7"
+    }
+  }
+}

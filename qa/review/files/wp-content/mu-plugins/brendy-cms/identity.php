@@ -1,0 +1,313 @@
+<?php
+if ( ! defined( 'ABSPATH' ) ) { exit; }
+
+/** Rebrand human-readable labels, not API names, URLs or stored content. */
+function brendy_identity_text( $text ) {
+    return preg_replace( '/(?<![\w\/.@-])WordPress(?![\w\/-]|\.[a-z0-9])/iu', 'Brendy:CMS', $text ) ?? $text;
+}
+/** Only translate platform-owned labels. Imported package text domains may contain
+ * product names, translation keys or protocol values; do not rewrite them. */
+function brendy_identity_translation( $translated, $domain ) {
+    return 'default' === $domain ? brendy_identity_text( $translated ) : $translated;
+}
+add_filter( 'gettext', static function ( $translated, $original, $domain ) {
+    return brendy_identity_translation( $translated, $domain );
+}, 99, 3 );
+add_filter( 'gettext_with_context', static function ( $translated, $original, $context, $domain ) {
+    return brendy_identity_translation( $translated, $domain );
+}, 99, 4 );
+add_filter( 'ngettext', static function ( $translated, $single, $plural, $number, $domain ) {
+    return brendy_identity_translation( $translated, $domain );
+}, 99, 5 );
+add_filter( 'ngettext_with_context', static function ( $translated, $single, $plural, $number, $context, $domain ) {
+    return brendy_identity_translation( $translated, $domain );
+}, 99, 6 );
+
+/** Only rewrite known local URL prefixes. Never rewrite third-party URLs. */
+function brendy_route_url( $url ) {
+    if ( ! is_string( $url ) || '' === $url ) { return $url; }
+    $base = wp_parse_url( get_option( 'siteurl' ) );
+    $parts = wp_parse_url( $url );
+    if ( ! is_array( $parts ) || empty( $parts['path'] ) || empty( $base['host'] ) ) { return $url; }
+    if ( isset( $parts['scheme'] ) && ! in_array( strtolower( $parts['scheme'] ), array( 'http', 'https' ), true ) ) { return $url; }
+    if ( isset( $parts['user'] ) || isset( $parts['pass'] ) ) { return $url; }
+    if ( isset( $parts['host'] ) && ( 0 !== strcasecmp( $parts['host'], $base['host'] ) || ( $parts['port'] ?? null ) !== ( $base['port'] ?? null ) ) ) { return $url; }
+    $root = rtrim( $base['path'] ?? '', '/' );
+    $path = $parts['path'];
+    if ( 0 !== strpos( $path, $root . '/' ) ) { return $url; }
+    $relative = substr( $path, strlen( $root ) + 1 );
+    $map = array( 'wp-admin' => 'admin', 'wp-includes' => 'cms-assets/core', 'wp-content' => 'cms-assets/content', 'wp-login.php' => 'login', 'wp-cron.php' => 'scheduler' );
+    $segments = explode( '/', $relative, 2 );
+    if ( ! isset( $map[ $segments[0] ] ) ) { return $url; }
+    $new = $root . '/' . $map[ $segments[0] ] . ( isset( $segments[1] ) ? '/' . $segments[1] : '' );
+    // Locate the path after the full authority (IPv6 and explicit ports included).
+    if ( isset( $parts['host'] ) ) {
+        if ( ! preg_match( '#^(?:https?:)?//[^/?\#]+#i', $url, $authority ) ) { return $url; }
+        $offset = strlen( $authority[0] );
+    } else { $offset = 0; }
+    if ( substr( $url, $offset, strlen( $path ) ) !== $path ) { return $url; }
+    return substr_replace( $url, $new, $offset, strlen( $path ) );
+}
+foreach ( array( 'site_url', 'network_site_url', 'admin_url', 'network_admin_url', 'user_admin_url', 'includes_url', 'content_url', 'plugins_url', 'theme_root_uri', 'stylesheet_directory_uri', 'template_directory_uri', 'script_loader_src', 'style_loader_src', 'wp_get_attachment_url', 'wp_redirect', 'login_url', 'logout_url', 'lostpassword_url' ) as $hook ) {
+    add_filter( $hook, 'brendy_route_url', 99 );
+}
+add_filter( 'upload_dir', static function ( $data ) {
+    foreach ( array( 'url', 'baseurl' ) as $key ) { if ( isset( $data[ $key ] ) ) { $data[ $key ] = brendy_route_url( $data[ $key ] ); } }
+    return $data;
+}, 99 );
+add_filter( 'wp_calculate_image_srcset', static function ( $sources ) {
+    if ( is_array( $sources ) ) { foreach ( $sources as &$source ) { $source['url'] = brendy_route_url( $source['url'] ); } unset( $source ); }
+    return $sources;
+}, 99 );
+add_filter( 'rest_url_prefix', static function () { return 'api'; } );
+add_filter( 'the_generator', '__return_empty_string', 99 );
+foreach ( array( 'html', 'xhtml', 'atom', 'rss2', 'rdf', 'comment', 'export' ) as $format ) {
+    add_filter( 'get_the_generator_' . $format, '__return_empty_string', 99 );
+}
+add_filter( 'show_admin_bar', '__return_false', 99 );
+add_action( 'init', static function () {
+    // Preserve discovery and embed hooks when an installed integration may depend on them.
+    if ( ! brendy_clean_public_theme() ) { return; }
+    foreach ( array( 'wp_generator', 'rsd_link', 'wlwmanifest_link', 'wp_shortlink_wp_head', 'rest_output_link_wp_head', 'wp_oembed_add_discovery_links', 'wp_oembed_add_host_js', 'feed_links_extra' ) as $callback ) {
+        remove_action( 'wp_head', $callback );
+        remove_action( 'wp_head', $callback, 2 );
+        remove_action( 'wp_head', $callback, 3 );
+        remove_action( 'wp_head', $callback, 10 );
+    }
+    remove_action( 'template_redirect', 'rest_output_link_header', 11 );
+    remove_action( 'template_redirect', 'wp_shortlink_header', 11 );
+}, 100 );
+/** HTTP field names are case-insensitive; preserve unrelated headers and security policies. */
+function brendy_public_identity_headers( $headers ) {
+    foreach ( array_keys( $headers ) as $name ) {
+        if ( in_array( strtolower( (string) $name ), array( 'x-pingback', 'x-generator' ), true ) ) { unset( $headers[$name] ); }
+    }
+    return $headers;
+}
+add_filter( 'wp_headers', 'brendy_public_identity_headers', 99 );
+add_action( 'admin_bar_menu', static function ( $bar ) {
+    $bar->remove_node( 'wp-logo' );
+    $bar->remove_node( 'comments' );
+    $bar->add_node( array( 'id' => 'brendy-brand', 'title' => 'Brendy:CMS', 'href' => admin_url() ) );
+}, 999 );
+add_filter( 'admin_footer_text', static function () { return '<strong>Brendy:CMS</strong> · Brendigo'; }, 999 );
+add_filter( 'update_footer', static function () { return 'Brendy:CMS'; }, 999 );
+add_filter( 'admin_title', static function ( $title ) { return brendy_identity_text( $title ); }, 99 );
+add_filter( 'login_headerurl', static function () { return home_url( '/' ); } );
+add_filter( 'login_headertext', static function () { return 'Brendy:CMS by Brendigo'; } );
+// Only the two core cookie errors on the authentication screen; preserve other errors.
+add_filter( 'wp_login_errors', static function ( $errors ) {
+    if ( $errors instanceof WP_Error && $errors->get_error_message( 'test_cookie' ) ) {
+        $errors->remove( 'test_cookie' );
+        $errors->add( 'test_cookie', 'Prijava nije moguća. Omogućite kolačiće u pregledniku i pokušajte ponovno. Ako se problem nastavi, obratite se administratoru web-stranice.' );
+    }
+    return $errors;
+}, 99 );
+add_action( 'wp_dashboard_setup', static function () {
+    remove_meta_box( 'dashboard_primary', 'dashboard', 'side' );
+    remove_meta_box( 'dashboard_activity', 'dashboard', 'normal' );
+    remove_action( 'welcome_panel', 'wp_welcome_panel' );
+    wp_add_dashboard_widget( 'brendy_overview', 'Brendy:CMS · Pregled', static function () {
+        echo '<div class="brendy-overview"><h2>Dobro došli u Brendy:CMS</h2><p>Upravljajte sadržajem, izgledom i postavkama svoje web-stranice.</p><p><a class="button button-primary" href="' . esc_url( admin_url( 'post-new.php?post_type=page' ) ) . '">Nova stranica</a> <a class="button" href="' . esc_url( home_url( '/' ) ) . '">Otvori web-stranicu</a></p></div>';
+    } );
+}, 999 );
+add_action( 'admin_init', static function () { remove_action( 'welcome_panel', 'wp_welcome_panel' ); } );
+add_action( 'admin_enqueue_scripts', static function () { wp_enqueue_style( 'brendy-identity', brendy_route_url( WPMU_PLUGIN_URL . '/brendy-cms/identity.css' ), array(), '2.0.2' ); }, 99 );
+add_action( 'login_enqueue_scripts', static function () { wp_enqueue_style( 'brendy-identity', brendy_route_url( WPMU_PLUGIN_URL . '/brendy-cms/identity.css' ), array(), '2.0.2' ); }, 99 );
+add_action( 'admin_menu', static function () {
+    foreach ( array( 'about.php', 'credits.php', 'freedoms.php', 'privacy.php', 'contribute.php' ) as $page ) { remove_menu_page( $page ); }
+}, 999 );
+
+// Avoid exposing platform discovery metadata in the public document.
+add_action( 'init', static function () {
+    if ( ! brendy_clean_public_theme() ) { return; }
+    remove_action( 'wp_head', 'wp_oembed_add_discovery_links', 4 );
+    remove_action( 'wp_head', 'print_emoji_detection_script', 7 );
+    remove_action( 'wp_print_styles', 'print_emoji_styles' );
+    remove_action( 'wp_enqueue_scripts', 'wp_enqueue_emoji_styles' );
+    remove_action( 'wp_footer', 'wp_print_speculation_rules' );
+}, 101 );
+// A plain starter page requires no block framework CSS or scripts. Keep them when content,
+// an installed plugin or a different theme might depend on their selectors and handles.
+add_action( 'template_redirect', static function () {
+    if ( 'brendy-starter' !== get_stylesheet() || ! is_singular() || ! brendy_only_local_extensions() || is_multisite() ) { return; }
+    $post = get_queried_object();
+    if ( ! $post instanceof WP_Post || has_blocks( $post ) || ! brendy_public_plain_content( $post->post_content ) ) { return; }
+    foreach ( array( 'wp_enqueue_global_styles', 'wp_enqueue_stored_styles', 'wp_enqueue_classic_theme_styles' ) as $callback ) {
+        remove_action( 'wp_enqueue_scripts', $callback );
+        remove_action( 'wp_footer', $callback, 1 );
+    }
+    remove_action( 'wp_head', 'wp_print_font_faces', 50 );
+    add_action( 'wp_enqueue_scripts', static function () {
+        foreach ( array( 'wp-block-library', 'wp-block-library-theme', 'global-styles', 'classic-theme-styles', 'wp-emoji-styles' ) as $handle ) { wp_dequeue_style( $handle ); }
+        wp_dequeue_script( 'wp-embed' );
+    }, PHP_INT_MAX );
+}, 20 );
+// Normalize only same-site asset URLs in stored markup; leave external references and stored data intact.
+function brendy_public_asset_markup( $html ) {
+    if ( is_admin() || ! is_string( $html ) || ! class_exists( 'WP_HTML_Tag_Processor' ) || ( false === strpos( $html, 'wp-' ) && false === strpos( $html, '&' ) ) ) { return $html; }
+    $processor = new WP_HTML_Tag_Processor( $html );
+    while ( $processor->next_tag() ) {
+        foreach ( array( 'srcset', 'data-srcset', 'data-lazy-srcset' ) as $srcset_attr ) {
+            $srcset = $processor->get_attribute( $srcset_attr );
+            if ( is_string( $srcset ) && ! preg_match( '/(?:data:|%2c)/i', $srcset ) ) {
+                $candidates = explode( ',', $srcset ); $valid = true; $changed = false;
+                foreach ( $candidates as &$candidate ) {
+                    if ( ! preg_match( '/^(\s*)(\S+)(\s+(?:[0-9]+w|[0-9]+(?:\.[0-9]+)?x))?(\s*)$/D', $candidate, $match ) ) { $valid = false; break; }
+                    $url = brendy_route_url( $match[2] ); $changed = $changed || $url !== $match[2];
+                    $candidate = $match[1] . $url . ( $match[3] ?? '' ) . ( $match[4] ?? '' );
+                } unset( $candidate );
+                if ( $valid && $changed ) { $processor->set_attribute( $srcset_attr, implode( ',', $candidates ) ); }
+            }
+        }
+        foreach ( array( 'src', 'href', 'poster', 'data-src', 'data-lazy-src', 'data-original' ) as $attr ) {
+            $url = $processor->get_attribute( $attr );
+            if ( ! is_string( $url ) || ! preg_match( '#/(?:wp-includes|wp-content)/#', $url ) ) { continue; }
+            $new = brendy_route_url( $url );
+            if ( $new !== $url ) { $processor->set_attribute( $attr, $new ); }
+        }
+    }
+    return $processor->get_updated_html();
+}
+add_filter( 'the_content', 'brendy_public_asset_markup', 999 );
+add_filter( 'the_excerpt', 'brendy_public_asset_markup', 999 );
+add_filter( 'widget_text_content', 'brendy_public_asset_markup', 999 );
+add_filter( 'get_custom_logo', 'brendy_public_asset_markup', 999 );
+add_filter( 'wp_get_attachment_image', 'brendy_public_asset_markup', 999 );
+
+// A plain starter uses the native presentation without anonymous discovery headers.
+add_action( 'init', static function () {
+    if ( ! brendy_clean_public_theme() ) { return; }
+    remove_action( 'wp_head', 'wp_resource_hints', 2 );
+    remove_action( 'wp_head', 'wp_oembed_add_discovery_links', 10 );
+}, 102 );
+
+// Brendy:Starter does not advertise comment feeds or discovery metadata.
+add_filter( 'feed_links_show_comments_feed', '__return_false', 99 );
+add_filter( 'feed_links_extra_show_post_comments_feed', '__return_false', 99 );
+add_filter( 'feed_links_extra_show_category_feed', '__return_false', 99 );
+add_filter( 'feed_links_extra_show_tag_feed', '__return_false', 99 );
+add_action( 'init', static function () {
+    if ( ! brendy_clean_public_theme() ) { return; }
+    remove_action( 'wp_head', 'wp_shortlink_wp_head', 10 );
+    remove_action( 'wp_head', 'wp_oembed_add_host_js', 10 );
+}, 103 );
+
+// Managed images use native responsive CSS; no external image sizing helper is required.
+add_action( 'template_redirect', static function () {
+    if ( ! brendy_clean_public_theme() || ! is_page() || ! function_exists( 'brendy_model_decode' ) ) { return; }
+    $post = get_queried_object();
+    if ( ! $post instanceof WP_Post || null === brendy_model_decode( $post->post_content ) ) { return; }
+    remove_action( 'wp_head', 'wp_enqueue_img_auto_sizes_contain_css_fix', 0 );
+    remove_action( 'wp_head', 'wp_print_auto_sizes_contain_css_fix', 1 );
+}, 21 );
+
+// A clean starter has no anonymous core API consumers. Keep authenticated requests,
+// custom namespaces, and integrations on custom themes or plugin-enabled sites.
+function brendy_public_core_api_restricted( $route ) {
+    $route = rtrim( $route, '/' );
+    return '' === $route || (bool) preg_match( '#^/(?:wp/v[0-9]+|oembed/[0-9.]+|wp-[a-z0-9-]+/v[0-9]+|batch/v1)(?:/|$)#iD', $route );
+}
+add_filter( 'rest_pre_dispatch', static function ( $result, $server, $request ) {
+    if ( null !== $result || is_user_logged_in() || ! brendy_clean_public_theme() || ! brendy_public_core_api_restricted( $request->get_route() ) ) { return $result; }
+    if ( apply_filters( 'brendy_allow_anonymous_core_api', false, $request ) ) { return $result; }
+    return new WP_Error( 'brendy_route_unavailable', 'Traženi sadržaj nije dostupan.', array( 'status' => 404 ) );
+}, 5, 3 );
+
+// The clean starter needs neither a discovery relation nor JSONP for its public API.
+// Preserve the default behavior for external integrations and installed plugins.
+add_filter( 'brendy_rest_discovery_header', static function ( $enabled ) {
+    return brendy_clean_public_theme() ? false : $enabled;
+}, 10 );
+add_filter( 'rest_jsonp_enabled', static function ( $enabled ) {
+    return brendy_clean_public_theme() ? false : $enabled;
+}, 10 );
+
+// A clean starter has no public member directory. Do not override other installed integrations.
+add_filter( 'wp_sitemaps_add_provider', static function ( $provider, $name ) {
+    if ( 'users' === $name && ! is_multisite() && 'brendy-starter' === get_stylesheet() && brendy_only_local_extensions() ) { return false; }
+    return $provider;
+}, 10, 2 );
+
+// Core sitemap URLs are neutral on the clean starter; plugin-owned sitemaps are untouched.
+// Bundled content-only modules do not depend on the core's public discovery or block styles.
+function brendy_public_plain_content( $content ) {
+    if ( ! is_string( $content ) ) { return false; }
+    if ( false === strpos( $content, '[' ) ) { return true; }
+    if ( ! function_exists( 'get_shortcode_regex' ) ) { return false; }
+    $tags = array( 'brendy_faq', 'brendy_contact', 'brendy_hours', 'brendy_notice', 'brendy_reading', 'brendy_sitemap' );
+    $remaining = preg_replace_callback( '/' . get_shortcode_regex( $tags ) . '/s', static function ( $match ) {
+        return empty( $match[1] ) && empty( $match[6] ) && false === strpos( $match[5] ?? '', '[' ) ? '' : $match[0];
+    }, $content );
+    return is_string( $remaining ) && false === strpos( $remaining, '[' );
+}
+function brendy_only_local_extensions() {
+    $active = get_option( 'active_plugins' );
+    if ( ! empty( $active ) && ( ! function_exists( 'brendy_builtin_extensions_only' ) || ! brendy_builtin_extensions_only( $active ) ) ) { return false; }
+    // Must-use extensions load outside active_plugins. Treat unknown ones as compatibility consumers.
+    if ( function_exists( 'wp_get_mu_plugins' ) && defined( 'WPMU_PLUGIN_DIR' ) ) {
+        $own = wp_normalize_path( WPMU_PLUGIN_DIR . '/brendy-cms.php' );
+        foreach ( wp_get_mu_plugins() as $file ) {
+            if ( $own !== wp_normalize_path( $file ) ) { return false; }
+        }
+    }
+    // Drop-ins may implement caching, database integration or other runtime behavior
+    // without appearing in the active plugin list. Never suppress their dependencies.
+    if ( defined( 'WP_CONTENT_DIR' ) ) {
+        foreach ( array( 'advanced-cache.php', 'object-cache.php', 'db.php', 'sunrise.php', 'maintenance.php' ) as $dropin ) {
+            if ( file_exists( WP_CONTENT_DIR . '/' . $dropin ) || is_link( WP_CONTENT_DIR . '/' . $dropin ) ) { return false; }
+        }
+    }
+    return true;
+}
+function brendy_clean_public_theme() {
+    return ! is_multisite() && 'brendy-starter' === get_stylesheet() && brendy_only_local_extensions();
+}
+function brendy_sitemap_url( $url, $path ) {
+    if ( ! is_string( $path ) || ! preg_match( '#^/?wp-sitemap(?:-[a-z]+(?:-[a-z0-9_-]+)?-[1-9][0-9]*)?\.xml$#D', $path ) || ! brendy_clean_public_theme() ) { return $url; }
+    return preg_replace( '#/wp-sitemap(?=(?:-[a-z0-9_-]+)?\.xml$)#D', '/sitemap', $url, 1 ) ?? $url;
+}
+add_filter( 'home_url', 'brendy_sitemap_url', 99, 2 );
+// Existing rewrite tables may predate the alias. Resolve only exact reserved sitemap routes.
+add_action( 'parse_request', static function ( $request ) {
+    if ( ! brendy_clean_public_theme() || ! in_array( $_SERVER['REQUEST_METHOD'] ?? 'GET', array( 'GET', 'HEAD' ), true ) ) { return; }
+    $path = $request->request;
+    if ( 'sitemap.xml' === $path ) { $request->query_vars = array( 'sitemap' => 'index' ); }
+    elseif ( preg_match( '#^sitemap-([a-z]+)(?:-([a-z0-9_-]+))?-([1-9][0-9]*)\.xml$#D', $path, $match ) ) {
+        $request->query_vars = array( 'sitemap' => $match[1], 'sitemap-subtype' => $match[2] ?? '', 'paged' => $match[3] );
+    }
+}, 20 );
+// Avoid printing the built-in comment/RSS discovery links on the original theme.
+add_action( 'template_redirect', static function () {
+    if ( ! brendy_clean_public_theme() ) { return; }
+    remove_action( 'wp_head', 'feed_links', 2 );
+    remove_action( 'wp_head', 'feed_links_extra', 3 );
+    // On archive/search/404 views the starter renders excerpts only. Preserve styles when
+    // any queried post uses blocks or shortcodes, and on plugin/custom-theme installations.
+    if ( is_singular() ) { return; }
+    global $wp_query;
+    foreach ( $wp_query->posts ?? array() as $post ) {
+        if ( ! $post instanceof WP_Post || has_blocks( $post ) || ! brendy_public_plain_content( $post->post_content ) || ! brendy_public_plain_content( $post->post_excerpt ) ) { return; }
+    }
+    foreach ( array( 'wp_enqueue_global_styles', 'wp_enqueue_stored_styles', 'wp_enqueue_classic_theme_styles' ) as $callback ) {
+        remove_action( 'wp_enqueue_scripts', $callback ); remove_action( 'wp_footer', $callback, 1 );
+    }
+    remove_action( 'wp_head', 'wp_print_font_faces', 50 );
+    add_action( 'wp_enqueue_scripts', static function () {
+        foreach ( array( 'wp-block-library', 'wp-block-library-theme', 'global-styles', 'classic-theme-styles', 'wp-emoji-styles' ) as $handle ) { wp_dequeue_style( $handle ); }
+        wp_dequeue_script( 'wp-embed' );
+    }, PHP_INT_MAX );
+}, 22 );
+
+// A user-selected icon always takes precedence. The fallback is our own square mark.
+add_action( 'login_head', static function () {
+    if ( ! has_site_icon() ) { echo '<link rel="icon" type="image/svg+xml" href="' . esc_url( brendy_route_url( WPMU_PLUGIN_URL . '/brendy-cms/mark.svg' ) ) . '">' . "\n"; }
+}, 10 );
+
+// Preserve third-party redirect attribution, replace only the original core default.
+add_filter( 'x_redirect_by', static function ( $name ) { return 'WordPress' === $name ? 'Brendy:CMS' : $name; }, 99 );
+
+// Use a consistent title even when an existing localization translates the core product name.
+add_filter( 'login_title', static function ( $title, $screen_title ) {
+    return esc_html( wp_strip_all_tags( $screen_title ) ) . ' &lsaquo; ' . esc_html( get_bloginfo( 'name' ) ) . ' &#8212; Brendy:CMS';
+}, 100, 2 );

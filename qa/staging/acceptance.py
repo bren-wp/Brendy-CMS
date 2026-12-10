@@ -1,0 +1,137 @@
+#!/usr/bin/env python3
+"""Destructive functional scenarios ONLY for a newly created disposable loopback installation."""
+import os, sys, secrets, zipfile, io, json, subprocess
+from mail_link import recovery_link, sender_branded
+from urllib.parse import urlsplit, urljoin, parse_qs
+from playwright.sync_api import sync_playwright
+
+def require(condition, label):
+    if not condition: raise AssertionError(label)
+    print('PASS',label,flush=True)
+
+def fixture(kind):
+    b=io.BytesIO()
+    with zipfile.ZipFile(b,'w',zipfile.ZIP_DEFLATED) as z:
+        if kind=='plugins':
+            z.writestr('brendy-qa-fixture/fixture.php', '''<?php
+/* Plugin Name: Brendy QA Fixture
+Version: 1.0.0
+Author: Brendigo */
+if (!defined('ABSPATH')) exit;
+add_action('admin_menu', static function(){add_menu_page('QA integracija','QA integracija','manage_options','qa-integration',static function(){echo '<div class="wrap"><h1 id="qa-integration">QA integracija</h1></div>';});});
+add_action('rest_api_init', static function(){register_rest_route('qa-integration/v1','/check',array('methods'=>array('GET','POST'),'permission_callback'=>'__return_true','callback'=>static function($request){return array('qa'=>true,'method'=>$request->get_method());}));});
+add_filter('plugin_action_links_brendy-qa-fixture/fixture.php',static function($links){$links[]='<a href="'.esc_url(admin_url('admin.php?page=qa-integration')).'">QA postavke</a>';return $links;});
+add_filter('manage_posts_columns',static function($columns){$columns['qa_extra']='QA stupac';return $columns;});
+''')
+        elif kind=='child':
+            z.writestr('brendy-qa-child/style.css','/* Theme Name: Brendy QA Child\nTemplate: brendy-starter\nVersion: 1.0.0\nAuthor: Brendigo */\n:root{--qa-child:1}')
+        elif kind=='block':
+            z.writestr('brendy-qa-block/style.css','/* Theme Name: Brendy QA Block\nVersion: 1.0.0\nAuthor: Brendigo */')
+            z.writestr('brendy-qa-block/templates/index.html','<!-- wp:heading --><h2 class="wp-block-heading">Brendy QA Block Theme</h2><!-- /wp:heading -->')
+            z.writestr('brendy-qa-block/theme.json',json.dumps({'version':3,'settings':{'layout':{'contentSize':'800px'}}}))
+        else:
+            z.writestr('brendy-qa-theme/style.css','/* Theme Name: Brendy QA Theme\nVersion: 1.0.0\nAuthor: Brendigo */')
+            z.writestr('brendy-qa-theme/index.php','<?php if (!defined("ABSPATH")) exit; ?><!doctype html><html><head><title>QA</title></head><body>Brendy QA Theme</body></html>')
+    return b.getvalue()
+
+def run():
+    base=os.environ['BRENDY_QA_URL'].rstrip('/')+'/'
+    u=urlsplit(base)
+    if u.scheme!='http' or u.hostname!='127.0.0.1' or u.path!='/' or os.environ.get('BRENDY_QA_DISPOSABLE')!='1': raise ValueError('Disposable loopback environment required.')
+    password=secrets.token_urlsafe(27)+'Aa9!'; user='brendyqaadmin'; marker='Brendy QA '+secrets.token_hex(5)
+    stage='bootstrap'
+    with sync_playwright() as pw:
+        browser=pw.chromium.launch(executable_path=os.environ.get('BRENDY_QA_CHROMIUM','/usr/bin/chromium'),args=['--no-sandbox'])
+        ctx=browser.new_context();page=ctx.new_page();page.set_default_timeout(20000)
+        # Do not let browser follow external assets or send test data beyond the disposable origin.
+        ctx.route('**/*',lambda route: route.continue_() if urlsplit(route.request.url).netloc==u.netloc else route.abort())
+        def go(path):
+            response=page.goto(urljoin(base,path),wait_until='domcontentloaded',timeout=90000)
+            if not response or response.status>=400: raise AssertionError('Unexpected HTTP status')
+        def form(action): return page.locator(f'form:has(input[name="action"][value="{action}"])')
+        def workspace(module):
+            go('admin/admin.php?page=brendy-'+module);page.locator('.b-app').wait_for()
+            require(page.locator('.b-main h1').count()==1,'workspace '+module)
+        try:
+            stage='database configuration';go('admin/setup-config.php?step=1');require(page.locator('.b-install-main').count()==1 and page.locator('script,link[rel=stylesheet]').count()==0,'native setup view without legacy assets')
+            for k,v in {'dbname':'brendy_qa','uname':'brendy_qa','pwd':os.environ['BRENDY_QA_DB_PASSWORD'],'dbhost':'db','prefix':'brendy_'}.items(): page.locator('#'+k).fill(v)
+            page.locator('form:has(#dbname) input[type=submit], form:has(#dbname) button[type=submit]').first.click();page.wait_for_load_state('domcontentloaded',timeout=90000)
+            require(page.locator('a[href*="install.php"]').count()>0,'database credentials accepted')
+            stage='installation';go('admin/install.php?step=1');require(page.locator('.b-install-main').count()==1 and page.locator('script,link[rel=stylesheet]').count()==0,'native site installer without legacy assets')
+            page.locator('#weblog_title').fill('Brendy QA Site');page.locator('#user_login').fill(user)
+            page.locator('#pass1').fill(password);page.locator('#pass2').fill(password);page.locator('#admin_email').fill('qa@example.invalid')
+            if page.locator('#blog_public').count():page.locator('#blog_public').uncheck()
+            if page.locator('#blog-public').count():page.locator('#blog-public').check()
+            if page.locator('input[name=pw_weak]').is_visible():page.locator('input[name=pw_weak]').check()
+            page.locator('#submit').click(timeout=30000);page.wait_for_load_state('domcontentloaded',timeout=90000)
+            stage='public homepage';go('');require(page.locator('#content').count()==1 and 'Powered by Brendigo' in page.content(),'installed starter renders real homepage')
+            stage='unauthenticated admin';go('admin/');require(page.locator('#loginform').count()==1,'anonymous administrator request redirected to login')
+            stage='recovery public views';go('login?action=lostpassword');require(page.locator('#lostpasswordform').count()==1,'native recovery request');go('login?action=resetpass');require(page.locator('#lostpasswordform').count()==1,'missing recovery token rejected');go('login?checkemail=confirm');require('Provjerite e-poštu' in page.locator('h1').inner_text(),'native recovery confirmation');go('login');
+            stage='invalid credentials';page.locator('#user_login').fill(user);page.locator('#user_pass').fill('wrong-'+secrets.token_hex(8));page.locator('#brendy-submit, #wp-submit').click();page.wait_for_load_state('domcontentloaded');require(page.locator('#loginform').count()==1,'incorrect password denied')
+            stage='valid credentials';page.locator('#user_login').fill(user);page.locator('#user_pass').fill(password);page.locator('#brendy-submit, #wp-submit').click();page.locator('.b-app').wait_for(timeout=60000);require(any(c['name'].startswith('brendy_session_') for c in ctx.cookies()),'real administrator session cookie')
+            stage='workspace views'
+            for mod in ('overview','studio','create','pages','posts','categories','tags','accounts','media','themes','plugins','settings','reading','permalinks','navigation','seo','security','updates'): workspace(mod)
+            stage='native entry routes'
+            for path,target in [('admin/post-new.php','create'),('admin/post-new.php?post_type=page','create'),('admin/edit.php?post_type=post','posts'),('admin/plugin-install.php?tab=popular','plugins'),('admin/theme-install.php','themes'),('admin/options-reading.php','reading'),('admin/options-permalink.php','permalinks'),('admin/options-media.php','settings'),('admin/edit-tags.php?taxonomy=category','categories'),('admin/edit-tags.php?taxonomy=post_tag','tags'),('admin/users.php','accounts'),('admin/user-new.php','accounts')]:
+                go(path);require(parse_qs(urlsplit(page.url).query).get('page')==['brendy-'+target] and page.locator('.b-app').count()==1,'native entry '+target)
+            stage='draft';workspace('create');f=form('brendy_create_draft');f.locator('input[name=title]').fill(marker);f.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded');qid=parse_qs(urlsplit(page.url).query).get('id',[''])[0];require(qid.isdigit(),'new draft ID from real database')
+            stage='native draft entry';go('admin/post.php?post='+qid+'&action=edit');require(parse_qs(urlsplit(page.url).query).get('page')==['brendy-studio'],'native editor entry for draft');
+            stage='save';f=form('brendy_save_page');f.locator('#b-visual').fill(marker+' sadržaj');f.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded');require('state=saved' in page.url and marker+' sadržaj' in page.locator('#b-content').input_value(),'saved content read from database')
+            stage='publish';f=form('brendy_publish_draft');f.locator('input[name=confirmed]').check();f.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded');require('state=saved' in page.url,'draft published through explicit confirmation')
+            anon=browser.new_context();pub=anon.new_page();response=pub.goto(urljoin(base,'?page_id='+qid),wait_until='domcontentloaded');require(response.status==200 and marker+' sadržaj' in pub.locator('#entry-content').inner_text(),'anonymous public content persists');anon.close()
+            stage='inline editor';go('?brendy_edit=1');page.locator('#brendy-inline-data').wait_for(state='attached');data=page.locator('#brendy-inline-data').evaluate('(e)=>JSON.parse(e.textContent)');model=data['model'];model['sections'][0]['items'][0]['text']=marker+' inline'
+            payload={'action':'brendy_inline_save','id':str(data['id']),'nonce':data['nonce'],'revision':data['revision'],'title':'Početna','model':json.dumps(model,ensure_ascii=False,separators=(',',':'))}
+            response=ctx.request.post(urljoin(base,'admin/admin-ajax.php'),form=payload);require(response.status==200 and response.json().get('success') is True,'inline editor writes to real database');go('');require(marker+' inline' in page.locator('#entry-content').inner_text(),'inline changes survive reload')
+            stage='homepage settings';workspace('reading');f=form('brendy_reading_save');f.locator('select[name=mode]').select_option('page');f.locator('select[name=front]').select_option(qid);f.locator('select[name=posts]').select_option('0');f.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded');require('saved=1' in page.url,'homepage options saved');go('');require(marker+' sadržaj' in page.locator('#entry-content').inner_text(),'homepage selection persisted in real database');workspace('reading');f=form('brendy_reading_save');f.locator('select[name=front]').select_option(str(data['id']));f.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded');require('saved=1' in page.url,'original homepage restored');
+            stage='display settings';workspace('reading');f=form('brendy_display_save');original={k:f.locator(f'[name={k}]').input_value() for k in ('posts_per_page','posts_per_rss','rss_use_excerpt','blog_public')};f.locator('[name=posts_per_page]').fill('17');f.locator('[name=posts_per_rss]').fill('7');f.locator('[name=rss_use_excerpt]').select_option('1');f.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded');require('display_saved=1' in page.url,'display settings save');workspace('reading');f=form('brendy_display_save');require(f.locator('[name=posts_per_page]').input_value()=='17' and f.locator('[name=posts_per_rss]').input_value()=='7' and f.locator('[name=rss_use_excerpt]').input_value()=='1','display settings persisted');
+            for k,v in original.items():
+                field=f.locator(f'[name={k}]');field.fill(v) if k.startswith('posts_') else field.select_option(v)
+            f.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded');require('display_saved=1' in page.url,'display settings restored');
+            stage='native media settings';workspace('settings');f=page.locator('form:has(input[name=group][value=media])');original=f.locator('[name=thumbnail_size_w]').input_value();changed='512' if original!='512' else '513';f.locator('[name=thumbnail_size_w]').fill(changed);f.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded');require('extra_saved=media' in page.url,'media settings saved');workspace('settings');f=page.locator('form:has(input[name=group][value=media])');require(f.locator('[name=thumbnail_size_w]').input_value()==changed,'media settings persisted');f.locator('[name=thumbnail_size_w]').fill(original);f.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded');require('extra_saved=media' in page.url,'media setting restored')
+            stage='native clock settings';workspace('settings');f=page.locator('form:has(input[name=group][value=clock])');original=f.locator('[name=date_format]').input_value();changed='d.m.Y.' if original!='d.m.Y.' else 'Y-m-d';f.locator('[name=date_format]').fill(changed);f.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded');require('extra_saved=clock' in page.url,'clock settings saved');workspace('settings');f=page.locator('form:has(input[name=group][value=clock])');require(f.locator('[name=date_format]').input_value()==changed,'clock settings persisted');f.locator('[name=date_format]').fill(original);f.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded');require('extra_saved=clock' in page.url,'clock setting restored')
+            stage='native categories and tags'
+            for kind in ('categories','tags'):
+                workspace(kind);f=form('brendy_taxonomy_save');label='QA-'+secrets.token_hex(5);f.locator('[name=name]').fill(label);f.locator('[name=description]').fill('QA opis');f.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded');require('saved=1' in page.url,'real taxonomy creation '+kind);f=form('brendy_taxonomy_save');require(f.locator('[name=name]').input_value()==label,'taxonomy persists '+kind);f.locator('[name=name]').fill(label+' izmjena');f.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded');require('saved=1' in page.url and form('brendy_taxonomy_save').locator('[name=name]').input_value()==label+' izmjena','real taxonomy edit '+kind)
+            stage='native administrator lifecycle';workspace('accounts');f=form('brendy_account_create');new_login='qa-'+secrets.token_hex(5);f.locator('[name=login]').fill(new_login);f.locator('[name=email]').fill(new_login+'@example.test');f.locator('[name=confirm]').check();f.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded');require('created=1' in page.url,'real administrator creation');row=page.locator('tr').filter(has_text=new_login);require(row.count()==1,'new administrator persisted');f=row.locator('form:has(input[name=action][value=brendy_account_role])');require(f.locator('[name=target]').input_value()=='subscriber','new account has admin role');f.locator('[name=confirm]').check();f.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded');require('saved=1' in page.url,'real administrator revoke');row=page.locator('tr').filter(has_text=new_login);f=row.locator('form:has(input[name=action][value=brendy_account_role])');require(f.locator('[name=target]').input_value()=='administrator','revoked account preserved');f.locator('[name=confirm]').check();f.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded');require('saved=1' in page.url,'real administrator grant')
+            stage='permalink settings';workspace('permalinks');original_pattern=page.locator('.b-panel code').inner_text();presets={'(Jednostavna)':'plain','/%postname%/':'name','/%year%/%monthnum%/%postname%/':'month','/%year%/%monthnum%/%day%/%postname%/':'day','/archives/%post_id%':'numeric'};require(original_pattern in presets,'fresh staging uses supported permalink preset');original_choice=presets[original_pattern]
+            for choice in ('plain','name',original_choice):
+                workspace('permalinks');f=form('brendy_permalink_save');f.locator('[name=structure]').select_option(choice);f.locator('[name=confirm]').check();f.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded');require('saved=1' in page.url,'native permalink save '+choice);workspace('pages');row=page.locator('tr').filter(has_text=marker).filter(has=page.get_by_role('link',name='Otvori',exact=True));link=row.first.get_by_role('link',name='Otvori',exact=True).get_attribute('href');require(bool(link),'published page URL after permalink change');anon=browser.new_context();pub=anon.new_page();response=pub.goto(link,wait_until='domcontentloaded');require(response.status==200 and marker+' sadržaj' in pub.locator('#entry-content').inner_text(),'public page remains reachable '+choice);anon.close()
+            stage='package lifecycle'
+            for kind,key in [('plugins','brendy-qa-fixture/fixture.php'),('themes','brendy-qa-theme')]:
+                workspace(kind);f=page.locator('form:has(input[name=operation][value=upload])');f.locator('input[type=file]').set_input_files({'name':'brendy-qa.zip','mimeType':'application/zip','buffer':fixture(kind)});f.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded',timeout=90000);require('package_status=installed' in page.url,'real ZIP install '+kind)
+                f=page.locator(f'form:has(input[name=package_id][value="{key}"])');f.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded');require('package_status=activated' in page.url,'real activation '+kind)
+                if kind=='plugins':
+                    go('admin/index.php?brendy_advanced=1');require(page.locator('#adminmenu').count()==1,'compatibility dashboard renders native menus');page.get_by_role('link',name='QA integracija',exact=True).first.click();page.locator('#qa-integration').wait_for();require(page.locator('#qa-integration').count()==1,'imported plugin own admin page');go('admin/edit.php');require(page.locator('#qa_extra').count()>0,'imported plugin post column preserved');response=ctx.request.get(urljoin(base,'api/qa-integration/v1/check'));require(response.status==200 and response.json().get('qa') is True,'imported plugin REST endpoint works');response=ctx.request.post(urljoin(base,'wp-json/qa-integration/v1/check'),data={'test':True});require(response.status==200 and response.json().get('method')=='POST','legacy REST POST alias works');go('admin/plugins.php');require(page.get_by_role('link',name='QA postavke',exact=True).count()==1,'imported plugin settings action preserved');workspace('plugins')
+                    f=page.locator(f'form:has(input[name=package_id][value="{key}"])');f.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded');require('package_status=deactivated' in page.url,'real plugin deactivation')
+                else:
+                    go('');require('Brendy QA Theme' in page.locator('body').inner_text(),'imported classic theme renders');workspace('themes')
+                    f=page.locator('form:has(input[name=package_id][value="brendy-starter"])');f.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded');require('package_status=activated' in page.url,'restore Brendy:Starter')
+            stage='child and block theme lifecycle'
+            for kind,key in [('child','brendy-qa-child'),('block','brendy-qa-block')]:
+                workspace('themes');f=page.locator('form:has(input[name=operation][value=upload])');f.locator('input[type=file]').set_input_files({'name':key+'.zip','mimeType':'application/zip','buffer':fixture(kind)});f.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded',timeout=90000);require('package_status=installed' in page.url,'real ZIP install '+kind)
+                f=page.locator(f'form:has(input[name=package_id][value="{key}"])');f.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded');require('package_status=activated' in page.url,'real activation '+kind)
+                go('')
+                if kind=='child':
+                    require(page.locator('.site-header').count()==1 and 'Powered by Brendigo' in page.locator('.site-footer').inner_text(),'child inherits Brendy shell')
+                    require(page.locator('link[href*="brendy-starter/style.css"]').count()==1 and page.locator('link[href*="brendy-qa-child/style.css"]').count()==1,'child and parent styles available')
+                    require(page.locator('html').evaluate('(e)=>getComputedStyle(e).getPropertyValue("--qa-child").trim()')=='1','child stylesheet applies')
+                else:
+                    require(page.get_by_role('heading',name='Brendy QA Block Theme').count()==1,'imported block theme renders')
+                workspace('themes');f=page.locator('form:has(input[name=package_id][value="brendy-starter"])');f.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded');require('package_status=activated' in page.url,'restore Brendy:Starter after '+kind)
+            stage='logout';page.locator('.b-sidefoot a').first.click();page.wait_for_load_state('domcontentloaded');go('admin/');require(page.locator('#loginform').count()==1,'logout invalidates admin session')
+            stage='real password reset request';go('login?action=lostpassword');page.locator('#lostpasswordform #user_login').fill(user);page.locator('#lostpasswordform button[type=submit]').click();page.wait_for_load_state('domcontentloaded');require('Provjerite e-poštu' in page.locator('h1').inner_text(),'real recovery request accepted')
+            stage='captured recovery message';mail_cmd=json.loads(os.environ['BRENDY_QA_MAIL_COMMAND']);raw=subprocess.run(mail_cmd,check=True,capture_output=True,timeout=20).stdout;link=recovery_link(raw,base,user);require(bool(link),'actual test-only email contains neutral same-origin reset link')
+            stage='valid recovery key';go(link);require(page.locator('#resetpassform').count()==1,'database-backed key accepted');require('key=' not in urlsplit(page.url).query,'reset key removed from browser URL')
+            new_password=secrets.token_urlsafe(27)+'Aa9!';page.locator('#pass1').fill(new_password);page.locator('#pass2').fill(new_password+'mismatch');page.locator('#resetpassform button[type=submit]').click();page.wait_for_load_state('domcontentloaded');require(page.locator('#resetpassform').count()==1,'mismatched reset password denied')
+            stage='password change';page.locator('#pass1').fill(new_password);page.locator('#pass2').fill(new_password);page.locator('#resetpassform button[type=submit]').click();page.wait_for_load_state('domcontentloaded');require(page.locator('#resetpassform').count()==0,'reset form closed after password change')
+            stage='reset replay';go(link);require(page.locator('#lostpasswordform').count()==1 and page.locator('#resetpassform').count()==0,'used recovery key rejected')
+            stage='old password rejected';go('login');page.locator('#user_login').fill(user);page.locator('#user_pass').fill(password);page.locator('#brendy-submit, #wp-submit').click();page.wait_for_load_state('domcontentloaded');require(page.locator('#loginform').count()==1,'previous password denied')
+            stage='new password authentication';page.locator('#user_login').fill(user);page.locator('#user_pass').fill(new_password);page.locator('#brendy-submit, #wp-submit').click();page.locator('.b-app').wait_for(timeout=60000);require(any(c['name'].startswith('brendy_session_') for c in ctx.cookies()),'new password creates real administrator session');page.locator('.b-sidefoot a').first.click();page.wait_for_load_state('domcontentloaded');go('admin/');require(page.locator('#loginform').count()==1,'final logout invalidates administrator session')
+            stage='email identity';require(sender_branded(raw),'clean installation uses branded default sender')
+            print('FUNCTIONAL STAGING SCENARIOS PASSED (not full security acceptance).',flush=True)
+            return 0
+        except Exception as e:
+            # Never include credentials, cookies, HTML dumps, request payloads or browser exceptions in logs.
+            print('FAIL stage:',stage,'type:',type(e).__name__,flush=True);return 1
+        finally: browser.close()
+if __name__=='__main__': sys.exit(run())

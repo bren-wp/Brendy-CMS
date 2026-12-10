@@ -1,0 +1,2 @@
+/mnt/data/work/fixture/native-extra-settings.html: bez provjeravanih oznaka
+Provjereno: 1; s nalazima: 0.

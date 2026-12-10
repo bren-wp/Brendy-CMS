@@ -1,0 +1,45 @@
+PASS opt-in required 320
+PASS raw and invalid draft stored without nonce 320
+PASS no automatic restore 320
+PASS reload recovers unsaved conflicts 320
+PASS conflicted recovery cannot save 320
+PASS acknowledged save clears owned copy 320
+PASS stale copy cannot restore 320
+PASS stale copy export is exact 320
+PASS explicit discard 320
+PASS other tab copy preserved 320
+PASS responsive and no runtime error 320
+PASS opt-in required 390
+PASS raw and invalid draft stored without nonce 390
+PASS no automatic restore 390
+PASS reload recovers unsaved conflicts 390
+PASS conflicted recovery cannot save 390
+PASS acknowledged save clears owned copy 390
+PASS stale copy cannot restore 390
+PASS stale copy export is exact 390
+PASS explicit discard 390
+PASS other tab copy preserved 390
+PASS responsive and no runtime error 390
+PASS opt-in required 768
+PASS raw and invalid draft stored without nonce 768
+PASS no automatic restore 768
+PASS reload recovers unsaved conflicts 768
+PASS conflicted recovery cannot save 768
+PASS acknowledged save clears owned copy 768
+PASS stale copy cannot restore 768
+PASS stale copy export is exact 768
+PASS explicit discard 768
+PASS other tab copy preserved 768
+PASS responsive and no runtime error 768
+PASS opt-in required 1280
+PASS raw and invalid draft stored without nonce 1280
+PASS no automatic restore 1280
+PASS reload recovers unsaved conflicts 1280
+PASS conflicted recovery cannot save 1280
+PASS acknowledged save clears owned copy 1280
+PASS stale copy cannot restore 1280
+PASS stale copy export is exact 1280
+PASS explicit discard 1280
+PASS other tab copy preserved 1280
+PASS responsive and no runtime error 1280
+TOTAL 44

@@ -1,0 +1,29 @@
+import os
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+out=Path(os.environ['BRENDY_QA_OUTPUT']);n=0
+def check(value,label):
+ global n
+ assert value,label
+ n+=1;print('PASS',label)
+with sync_playwright() as pw:
+ browser=pw.chromium.launch(executable_path=os.environ.get('BRENDY_QA_CHROMIUM','/usr/bin/chromium'),args=['--no-sandbox'])
+ for name in ('database','site'):
+  for width in (320,390,1280):
+   page=browser.new_page(viewport={'width':width,'height':900});page.route('**/*',lambda route:route.abort());page.set_content((out/f'native-install-{name}.html').read_text())
+   check(page.evaluate('document.documentElement.scrollWidth <= innerWidth'),f'{name} responsive {width}')
+   check(page.locator('script,link[rel=stylesheet]').count()==0,f'{name} no external scripts/styles {width}')
+   if name=='database':
+    fields={'dbname':'qa_database','uname':'qa_user','pwd':'  exact QA password  ','dbhost':'localhost','prefix':'brendy_'}
+    check(page.get_by_label('Lozinka baze',exact=True).input_value()=='',f'database password blank {width}')
+   else:
+    fields={'weblog_title':'QA Site','user_name':'qa-admin','admin_password':'QA-example-password','admin_password2':'QA-example-password','admin_email':'qa@example.test'}
+    check(page.get_by_label('Lozinka administratora',exact=True).input_value()=='' and page.get_by_label('Ponovite lozinku',exact=True).input_value()=='',f'administrator passwords blank {width}')
+   for field,value in fields.items():page.locator(f'[name="{field}"]').fill(value)
+   page.evaluate('''()=>document.querySelector('form').addEventListener('submit',e=>{e.preventDefault();window.fixtureSubmission=Object.fromEntries(new FormData(e.target));})''')
+   page.locator('form :is(button,input)[type=submit]').click()
+   data=page.evaluate('window.fixtureSubmission')
+   check(all(data[k]==v for k,v in fields.items()) and data['language']=='hr',f'{name} original POST contract {width}')
+   page.close()
+ browser.close()
+print('TOTAL',n)
