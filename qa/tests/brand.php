@@ -42,4 +42,72 @@ $mu[]=WPMU_PLUGIN_DIR.'/external-integration.php';
 check(!brendy_clean_public_theme(),'external must-use plugin triggers compatibility');
 $removed=[];foreach(array_slice($hooks['init'],0,4) as $callback){$callback();}
 check($removed===[],'must-use integration retains discovery and runtime hooks');
+// Exercise the real node API, including partial updates and preserved extension children.
+function wp_parse_args($args,$defaults=[]){return array_merge($defaults,(array)$args);}
+function admin_url($path=''){return 'https://example.test/admin/'.$path;}
+require ABSPATH.'wp-includes/class-wp-admin-bar.php';
+$bar=new WP_Admin_Bar();
+$bar->add_node(['id'=>'wp-logo','title'=>'Original core','icon'=>'core-admin/wordpress','meta'=>['menu_title'=>'Original core']]);
+$bar->add_group(['id'=>'wp-logo-external','parent'=>'wp-logo']);
+$bar->add_node(['id'=>'about','parent'=>'wp-logo','title'=>'Original about']);
+$bar->add_node(['id'=>'wporg','parent'=>'wp-logo-external','title'=>'Original external']);
+$bar->add_node(['id'=>'qa-direct','parent'=>'wp-logo','title'=>'Extension direct']);
+$bar->add_node(['id'=>'qa-group','parent'=>'wp-logo-external','title'=>'Extension grouped']);
+$bar->add_node(['id'=>'qa-nested','parent'=>'about','title'=>'Extension nested','href'=>'/admin/custom.php']);
+$bar->add_node(['id'=>'qa-other','title'=>'Other extension']);
+$bar->add_node(['id'=>'comments','title'=>'Comments']);
+$hooks['admin_bar_menu'][0]($bar);
+$brand=$bar->get_node('wp-logo');
+check($brand->title==='Brendy:CMS'&&$brand->href===admin_url()&&$brand->icon===false&&$brand->meta['menu_title']==='Brendy:CMS','toolbar core identifier retained and visible brand replaced');
+check(!$bar->get_node('about')&&!$bar->get_node('wporg')&&!$bar->get_node('comments'),'stock promotion and existing comments policy preserved');
+check($bar->get_node('qa-direct')->parent==='wp-logo'&&$bar->get_node('qa-group')->parent==='wp-logo-external','direct and grouped extension children retained');
+check($bar->get_node('qa-nested')->parent==='wp-logo'&&$bar->get_node('qa-nested')->href==='/admin/custom.php','child of removed stock item reparented without changing URL');
+check($bar->get_node('qa-other')->title==='Other extension','unrelated extension node unchanged');
+$hooks['admin_bar_menu'][0]($bar);
+check($bar->get_node('qa-direct')->parent==='wp-logo'&&$bar->get_node('qa-nested')->parent==='wp-logo','toolbar branding idempotent');
+// Frontend toolbar and taxonomy discovery must not force-enable disabled preferences.
+$logged_in=true;$toolbar_visible=false;$inline_css=[];
+function is_user_logged_in(){return $GLOBALS['logged_in'];}
+function is_admin_bar_showing(){return $GLOBALS['toolbar_visible'];}
+function wp_add_inline_style($handle,$css){$GLOBALS['inline_css'][]=[$handle,$css];}
+$mu=[WPMU_PLUGIN_DIR.'/brendy-cms.php'];$theme='brendy-starter';$opts['active_plugins']=[];$_GET=[];
+$pref=$hooks['show_admin_bar'][0];
+check(!$pref(true),'clean starter keeps original public shell');
+$opts['active_plugins']=['third-party/main.php'];
+check($pref(true)&&!$pref(false),'extension toolbar respects existing user preference');
+$_GET=['brendy_edit'=>'1'];check(!$pref(true),'native inline editor avoids competing toolbars');$_GET=[];
+$logged_in=false;check(!$pref(true),'anonymous visitors never gain toolbar through branding');$logged_in=true;
+$opts['active_plugins']=[];$theme='imported-block-theme';check($pref(true),'imported theme keeps authorized toolbar');
+brendy_frontend_toolbar_style();check($inline_css===[],'hidden toolbar loads no extra styles');
+$toolbar_visible=true;brendy_frontend_toolbar_style();
+check(count($inline_css)===1&&$inline_css[0][0]==='admin-bar'&&str_contains($inline_css[0][1],'#wpadminbar')&&!str_contains($inline_css[0][1],'.wp-core-ui'),'frontend CSS scoped to core toolbar handle');
+foreach(['feed_links_extra_show_category_feed','feed_links_extra_show_tag_feed'] as $hook){
+    $cb=$hooks[$hook][0];check($cb(true)&&!$cb(false),'imported theme feed preference '.$hook);
+    $theme='brendy-starter';check(!$cb(true),'clean starter suppresses '.$hook);
+    $theme='imported-block-theme';
+}
+// Branding must not discard headers owned by imported integrations.
+$theme='imported-block-theme';$opts['active_plugins']=[];
+check(brendy_public_identity_headers($headers)===$headers,'imported theme identity and discovery headers preserved');
+$theme='brendy-starter';$opts['active_plugins']=['third-party/main.php'];
+check(brendy_public_identity_headers($headers)===$headers,'third-party plugin headers preserved');
+$opts['active_plugins']=[];$multi=true;
+check(brendy_public_identity_headers($headers)===$headers,'multisite headers preserved');
+$multi=false;
+check(!isset(brendy_public_identity_headers($headers)['x-PINGBACK']),'clean starter still suppresses platform headers');
+check(count($hooks['admin_footer_text'])===1 && $hooks['admin_footer_text'][0]()===brendy_brand_credit(),'single branded administration credit');
+check(str_contains(brendy_brand_credit(),'Powered by Brendigo') && str_contains(brendy_brand_credit(),'https://brendigo.com') && str_contains(brendy_brand_credit(),'noopener noreferrer'),'official branded credit with safe external link');
+check($hooks['login_headerurl'][0]()==='https://brendigo.com','fallback login uses official brand website');
+ob_start();$hooks['login_footer'][0]();$credit=ob_get_clean();
+check(str_contains($credit,brendy_brand_credit()),'fallback login uses same branded credit');
+// The fallback mark must not override a user-configured icon or extension-owned admin head.
+define('WPMU_PLUGIN_URL','https://example.test:8443/site/wp-content/mu-plugins');
+function has_site_icon(){return $GLOBALS['qa_site_icon'];}
+function esc_url($url){return htmlspecialchars($url,ENT_QUOTES);}
+$opts['siteurl']='https://example.test:8443/site';$theme='brendy-starter';$opts['active_plugins']=[];$qa_site_icon=false;
+ob_start();brendy_fallback_site_icon();$mark=ob_get_clean();
+check(str_contains($mark,'/site/cms-assets/content/mu-plugins/brendy-cms/mark.svg'),'fallback uses neutral Brendy icon URL');
+ob_start();brendy_admin_fallback_site_icon();check(ob_get_clean()===$mark,'first-party native administration has fallback icon');
+$qa_site_icon=true;ob_start();brendy_fallback_site_icon();check(ob_get_clean()==='','configured site icon wins');
+$qa_site_icon=false;$opts['active_plugins']=['third-party/main.php'];ob_start();brendy_admin_fallback_site_icon();check(ob_get_clean()==='','third-party admin head preserved');
 echo "TOTAL $n\n";

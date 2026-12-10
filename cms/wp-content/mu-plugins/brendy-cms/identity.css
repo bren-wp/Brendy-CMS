@@ -6,7 +6,8 @@ body.wp-admin {background:var(--brendy-paper);color:var(--brendy-ink)}
 #adminmenu a:hover,#adminmenu li.menu-top:hover,#adminmenu li.opensub>a.menu-top {color:#b5f5ee;background:#20364f}
 #adminmenu div.wp-menu-image:before {color:#a8c0d3}
 #adminmenu .current div.wp-menu-image:before,#adminmenu .wp-has-current-submenu div.wp-menu-image:before {color:white}
-#wpadminbar #wp-admin-bar-brendy-brand>.ab-item {font-weight:750;letter-spacing:-.03em;color:#e3fbfa;padding:0 15px}
+#wpadminbar #wp-admin-bar-wp-logo>.ab-item {font-weight:750;letter-spacing:-.03em;color:#e3fbfa}
+@media (min-width:783px){#wpadminbar #wp-admin-bar-wp-logo>.ab-item{padding:0 15px}}
 .wrap h1,.wrap h2 {letter-spacing:-.025em;color:var(--brendy-ink)}
 .wp-core-ui .button-primary {background:var(--brendy-teal);border-color:var(--brendy-teal);color:white;border-radius:6px;box-shadow:none}
 .wp-core-ui .button-primary:hover,.wp-core-ui .button-primary:focus {background:#065f63;border-color:#065f63;color:white}
@@ -22,3 +23,16 @@ body.login {background:linear-gradient(145deg,#e5f1f3,#f3f6f9 52%,#edeaf6);color
 .login .message,.login .success {border-left-color:var(--brendy-teal)}
 .brendy-credit{text-align:center;margin:20px 0;color:#516477}.brendy-credit a{color:#087c80;text-decoration:none;font-weight:650}.brendy-upload{max-width:900px}.brendy-upload .wp-upload-form{background:#fff;border:1px solid #d8e2eb;border-radius:10px;padding:24px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}.brendy-upload .upload-plugin{display:block!important}.options-general-php tr:has(#users_can_register),.options-general-php tr:has(#default_role),.user-edit-php .user-admin-color-wrap,.profile-php .user-admin-color-wrap{display:none!important}.login #nav a[href*="action=register"]{display:none}
 .brendy-native-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px;margin:0 0 15px -20px;background:#fff;border-bottom:1px solid #d8e2eb}.brendy-native-top a{color:#056367;text-decoration:none;font-size:14px}.brendy-native-top strong{letter-spacing:-.03em}.brendy-native-top a:focus-visible{outline:2px solid #087c80;outline-offset:3px}
+
+/* Native editor chrome: replace only the stock SVG in the pre-publication site card.
+   A configured site icon is an img and is deliberately untouched. The editing canvas,
+   third-party block content, SVG controls and document styles remain unchanged. */
+body.block-editor-page .editor-post-publish-panel__prepublish .components-site-card svg.components-site-icon {
+    background: url(mark.svg) center / contain no-repeat;
+    border-radius: 8px;
+}
+body.block-editor-page .editor-post-publish-panel__prepublish .components-site-card svg.components-site-icon > * { opacity: 0; }
+body.block-editor-page .editor-post-publish-panel__prepublish .components-site-card {
+    border-color: var(--brendy-line);
+    color: var(--brendy-ink);
+}

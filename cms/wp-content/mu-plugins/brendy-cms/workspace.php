@@ -13,23 +13,40 @@ add_action( 'admin_menu', static function () {
         add_action( 'load-' . $hook, static function () use ( $id ) { brendy_workspace_render( $id ); exit; } );
     }
 }, 20 );
-/** Explicit opt-in to the compatibility dashboard; never grants extra capabilities. */
+/** Explicit opt-in to the branded core dashboard, independent of the active theme.
+ * Retain the third argument for existing integrations; it no longer controls access.
+ */
 function brendy_compatibility_dashboard_requested( $method, array $query, $clean ) {
-    return ! $clean && 'GET' === $method && array( 'brendy_advanced' => '1' ) === $query;
+    return 'GET' === $method && array( 'brendy_advanced' => '1' ) === $query;
+}
+/** Only the plain dashboard landing is replaced. Never discard actions or query data. */
+function brendy_workspace_dashboard_redirect( $method, array $query ) {
+    return 'GET' === $method && array() === $query;
 }
 add_action( 'load-index.php', static function () {
-    if ( current_user_can( 'manage_options' ) && ! is_network_admin() && ! is_user_admin() ) {
-        if ( brendy_compatibility_dashboard_requested( $_SERVER['REQUEST_METHOD'] ?? '', $_GET, brendy_clean_public_theme() ) ) { return; }
+    if ( current_user_can( 'manage_options' ) && ! is_network_admin() && ! is_user_admin()
+        && brendy_workspace_dashboard_redirect( $_SERVER['REQUEST_METHOD'] ?? '', $_GET ) ) {
         wp_safe_redirect( brendy_workspace_url() ); exit;
     }
 } );
 function brendy_icon( $name ) {
-    $paths = array( 'overview' => 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z', 'studio' => 'M3 4h18v16H3z M3 8h18 M9 8v12', 'pages' => 'M6 3h9l5 5v13H6z M14 3v6h6 M9 13h8 M9 17h8', 'media' => 'M3 4h18v16H3z M5 17l5-6 4 4 3-3 4 5 M15 8h.01', 'plugins' => 'M8 3v5 M16 3v5 M5 8h14v4a7 7 0 0 1-14 0z M12 19v3', 'themes' => 'M3 4h18v16H3z M3 8h18 M15 8v12', 'settings' => 'M4 6h16 M4 12h16 M4 18h16 M8 4v4 M16 10v4 M10 16v4', 'updates' => 'M20 11a8 8 0 1 0-3 7 M20 4v7h-7 M12 8v5l3 2', 'external' => 'M13 4h7v7 M20 4l-9 9 M10 4H4v16h16v-6', 'logout' => 'M11 4H4v16h7 M10 12h11 M17 8l4 4-4 4', 'posts' => 'M4 4h16v16H4z M8 8h8 M8 12h8 M8 16h5', 'navigation' => 'M3 5h18 M3 12h18 M3 19h18 M8 3v4 M16 10v4 M8 17v4', 'seo' => 'M15 15l5 5 M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0', 'security' => 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z M8 12l3 3 5-6' );
+    $paths = array( 'overview' => 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z', 'studio' => 'M3 4h18v16H3z M3 8h18 M9 8v12', 'pages' => 'M6 3h9l5 5v13H6z M14 3v6h6 M9 13h8 M9 17h8', 'media' => 'M3 4h18v16H3z M5 17l5-6 4 4 3-3 4 5 M15 8h.01', 'plugins' => 'M8 3v5 M16 3v5 M5 8h14v4a7 7 0 0 1-14 0z M12 19v3', 'themes' => 'M3 4h18v16H3z M3 8h18 M15 8v12', 'settings' => 'M4 6h16 M4 12h16 M4 18h16 M8 4v4 M16 10v4 M10 16v4', 'updates' => 'M20 11a8 8 0 1 0-3 7 M20 4v7h-7 M12 8v5l3 2', 'external' => 'M13 4h7v7 M20 4l-9 9 M10 4H4v16h16v-6', 'logout' => 'M11 4H4v16h7 M10 12h11 M17 8l4 4-4 4', 'posts' => 'M4 4h16v16H4z M8 8h8 M8 12h8 M8 16h5', 'navigation' => 'M3 5h18 M3 12h18 M3 19h18 M8 3v4 M16 10v4 M8 17v4', 'shop' => 'M3 3h2l2 12h11l3-9H6 M9 19h.01 M17 19h.01', 'seo' => 'M15 15l5 5 M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0', 'security' => 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z M8 12l3 3 5-6' );
     return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="' . esc_attr( $paths[$name] ?? $paths['overview'] ) . '"/></svg>';
 }
 function brendy_workspace_links() {
     $links = array( 'overview' => array( 'Pregled', brendy_workspace_url() ), 'studio' => array( 'Vizualni studio', brendy_workspace_url( 'studio' ) ), 'create' => array( 'Novi sadržaj', brendy_workspace_url( 'create', array( 'kind' => 'page' ) ) ), 'pages' => array( 'Stranice', brendy_workspace_url( 'pages' ) ), 'posts' => array( 'Objave', brendy_workspace_url( 'posts' ) ), 'categories' => array( 'Kategorije', brendy_workspace_url( 'categories' ) ), 'tags' => array( 'Oznake', brendy_workspace_url( 'tags' ) ), 'accounts' => array( 'Administratori', brendy_workspace_url( 'accounts' ) ), 'media' => array( 'Medijska zbirka', brendy_workspace_url( 'media' ) ), 'themes' => array( 'Teme', brendy_workspace_url( 'themes' ) ), 'plugins' => array( 'Dodaci', brendy_workspace_url( 'plugins' ) ), 'shop' => array( 'Brendy:Shop', brendy_workspace_url( 'shop' ) ), 'settings' => array( 'Postavke', brendy_workspace_url( 'settings' ) ), 'reading' => array( 'Prikaz naslovnice', brendy_workspace_url( 'reading' ) ), 'permalinks' => array( 'Trajne poveznice', brendy_workspace_url( 'permalinks' ) ), 'navigation' => array( 'Navigacija', brendy_workspace_url( 'navigation' ) ), 'seo' => array( 'SEO centar', brendy_workspace_url( 'seo' ) ), 'security' => array( 'Sigurnosni centar', brendy_workspace_url( 'security' ) ), 'updates' => array( 'Nadogradnje', brendy_workspace_url( 'updates' ) ) );
-    if ( ! brendy_clean_public_theme() ) { $links['compatibility'] = array( 'Kompatibilni radni prostor', admin_url( 'index.php?brendy_advanced=1' ) ); }
+    // Native core tools retain their own capability and request validation.
+    foreach ( array(
+        'import' => array( 'Uvoz sadržaja', 'import.php', 'import' ),
+        'export' => array( 'Izvoz sadržaja', 'export.php', 'export' ),
+        'privacy-export' => array( 'Izvoz osobnih podataka', 'export-personal-data.php', 'export_others_personal_data' ),
+        'privacy-erase' => array( 'Brisanje osobnih podataka', 'erase-personal-data.php', 'erase_others_personal_data' ),
+    ) as $id => $tool ) {
+        if ( current_user_can( $tool[2] ) && ( 'privacy-erase' !== $id || current_user_can( 'delete_users' ) ) ) {
+            $links[$id] = array( $tool[0], admin_url( $tool[1] ) );
+        }
+    }
+    $links['compatibility'] = array( 'Napredni radni prostor', admin_url( 'index.php?brendy_advanced=1' ) );
     return $links;
 }
 function brendy_workspace_render( $page ) {

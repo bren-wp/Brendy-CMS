@@ -4,6 +4,7 @@ error_reporting(E_ALL);
 define('ABSPATH',rtrim(getenv('BRENDY_ROOT'),'/').'/');
 $admin=false;$catalogue_access=false;$product_access=true;$hooks=[];$n=0;
 function add_filter($hook,$callback,...$a){$GLOBALS['hooks'][$hook]=$callback;}
+function add_action($hook,$callback,...$a){add_filter($hook,$callback,...$a);}
 function current_user_can($cap,...$args){return $cap==='manage_options' ? $GLOBALS['admin'] : ($cap==='edit_post' ? $GLOBALS['product_access'] : $GLOBALS['catalogue_access']);}
 class TestErrors {public $errors=[]; function add($code,$msg){$this->errors[$code]=$msg;}}
 function check($ok,$label){if(!$ok)throw new RuntimeException('FAIL '.$label);++$GLOBALS['n'];echo "PASS $label\n";}
@@ -56,4 +57,18 @@ check(str_contains($html,'Test &lt;product&gt;')&&!str_contains($html,'Test <pro
 check(str_contains($html,'<td>0</td>')&&str_contains($html,'shop_page=2'),'native stock and pagination visible');
 $product_access=false;ob_start();brendy_shop_catalogue_render();$html=ob_get_clean();check(!str_contains($html,'A-8'),'per-product authorization enforced');$product_access=true;
 $_GET['shop_page']=['2'];ob_start();brendy_shop_catalogue_render();ob_end_clean();check($last_args['page']===1,'invalid page type uses safe default');
+// Test the adapter against WordPress menu tuple contracts, not a commerce runtime.
+$badge=' <span class="awaiting-mod">3</span>';
+$menu=[55=>['WooCommerce'.$badge,'manage_woocommerce','woocommerce','WooCommerce','menu-top','toplevel_page_woocommerce','data:image/svg+xml;base64,abc'],56=>['WooCommerce Reports','view_woocommerce_reports','external-reports','External title','menu-top','external','dashicons-chart-bar'],57=>['Custom commerce','manage_woocommerce','custom-shop','WooCommerce','menu-top','custom','dashicons-cart']];
+$sub=['woocommerce'=>[['WooCommerce','manage_woocommerce','woocommerce','WooCommerce'],['Settings','manage_woocommerce','wc-settings','Settings'],['WooCommerce extension','read','qa-extension','WooCommerce extension']],'other'=>[['WooCommerce','read','woocommerce','WooCommerce']]];
+check(brendy_shop_brand_menu($menu,$sub,false)===[$menu,$sub],'inactive engine leaves all navigation untouched');
+[$branded,$children]=brendy_shop_brand_menu($menu,$sub,true);
+check($branded[55][0]==='Brendy:Shop'.$badge&&$branded[55][3]==='Brendy:Shop'&&$branded[55][6]==='dashicons-cart','commerce brand replaces stock label and icon while retaining badge');
+check(array_slice($branded[55],1,2)===array_slice($menu[55],1,2)&&array_slice($branded[55],4,2)===array_slice($menu[55],4,2)&&array_keys($branded)===array_keys($menu),'menu capability slug class hook and position retained');
+check($branded[56]===$menu[56]&&$branded[57]===$menu[57],'unrelated top-level menus unchanged');
+check($children['woocommerce'][0]===['Brendy:Shop','manage_woocommerce','woocommerce','Brendy:Shop'],'stock child label branded');
+check(array_slice($children['woocommerce'],1)===array_slice($sub['woocommerce'],1)&&$children['other']===$sub['other'],'extension children and unrelated menus unchanged');
+check(brendy_shop_brand_menu($branded,$children,true)===[$branded,$children],'menu adapter idempotent');
+check(brendy_shop_menu_label('WooCommerce extension')==='WooCommerce extension'&&brendy_shop_menu_label(null)===null,'unrelated or malformed label unchanged');
+check(is_callable($hooks['admin_menu']??null),'branding hook registered');
 echo 'TOTAL '.$n."\n";

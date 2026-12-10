@@ -18,22 +18,35 @@ if ( ! current_user_can( 'import' ) ) {
 // Used in the HTML title tag.
 $title = __( 'Import' );
 
-get_current_screen()->add_help_tab(
-	array(
-		'id'      => 'overview',
-		'title'   => __( 'Overview' ),
-		'content' => '<p>' . __( 'This screen lists links to plugins to import data from blogging/content management platforms. Choose the platform you want to import from, and click Install Now when you are prompted in the popup window. If your platform is not listed, click the link to search the plugin directory for other importer plugins to see if there is one for your platform.' ) . '</p>' .
-			'<p>' . __( 'In previous versions of WordPress, all importers were built-in. They have been turned into plugins since most people only use them once or infrequently.' ) . '</p>',
-	)
-);
+// The distribution may use an installed-importer-only workflow.
+$catalog_enabled = (bool) apply_filters( 'brendy_import_catalog_enabled', true );
 
-get_current_screen()->set_help_sidebar(
-	'<p><strong>' . __( 'For more information:' ) . '</strong></p>' .
-	'<p>' . __( '<a href="https://wordpress.org/documentation/article/tools-import-screen/">Documentation on Import</a>' ) . '</p>' .
-	'<p>' . __( '<a href="https://wordpress.org/support/forums/">Support forums</a>' ) . '</p>'
-);
+if ( $catalog_enabled ) {
+	get_current_screen()->add_help_tab(
+		array(
+			'id'      => 'overview',
+			'title'   => __( 'Overview' ),
+			'content' => '<p>' . __( 'This screen lists links to plugins to import data from blogging/content management platforms. Choose the platform you want to import from, and click Install Now when you are prompted in the popup window. If your platform is not listed, click the link to search the plugin directory for other importer plugins to see if there is one for your platform.' ) . '</p>' .
+				'<p>' . __( 'In previous versions of WordPress, all importers were built-in. They have been turned into plugins since most people only use them once or infrequently.' ) . '</p>',
+		)
+	);
 
-if ( current_user_can( 'install_plugins' ) ) {
+	get_current_screen()->set_help_sidebar(
+		'<p><strong>' . __( 'For more information:' ) . '</strong></p>' .
+		'<p>' . __( '<a href="https://wordpress.org/documentation/article/tools-import-screen/">Documentation on Import</a>' ) . '</p>' .
+		'<p>' . __( '<a href="https://wordpress.org/support/forums/">Support forums</a>' ) . '</p>'
+	);
+} else {
+	get_current_screen()->add_help_tab(
+		array(
+			'id'      => 'overview',
+			'title'   => 'Uvoz sadržaja',
+			'content' => '<p>Odaberite instalirani alat za uvoz. Ako potreban alat nije dostupan, učitajte njegov kompatibilni ZIP paket u upravitelju dodataka i aktivirajte ga. Prije uvoza izradite sigurnosnu kopiju.</p>',
+		)
+	);
+}
+
+if ( $catalog_enabled && current_user_can( 'install_plugins' ) ) {
 	// List of popular importer plugins from the WordPress.org API.
 	$popular_importers = wp_get_popular_importers();
 } else {
@@ -75,7 +88,7 @@ if ( ! empty( $_GET['invalid'] ) ) :
 	);
 endif;
 ?>
-<p><?php _e( 'If you have posts or comments in another system, WordPress can import those into this site. To get started, choose a system to import from below:' ); ?></p>
+<p><?php if ( $catalog_enabled ) { _e( 'If you have posts or comments in another system, WordPress can import those into this site. To get started, choose a system to import from below:' ); } else { echo 'Odaberite instalirani alat za prijenos sadržaja u Brendy:CMS.'; } ?></p>
 
 <?php
 // Registered (already installed) importers. They're stored in the global $wp_importers.
@@ -99,7 +112,7 @@ foreach ( $popular_importers as $pop_importer => $pop_data ) {
 }
 
 if ( empty( $importers ) ) {
-	echo '<p>' . __( 'No importers are available.' ) . '</p>'; // TODO: Make more helpful.
+	echo '<p>' . ( $catalog_enabled ? __( 'No importers are available.' ) : 'Nema aktivnih alata za uvoz sadržaja.' ) . '</p>';
 } else {
 	uasort( $importers, '_usort_by_first_member' );
 	?>
@@ -227,12 +240,14 @@ if ( empty( $importers ) ) {
 	<?php
 }
 
-if ( current_user_can( 'install_plugins' ) ) {
+if ( $catalog_enabled && current_user_can( 'install_plugins' ) ) {
 	echo '<p>' . sprintf(
 		/* translators: %s: URL to Add Plugins screen. */
 		__( 'If the importer you need is not listed, <a href="%s">search the plugin directory</a> to see if an importer is available.' ),
 		esc_url( network_admin_url( 'plugin-install.php?tab=search&type=tag&s=importer' ) )
 	) . '</p>';
+} elseif ( ! $catalog_enabled && current_user_can( 'install_plugins' ) ) {
+	echo '<p><a class="button" href="' . esc_url( network_admin_url( 'plugin-install.php?tab=upload' ) ) . '">Učitaj kompatibilni ZIP dodatak</a></p>';
 }
 
 /**

@@ -1,0 +1,57 @@
+<?php
+error_reporting(E_ALL);
+define('ABSPATH', rtrim(getenv('BRENDY_ROOT'), '/').'/');
+$hooks=[]; $removed=[]; $caps=[]; $ajax=false; $nonce=false; $n=0;
+function add_action($name,$callback,...$args){global $hooks;$hooks[$name][]=$callback;}
+function add_filter($name,$callback,...$args){add_action($name,$callback);}
+function remove_menu_page($page){global $removed;$removed[]=$page;}
+function remove_submenu_page($parent,$page){global $removed;$removed[]=$page;}
+function current_user_can($cap){global $caps;return in_array($cap,$caps,true);}
+function wp_doing_ajax(){global $ajax;return $ajax;}
+function wp_die($message,$title='',$args=[]){throw new RuntimeException('blocked:'.($args['response']??0));}
+function wp_send_json_error($data=null,$status=null){throw new RuntimeException('json:'.($status??0));}
+function __($s){return $s;}
+function check_ajax_referer($action,$key){global $nonce;if(!$nonce)throw new RuntimeException('nonce');}
+function wp_get_user_request($id){throw new RuntimeException('core-request-lookup');}
+function admin_url($path=''){return 'https://example.test/admin/'.$path;}
+function add_query_arg($args,$url){return $url.'?'.http_build_query($args);}
+function brendy_clean_public_theme(){return true;}
+function check($ok,$label){global $n;if(!$ok)throw new RuntimeException('FAIL '.$label);echo "PASS $label\n";++$n;}
+function outcome($fn){try{$fn();return 'allowed';}catch(RuntimeException $e){return $e->getMessage();}}
+$m=ABSPATH.'wp-content/mu-plugins/brendy-cms/';
+require $m.'administration.php';
+require $m.'workspace.php';
+require ABSPATH.'wp-admin/includes/ajax-actions.php';
+brendy_prune_admin_menu();
+$gate=$hooks['admin_init'][0];
+function __return_false(){return false;}
+check($hooks['brendy_import_catalog_enabled'][0](true)===false,'Brendy importer catalogue policy disables remote discovery');
+foreach(['import.php','export.php','export-personal-data.php','erase-personal-data.php'] as $page){
+    $pagenow=$page;$_REQUEST=[];
+    check(!in_array($page,$removed,true)&&outcome($gate)==='allowed','core screen preserved '.$page);
+}
+$pagenow='about.php';check(outcome($gate)==='blocked:404','branding-only screen remains hidden');
+$pagenow='admin-ajax.php';$ajax=true;
+foreach(['wp-privacy-export-personal-data','wp-privacy-erase-personal-data'] as $action){
+    $_REQUEST=['action'=>$action];check(outcome($gate)==='allowed','core privacy dispatcher preserved '.$action);
+}
+$_REQUEST=['action'=>'install-plugin'];check(outcome($gate)==='json:403','existing catalog restriction retained');
+$_POST=['id'=>1];
+check(outcome('wp_ajax_wp_privacy_export_personal_data')==='json:0','export capability enforced by core');
+check(outcome('wp_ajax_wp_privacy_erase_personal_data')==='json:0','erase capability enforced by core');
+$caps=['erase_others_personal_data'];
+check(outcome('wp_ajax_wp_privacy_erase_personal_data')==='json:0','erase also requires delete_users');
+$caps=['import','export','export_others_personal_data','erase_others_personal_data','delete_users'];
+check(outcome('wp_ajax_wp_privacy_export_personal_data')==='nonce','export nonce enforced by core');
+check(outcome('wp_ajax_wp_privacy_erase_personal_data')==='nonce','erase nonce enforced by core');
+$nonce=true;
+check(outcome('wp_ajax_wp_privacy_export_personal_data')==='core-request-lookup','authorized export reaches core request validation');
+check(outcome('wp_ajax_wp_privacy_erase_personal_data')==='core-request-lookup','authorized erase reaches core request validation');
+$links=brendy_workspace_links();
+check(($links['compatibility'][1]??null)===admin_url('index.php?brendy_advanced=1'),'clean starter provides branded advanced dashboard');
+foreach(['import'=>'import.php','export'=>'export.php','privacy-export'=>'export-personal-data.php','privacy-erase'=>'erase-personal-data.php'] as $key=>$path){
+    check(($links[$key][1]??null)===admin_url($path),'native navigation '.$key);
+}
+$caps=['erase_others_personal_data'];$links=brendy_workspace_links();
+check(!isset($links['import'],$links['export'],$links['privacy-export'],$links['privacy-erase'])&&!array_intersect(['import','export','privacy-export','privacy-erase'],array_keys($links)),'tools not linked without all required capabilities');
+echo "TOTAL $n\n";

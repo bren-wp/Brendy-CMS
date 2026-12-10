@@ -90,7 +90,27 @@ function wp_fix_server_vars() {
 		$brendy_script = str_replace( '\\', '/', $_SERVER['SCRIPT_FILENAME'] );
 		$brendy_root = str_replace( '\\', '/', ABSPATH );
 		if ( str_starts_with( $brendy_script, $brendy_root . 'wp-admin/' ) ) {
-			$_SERVER['PHP_SELF'] = preg_replace( '#/admin(?=/|$)#', '/wp-admin', $_SERVER['PHP_SELF'], 1 );
+			// Match the executed script suffix, not an ancestor directory called admin.
+			$brendy_relative = substr( $brendy_script, strlen( $brendy_root . 'wp-admin/' ) );
+			$brendy_self     = $_SERVER['PHP_SELF'];
+			$brendy_suffix   = '/admin/' . $brendy_relative;
+			$brendy_pathinfo = $_SERVER['PATH_INFO'] ?? '';
+			if ( is_string( $brendy_pathinfo ) && '' !== $brendy_pathinfo && str_ends_with( $brendy_self, $brendy_pathinfo ) ) {
+				$brendy_self = substr( $brendy_self, 0, -strlen( $brendy_pathinfo ) );
+			} else {
+				$brendy_pathinfo = '';
+			}
+			// Directory aliases can execute index.php without including it in PHP_SELF.
+			$brendy_suffixes = array( $brendy_suffix );
+			if ( 'index.php' === basename( $brendy_relative ) ) {
+				$brendy_suffixes[] = substr( $brendy_suffix, 0, -strlen( 'index.php' ) );
+			}
+			foreach ( $brendy_suffixes as $brendy_alias ) {
+				if ( str_ends_with( $brendy_self, $brendy_alias ) ) {
+					$_SERVER['PHP_SELF'] = substr( $brendy_self, 0, -strlen( $brendy_alias ) ) . '/wp-admin/' . substr( $brendy_alias, strlen( '/admin/' ) ) . $brendy_pathinfo;
+					break;
+				}
+			}
 		} elseif ( $brendy_script === $brendy_root . 'wp-login.php' ) {
 			$_SERVER['PHP_SELF'] = preg_replace( '#/login/?$#', '/wp-login.php', $_SERVER['PHP_SELF'] );
 		}

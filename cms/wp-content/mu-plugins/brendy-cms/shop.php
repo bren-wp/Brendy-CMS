@@ -2,6 +2,41 @@
 /** Brendy:Shop — optional adapter for a separately installed commerce engine. */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 const BRENDY_SHOP_PACKAGE = 'woocommerce/woocommerce.php';
+/** Replace only the stock commerce menu label. Retain badges and the registered
+ * capability, slug, callback, position and every extension-owned menu entry. */
+function brendy_shop_menu_label( $label ) {
+    if ( ! is_string( $label ) ) { return $label; }
+    return preg_replace( '/^WooCommerce(?=\\s*<span\\b|$)/D', 'Brendy:Shop', $label, 1 ) ?? $label;
+}
+function brendy_shop_brand_menu( array $menu, array $submenu, $loaded ) {
+    if ( ! $loaded ) { return array( $menu, $submenu ); }
+    foreach ( $menu as &$item ) {
+        if ( ! is_array( $item ) || 'woocommerce' !== ( $item[2] ?? null ) ) { continue; }
+        foreach ( array( 0, 3 ) as $field ) {
+            if ( isset( $item[$field] ) ) { $item[$field] = brendy_shop_menu_label( $item[$field] ); }
+        }
+        // Replace the stock icon only when the stock menu title is present.
+        if ( isset( $item[0], $item[6] ) && is_string( $item[0] ) && preg_match( '/^Brendy:Shop(?=\\s*<span\\b|$)/D', $item[0] ) ) {
+            $item[6] = 'dashicons-cart';
+        }
+    }
+    unset( $item );
+    if ( isset( $submenu['woocommerce'] ) && is_array( $submenu['woocommerce'] ) ) {
+        foreach ( $submenu['woocommerce'] as &$item ) {
+            if ( ! is_array( $item ) || 'woocommerce' !== ( $item[2] ?? null ) ) { continue; }
+            foreach ( array( 0, 3 ) as $field ) {
+                if ( isset( $item[$field] ) ) { $item[$field] = brendy_shop_menu_label( $item[$field] ); }
+            }
+        }
+        unset( $item );
+    }
+    return array( $menu, $submenu );
+}
+add_action( 'admin_menu', static function () {
+    global $menu, $submenu;
+    if ( ! class_exists( 'WooCommerce', false ) || ! is_array( $menu ) || ! is_array( $submenu ) ) { return; }
+    list( $menu, $submenu ) = brendy_shop_brand_menu( $menu, $submenu, true );
+}, 9998 );
 /** Do not infer a working checkout merely from an active plugin. */
 function brendy_shop_state( array $plugins, $active, $loaded ) {
     if ( ! isset( $plugins[ BRENDY_SHOP_PACKAGE ] ) ) { return 'missing'; }

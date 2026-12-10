@@ -88,6 +88,7 @@ foreach([[false,false,false,false],[false,true,true,false],[false,true,true,true
  check(str_contains($error->message,'Brendy:CMS')&&str_contains($error->message,'https://brendigo.com')&&!preg_match('/wordpress|PRIVATE_TEST_ERROR/i',$error->message),'fatal public text branded and no raw error '.($i+1));
 }
 check(brendy_release_core_path('wp-includes/class-wp-fatal-error-handler.php'),'fatal handler can be restored by signed core overlay');
+check(brendy_release_core_path('wp-admin/import.php'),'branded importer screen can be restored by signed core overlay');
 // Mirror the core add_query_arg convention: new values are already encoded.
 function admin_url($p){return '/admin/'.$p;}
 function add_query_arg($args,$url){return $url.'?'.implode('&',array_map(fn($k,$v)=>$k.'='.$v,array_keys($args),array_values($args)));}
@@ -95,8 +96,12 @@ require $m.'workspace.php';
 $url=brendy_workspace_url('pages',['s'=>'a&action=trash#id']);parse_str(parse_url($url,PHP_URL_QUERY),$args);
 check($args===['page'=>'brendy-pages','s'=>'a&action=trash#id']&&parse_url($url,PHP_URL_FRAGMENT)===null,'search text cannot inject route parameters');
 check(brendy_compatibility_dashboard_requested('GET',['brendy_advanced'=>'1'],false),'explicit compatibility dashboard permitted');
-check(!brendy_compatibility_dashboard_requested('GET',['brendy_advanced'=>'1'],true),'clean starter keeps original dashboard');
+check(brendy_compatibility_dashboard_requested('GET',['brendy_advanced'=>'1'],true),'clean starter permits explicit branded core dashboard');
 check(!brendy_compatibility_dashboard_requested('POST',['brendy_advanced'=>'1'],false),'no POST bypass');
 check(!brendy_compatibility_dashboard_requested('GET',['brendy_advanced'=>['1']],false),'array parameter rejected');
 check(!brendy_compatibility_dashboard_requested('GET',['brendy_advanced'=>'1','action'=>'unsafe'],false),'extra parameters rejected');
+check(brendy_workspace_dashboard_redirect('GET',[]),'plain landing retains original Brendy workspace');
+foreach ([['GET',['brendy_advanced'=>'1']],['GET',['page'=>'external-plugin']],['GET',['action'=>'dismiss','_wpnonce'=>'token']],['POST',[]],['HEAD',[]],['',[]],['GET',['brendy_advanced'=>['1']]]] as [$method,$query]) {
+    check(!brendy_workspace_dashboard_redirect($method,$query),'core dashboard request preserved '. $method .' '.json_encode($query));
+}
 echo "TOTAL $n\n";

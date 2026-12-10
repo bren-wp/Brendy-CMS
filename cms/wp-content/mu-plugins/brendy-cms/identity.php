@@ -64,7 +64,22 @@ add_filter( 'the_generator', '__return_empty_string', 99 );
 foreach ( array( 'html', 'xhtml', 'atom', 'rss2', 'rdf', 'comment', 'export' ) as $format ) {
     add_filter( 'get_the_generator_' . $format, '__return_empty_string', 99 );
 }
-add_filter( 'show_admin_bar', '__return_false', 99 );
+/** The clean public starter has its own editing surface. Imported integrations may
+ * depend on the core toolbar; respect the existing preference for authenticated users. */
+function brendy_frontend_toolbar_preference( $show ) {
+    if ( ! $show || ! is_user_logged_in() || brendy_clean_public_theme() ) { return false; }
+    // The starter's inline editor already provides an independent editing toolbar.
+    if ( 'brendy-starter' === get_stylesheet() && '1' === ( $_GET['brendy_edit'] ?? null ) ) { return false; }
+    return $show;
+}
+add_filter( 'show_admin_bar', 'brendy_frontend_toolbar_preference', 99 );
+/** Scope the Brendy colors to the toolbar; never load the administration stylesheet
+ * into an imported public theme or change its own form and typography styles. */
+function brendy_frontend_toolbar_style() {
+    if ( ! is_admin_bar_showing() ) { return; }
+    wp_add_inline_style( 'admin-bar', '#wpadminbar{background:#12243a}#wpadminbar #wp-admin-bar-wp-logo>.ab-item{font-weight:750;letter-spacing:-.03em;color:#e3fbfa}@media(min-width:783px){#wpadminbar #wp-admin-bar-wp-logo>.ab-item{padding:0 15px}}' );
+}
+add_action( 'wp_enqueue_scripts', 'brendy_frontend_toolbar_style', 99 );
 add_action( 'init', static function () {
     // Preserve discovery and embed hooks when an installed integration may depend on them.
     if ( ! brendy_clean_public_theme() ) { return; }
@@ -79,21 +94,45 @@ add_action( 'init', static function () {
 }, 100 );
 /** HTTP field names are case-insensitive; preserve unrelated headers and security policies. */
 function brendy_public_identity_headers( $headers ) {
+    // External themes and extensions may use their own generator or pingback service.
+    if ( ! brendy_clean_public_theme() ) { return $headers; }
     foreach ( array_keys( $headers ) as $name ) {
         if ( in_array( strtolower( (string) $name ), array( 'x-pingback', 'x-generator' ), true ) ) { unset( $headers[$name] ); }
     }
     return $headers;
 }
 add_filter( 'wp_headers', 'brendy_public_identity_headers', 99 );
-add_action( 'admin_bar_menu', static function ( $bar ) {
-    $bar->remove_node( 'wp-logo' );
+/** Brand the core toolbar node in place so extension children and selectors survive. */
+function brendy_brand_admin_toolbar( $bar ) {
+    $brand = $bar->get_node( 'wp-logo' );
+    if ( $brand ) {
+        $bar->add_node( array( 'id' => 'wp-logo', 'title' => 'Brendy:CMS', 'icon' => false, 'href' => admin_url(), 'meta' => array( 'menu_title' => 'Brendy:CMS', 'title' => 'Brendy:CMS' ) ) );
+        // Retain the core grouping node and third-party descendants; suppress only stock menu entries.
+        $stock = array( 'about' => 'wp-logo', 'contribute' => 'wp-logo', 'wporg' => 'wp-logo-external', 'documentation' => 'wp-logo-external', 'learn' => 'wp-logo-external', 'support-forums' => 'wp-logo-external', 'feedback' => 'wp-logo-external' );
+        $removed = array();
+        foreach ( $stock as $id => $parent ) {
+            $node = $bar->get_node( $id );
+            if ( $node && $parent === $node->parent ) { $removed[$id] = $parent; }
+        }
+        foreach ( $bar->get_nodes() ?? array() as $node ) {
+            if ( isset( $removed[$node->id] ) || ! isset( $removed[$node->parent] ) ) { continue; }
+            $bar->add_node( array( 'id' => $node->id, 'parent' => $removed[$node->parent] ) );
+        }
+        foreach ( $removed as $id => $parent ) { $bar->remove_node( $id ); }
+    }
+    // Existing comments restriction belongs to the access policy, not the logo replacement.
     $bar->remove_node( 'comments' );
-    $bar->add_node( array( 'id' => 'brendy-brand', 'title' => 'Brendy:CMS', 'href' => admin_url() ) );
-}, 999 );
-add_filter( 'admin_footer_text', static function () { return '<strong>Brendy:CMS</strong> · Brendigo'; }, 999 );
-add_filter( 'update_footer', static function () { return 'Brendy:CMS'; }, 999 );
+}
+add_action( 'admin_bar_menu', 'brendy_brand_admin_toolbar', 999 );
+/** Single platform-owned credit across native administration and fallback authentication. */
+function brendy_brand_credit() {
+    return '<a href="https://brendigo.com" target="_blank" rel="noopener noreferrer"><strong>Powered by Brendigo</strong></a>';
+}
+add_filter( 'admin_footer_text', 'brendy_brand_credit', 10000 );
+add_filter( 'update_footer', static function () { return 'Brendy:CMS'; }, 10000 );
 add_filter( 'admin_title', static function ( $title ) { return brendy_identity_text( $title ); }, 99 );
-add_filter( 'login_headerurl', static function () { return home_url( '/' ); } );
+add_filter( 'login_headerurl', static function () { return 'https://brendigo.com'; }, 100 );
+add_action( 'login_footer', static function () { echo '<p class="brendy-credit">' . brendy_brand_credit() . '</p>'; } );
 add_filter( 'login_headertext', static function () { return 'Brendy:CMS by Brendigo'; } );
 // Only the two core cookie errors on the authentication screen; preserve other errors.
 add_filter( 'wp_login_errors', static function ( $errors ) {
@@ -185,8 +224,12 @@ add_action( 'init', static function () {
 // Brendy:Starter does not advertise comment feeds or discovery metadata.
 add_filter( 'feed_links_show_comments_feed', '__return_false', 99 );
 add_filter( 'feed_links_extra_show_post_comments_feed', '__return_false', 99 );
-add_filter( 'feed_links_extra_show_category_feed', '__return_false', 99 );
-add_filter( 'feed_links_extra_show_tag_feed', '__return_false', 99 );
+// Taxonomy discovery is presentation, not the comments access policy.
+function brendy_public_taxonomy_feed_preference( $show ) {
+    return brendy_clean_public_theme() ? false : $show;
+}
+add_filter( 'feed_links_extra_show_category_feed', 'brendy_public_taxonomy_feed_preference', 99 );
+add_filter( 'feed_links_extra_show_tag_feed', 'brendy_public_taxonomy_feed_preference', 99 );
 add_action( 'init', static function () {
     if ( ! brendy_clean_public_theme() ) { return; }
     remove_action( 'wp_head', 'wp_shortlink_wp_head', 10 );
@@ -300,9 +343,15 @@ add_action( 'template_redirect', static function () {
 }, 22 );
 
 // A user-selected icon always takes precedence. The fallback is our own square mark.
-add_action( 'login_head', static function () {
+function brendy_fallback_site_icon() {
     if ( ! has_site_icon() ) { echo '<link rel="icon" type="image/svg+xml" href="' . esc_url( brendy_route_url( WPMU_PLUGIN_URL . '/brendy-cms/mark.svg' ) ) . '">' . "\n"; }
-}, 10 );
+}
+add_action( 'login_head', 'brendy_fallback_site_icon', 10 );
+// Only the first-party administration gets a fallback. External extensions keep their own head.
+function brendy_admin_fallback_site_icon() {
+    if ( brendy_clean_public_theme() ) { brendy_fallback_site_icon(); }
+}
+add_action( 'admin_head', 'brendy_admin_fallback_site_icon', 10 );
 
 // Preserve third-party redirect attribution, replace only the original core default.
 add_filter( 'x_redirect_by', static function ( $name ) { return 'WordPress' === $name ? 'Brendy:CMS' : $name; }, 99 );
