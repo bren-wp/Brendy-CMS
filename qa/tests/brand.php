@@ -42,4 +42,27 @@ $mu[]=WPMU_PLUGIN_DIR.'/external-integration.php';
 check(!brendy_clean_public_theme(),'external must-use plugin triggers compatibility');
 $removed=[];foreach(array_slice($hooks['init'],0,4) as $callback){$callback();}
 check($removed===[],'must-use integration retains discovery and runtime hooks');
+// Exercise the real node API, including partial updates and preserved extension children.
+function wp_parse_args($args,$defaults=[]){return array_merge($defaults,(array)$args);}
+function admin_url($path=''){return 'https://example.test/admin/'.$path;}
+require ABSPATH.'wp-includes/class-wp-admin-bar.php';
+$bar=new WP_Admin_Bar();
+$bar->add_node(['id'=>'wp-logo','title'=>'Original core','icon'=>'core-admin/wordpress','meta'=>['menu_title'=>'Original core']]);
+$bar->add_group(['id'=>'wp-logo-external','parent'=>'wp-logo']);
+$bar->add_node(['id'=>'about','parent'=>'wp-logo','title'=>'Original about']);
+$bar->add_node(['id'=>'wporg','parent'=>'wp-logo-external','title'=>'Original external']);
+$bar->add_node(['id'=>'qa-direct','parent'=>'wp-logo','title'=>'Extension direct']);
+$bar->add_node(['id'=>'qa-group','parent'=>'wp-logo-external','title'=>'Extension grouped']);
+$bar->add_node(['id'=>'qa-nested','parent'=>'about','title'=>'Extension nested','href'=>'/admin/custom.php']);
+$bar->add_node(['id'=>'qa-other','title'=>'Other extension']);
+$bar->add_node(['id'=>'comments','title'=>'Comments']);
+$hooks['admin_bar_menu'][0]($bar);
+$brand=$bar->get_node('wp-logo');
+check($brand->title==='Brendy:CMS'&&$brand->href===admin_url()&&$brand->icon===false&&$brand->meta['menu_title']==='Brendy:CMS','toolbar core identifier retained and visible brand replaced');
+check(!$bar->get_node('about')&&!$bar->get_node('wporg')&&!$bar->get_node('comments'),'stock promotion and existing comments policy preserved');
+check($bar->get_node('qa-direct')->parent==='wp-logo'&&$bar->get_node('qa-group')->parent==='wp-logo-external','direct and grouped extension children retained');
+check($bar->get_node('qa-nested')->parent==='wp-logo'&&$bar->get_node('qa-nested')->href==='/admin/custom.php','child of removed stock item reparented without changing URL');
+check($bar->get_node('qa-other')->title==='Other extension','unrelated extension node unchanged');
+$hooks['admin_bar_menu'][0]($bar);
+check($bar->get_node('qa-direct')->parent==='wp-logo'&&$bar->get_node('qa-nested')->parent==='wp-logo','toolbar branding idempotent');
 echo "TOTAL $n\n";

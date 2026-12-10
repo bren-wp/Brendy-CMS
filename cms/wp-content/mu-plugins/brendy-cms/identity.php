@@ -85,11 +85,28 @@ function brendy_public_identity_headers( $headers ) {
     return $headers;
 }
 add_filter( 'wp_headers', 'brendy_public_identity_headers', 99 );
-add_action( 'admin_bar_menu', static function ( $bar ) {
-    $bar->remove_node( 'wp-logo' );
+/** Brand the core toolbar node in place so extension children and selectors survive. */
+function brendy_brand_admin_toolbar( $bar ) {
+    $brand = $bar->get_node( 'wp-logo' );
+    if ( $brand ) {
+        $bar->add_node( array( 'id' => 'wp-logo', 'title' => 'Brendy:CMS', 'icon' => false, 'href' => admin_url(), 'meta' => array( 'menu_title' => 'Brendy:CMS', 'title' => 'Brendy:CMS' ) ) );
+        // Retain the core grouping node and third-party descendants; suppress only stock menu entries.
+        $stock = array( 'about' => 'wp-logo', 'contribute' => 'wp-logo', 'wporg' => 'wp-logo-external', 'documentation' => 'wp-logo-external', 'learn' => 'wp-logo-external', 'support-forums' => 'wp-logo-external', 'feedback' => 'wp-logo-external' );
+        $removed = array();
+        foreach ( $stock as $id => $parent ) {
+            $node = $bar->get_node( $id );
+            if ( $node && $parent === $node->parent ) { $removed[$id] = $parent; }
+        }
+        foreach ( $bar->get_nodes() ?? array() as $node ) {
+            if ( isset( $removed[$node->id] ) || ! isset( $removed[$node->parent] ) ) { continue; }
+            $bar->add_node( array( 'id' => $node->id, 'parent' => $removed[$node->parent] ) );
+        }
+        foreach ( $removed as $id => $parent ) { $bar->remove_node( $id ); }
+    }
+    // Existing comments restriction belongs to the access policy, not the logo replacement.
     $bar->remove_node( 'comments' );
-    $bar->add_node( array( 'id' => 'brendy-brand', 'title' => 'Brendy:CMS', 'href' => admin_url() ) );
-}, 999 );
+}
+add_action( 'admin_bar_menu', 'brendy_brand_admin_toolbar', 999 );
 add_filter( 'admin_footer_text', static function () { return '<strong>Brendy:CMS</strong> · Brendigo'; }, 999 );
 add_filter( 'update_footer', static function () { return 'Brendy:CMS'; }, 999 );
 add_filter( 'admin_title', static function ( $title ) { return brendy_identity_text( $title ); }, 99 );

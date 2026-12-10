@@ -6,7 +6,8 @@ body.wp-admin {background:var(--brendy-paper);color:var(--brendy-ink)}
 #adminmenu a:hover,#adminmenu li.menu-top:hover,#adminmenu li.opensub>a.menu-top {color:#b5f5ee;background:#20364f}
 #adminmenu div.wp-menu-image:before {color:#a8c0d3}
 #adminmenu .current div.wp-menu-image:before,#adminmenu .wp-has-current-submenu div.wp-menu-image:before {color:white}
-#wpadminbar #wp-admin-bar-brendy-brand>.ab-item {font-weight:750;letter-spacing:-.03em;color:#e3fbfa;padding:0 15px}
+#wpadminbar #wp-admin-bar-wp-logo>.ab-item {font-weight:750;letter-spacing:-.03em;color:#e3fbfa}
+@media (min-width:783px){#wpadminbar #wp-admin-bar-wp-logo>.ab-item{padding:0 15px}}
 .wrap h1,.wrap h2 {letter-spacing:-.025em;color:var(--brendy-ink)}
 .wp-core-ui .button-primary {background:var(--brendy-teal);border-color:var(--brendy-teal);color:white;border-radius:6px;box-shadow:none}
 .wp-core-ui .button-primary:hover,.wp-core-ui .button-primary:focus {background:#065f63;border-color:#065f63;color:white}
