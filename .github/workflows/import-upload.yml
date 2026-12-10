@@ -1,0 +1,131 @@
+name: Verified uploaded source migration
+on:
+  push:
+    branches: ['development/v2.0.2']
+    paths: ['.github/workflows/import-upload.yml']
+permissions:
+  contents: read
+concurrency:
+  group: verified-brendy-source-import
+  cancel-in-progress: false
+jobs:
+  import:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/development/v2.0.2'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: development/v2.0.2
+          fetch-depth: 1
+      - name: Fetch exact user-uploaded archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin main
+          actual="$(git rev-parse FETCH_HEAD:mport-24MB.zip)"
+          test "$actual" = ee562a2951602cb8216bb2aa48202380c01bfb28
+          git cat-file blob "$actual" > "$RUNNER_TEMP/brendy-upload.zip"
+          sha256sum "$RUNNER_TEMP/brendy-upload.zip"
+      - name: Validate archive and import only known exact source
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, stat, zipfile
+          root = pathlib.Path.cwd()
+          archive = pathlib.Path(os.environ['RUNNER_TEMP']) / 'brendy-upload.zip'
+          expected = {'cms': (3699, '61ba8f2a12bcbcbede221c251a3e1c68016b82914962d6ba7b458b44b31788ba'),
+                      'qa': (228, '5504dc0dde47c891a593a3de42ad4914eaabe0de5c4c3eee86d1b27463df803d')}
+          allowed_root = {'.gitattributes', '.gitignore', '.github/workflows/unified-ci.yml', 'README.md', 'IMPORT-STATUS.md'}
+          def sha(data):
+              return hashlib.sha256(data).hexdigest()
+          with zipfile.ZipFile(archive) as z:
+              infos = z.infolist()
+              if len(infos) > 20000 or sum(i.file_size for i in infos) > 512*1024*1024:
+                  raise SystemExit('Archive exceeds safe inspection bounds')
+              raw = {}
+              for info in infos:
+                  n = info.filename
+                  p = pathlib.PurePosixPath(n)
+                  mode = (info.external_attr >> 16) & 0o170000
+                  if not p.parts or p.is_absolute() or '..' in p.parts or '\\' in n or ':' in n or any(ord(c)<32 for c in n) or mode not in (0, stat.S_IFREG, stat.S_IFDIR):
+                      raise SystemExit('Unsafe archive entry: ' + repr(n))
+                  if info.is_dir():
+                      continue
+                  key = p.as_posix()
+                  if key in raw:
+                      raise SystemExit('Duplicate archive entry: ' + repr(key))
+                  raw[key] = info
+              bad = z.testzip()
+              if bad:
+                  raise SystemExit('ZIP CRC failure: ' + repr(bad))
+              roots = sorted({n.split('/')[0] for n in raw})
+              print('Archive file count:', len(raw), 'uncompressed bytes:', sum(i.file_size for i in raw.values()))
+              print('Top-level entries:', json.dumps(roots[:80], ensure_ascii=True))
+              candidates = [''] + sorted({n[:-len('cms/index.php')] for n in raw if n.endswith('cms/index.php')})
+              prefix = next((p for p in candidates if p+'cms/index.php' in raw and p+'qa/manifest.json' in raw), '')
+              files = {n[len(prefix):]: i for n,i in raw.items() if n.startswith(prefix)}
+              hashes = {n: sha(z.read(i)) for n,i in files.items() if n.startswith(('cms/','qa/'))}
+              unexpected = sorted(n for n in files if not n.startswith(('cms/','qa/')) and n not in allowed_root)
+              outside = sorted(n for n in raw if not n.startswith(prefix))
+              valid = not unexpected and not outside
+              print('Normalized prefix:', repr(prefix))
+              print('Unexpected files:', len(unexpected), json.dumps(unexpected[:30], ensure_ascii=True))
+              print('Files outside normalized root:', len(outside), json.dumps(outside[:20], ensure_ascii=True))
+              for scope,(count,want) in expected.items():
+                  subset = {n:h for n,h in hashes.items() if n.startswith(scope+'/')}
+                  got = sha(''.join(f'{h}  {n}\n' for n,h in sorted(subset.items())).encode())
+                  print(scope, 'files:',len(subset),'tree SHA256:',got,'expected:',want)
+                  valid = valid and len(subset)==count and got==want
+              manifest_info = files.get('qa/manifest.json')
+              if manifest_info:
+                  manifest_bytes = z.read(manifest_info)
+                  manifest_hash = sha(manifest_bytes)
+                  print('Archive manifest SHA256:', manifest_hash)
+                  if manifest_hash == '5f1a806ad45d89e9dc8d9ca0078cf271cbb8a9f2c8236476e191ee32c2ae6f49':
+                      manifest = json.loads(manifest_bytes)['files']
+                      missing = sorted(n for n in manifest if 'cms/'+n not in hashes)
+                      mismatched = sorted(n for n,h in manifest.items() if 'cms/'+n in hashes and hashes['cms/'+n] != h)
+                      extra = sorted(n for n in hashes if n.startswith('cms/') and n[4:] not in manifest)
+                      print('CMS manifest missing:', len(missing), json.dumps(missing[:60], ensure_ascii=True))
+                      print('CMS manifest mismatched:', len(mismatched), json.dumps(mismatched[:60], ensure_ascii=True))
+                      print('CMS manifest extra:', len(extra), json.dumps(extra[:60], ensure_ascii=True))
+              if not valid:
+                  raise SystemExit('Uploaded archive differs from the verified baseline; no source files written and ZIP retained.')
+              for n,h in hashes.items():
+                  target = root.joinpath(*pathlib.PurePosixPath(n).parts)
+                  if any(p.is_symlink() for p in (target,*target.parents)):
+                      raise SystemExit('Symlink in checkout: '+repr(n))
+                  if target.exists() and (not target.is_file() or sha(target.read_bytes()) != h):
+                      raise SystemExit('Existing source differs; no files overwritten: '+repr(n))
+              for scope in expected:
+                  for target in (root/scope).rglob('*'):
+                      if (target.is_file() or target.is_symlink()) and target.relative_to(root).as_posix() not in hashes:
+                          raise SystemExit('Unexpected existing source: '+repr(str(target)))
+              for n in sorted(hashes):
+                  target = root.joinpath(*pathlib.PurePosixPath(n).parts)
+                  if not target.exists():
+                      target.parent.mkdir(parents=True,exist_ok=True)
+                      with target.open('xb') as f:
+                          f.write(z.read(files[n]))
+                  if sha(target.read_bytes()) != hashes[n]:
+                      raise SystemExit('Extracted content mismatch: '+repr(n))
+              print('Verified and materialized',len(hashes),'known source files; root documentation and CI preserved.')
+          PY
+      - name: Commit verified source to existing PR only
+        shell: bash
+        run: |
+          set -euo pipefail
+          git -c core.hooksPath=/dev/null add -f -- cms qa
+          if git diff --cached --quiet; then
+            echo 'Verified source already present.'
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -c core.hooksPath=/dev/null commit -m 'Import verified complete Brendy CMS v2.0.2 source and QA'
+          git push origin HEAD:refs/heads/development/v2.0.2
+          git rev-parse HEAD
