@@ -1,55 +1,24 @@
-# Početni uvoz v2.0.2
+# Brendy:CMS v2.0.2 — migracija izvornog koda
 
-Status: djelomičan uvoz — razvojna distribucija, nije instalacijsko ni stabilno izdanje.
+**Kompletna migracija potvrđena.** Razvojni PR #1 ostaje draft dok se ne potvrde CI i produkcijski kriteriji.
 
-## Verificirani izvor
+- Izvorni prijenosni ZIP: mport-24MB.zip (21.255.270 bajtova), sadržavao je GitHub-import.tar.xz.
+- SHA-256 ZIP-a: adaa38a6348cb36559de7696939a652183b16b27d79ae8e5ef42451e7c3242dd.
+- Izvorni provjereni CMS i QA: 3699 + 228 = 3927 datoteka. Oba SHA-256 stabla točno odgovaraju prethodno verificiranom paketu.
+- CMS manifest: 0 nedostajućih, 0 različitih, 0 dodatnih datoteka.
+- Uvozni commit: f4b6fa3aecfc785bed7c0051aeb6c4caef79f8bf.
+- GitHub Actions migracija: https://github.com/bren-wp/Brendy-CMS/actions/runs/48625500501
+- GitHub rekurzivna stabla nakon prijenosa: cms/ 3699 blobova, qa/ 228 blobova, oba bez skraćivanja.
+- Transportni ZIP uklonjen s grane main nakon verifikacije (commit f0a8861353c86e1218ab11ab04d5cb209f2a1e68). Povijest nije prepisivana.
+- Privremeni workflow s dozvolom pisanja uklanja se nakon završene migracije.
 
-Migracijski paket: Brendy-CMS-2.0.2-GitHub-import.zip
-SHA-256: `64709e1146e62ebf154c7114c328831e7d45617ec80c757323096c5ed2c9543f`.
+## Struktura
 
-Izvorni FULL ZIP: Brendy-CMS-2.0.2-development-child-theme-compatibility-hr.zip.
-SHA-256: `7430b60937583205c67cb553d993cb3b6c04b212924729cdef3294f63949da86`.
+`cms/` — instalacijska distribucija, uključujući izvorne kompatibilne direktorije i Brendy module; samo sadržaj te mape ide na hosting.  
+`qa/` — manifesti, testovi, stvarni Apache/PHP/MariaDB staging i pregled kumulativnih izmjena.  
+`.github/workflows/` — Unified CI, provjera integriteta i funkcionalni acceptance.  
+`tools/` — migracijski i razvojni alati, izvan web-korijena.
 
-Lokalno potvrđeno 3699/3699 CMS datoteka, ZIP CRC i SHA-256 bez odstupanja. Ponovno izvršeni lokalni QA bez browser opcije i PHP lint 1475/1475: uspješno. Stvarni staging: exit 2, Docker nije dostupan.
+## Sljedeći prioritet
 
-## GitHub
-
-Preneseno 14/3699 CMS datoteka: svih 8 datoteka teme Brendy:Starter i svih 6 datoteka originalnih Brendy dodataka. Svi Git blob SHA-ovi odgovaraju izvorniku. Preostaje 3685 CMS datoteka i 227 QA datoteka. Izvorni qa/verify.py prenesen je bez izmjena (Git blob 6d4da2170abf2ce92251020be081198d63685a4b). Dodani su .gitattributes, .gitignore, Unified CI s obveznim source-integrity poslom i provjereni alat tools/import-baseline.py.
-
-GitHub Unified CI #48623382132 potvrdio je pad source-integrity posla zbog nepotpune migracije; local-qa i real-staging nisu izvršeni. Nova konfiguracija izričito navodi sve nedostajuće preduvjete. Uspješno izvršavanje aktualnog head-a još nije potvrđeno. Nepotpuna distribucija mora biti odbijena na provjeri integriteta. Nikada ne spajati ili distribuirati ovaj djelomični uvoz kao stabilan proizvod.
-
-## Nastavak uvoza
-
-U čistoj lokalnoj radnoj kopiji razvojne grane, s Python 3.11+ i preuzetim originalnim migracijskim ZIP-om:
-
-```sh
-python tools/import-baseline.py ../Brendy-CMS-2.0.2-GitHub-import.zip
-python tools/import-baseline.py ../Brendy-CMS-2.0.2-GitHub-import.zip --apply
-python qa/verify.py cms
-python qa/run-qa.py cms --full-lint
-git add -- cms qa
-git commit -m "Import remaining verified Brendy CMS v2.0.2 baseline"
-git push origin development/v2.0.2
-```
-
-Alat provjerava SHA-256 ZIP-a, CRC, cijeli CMS manifest i postojeće datoteke. Ne prepisuje ni različite ni identične postojeće datoteke. Uvozi isključivo cms/ i qa/, zadržavajući aktualnu CI konfiguraciju. Lokalno testiran uspješan uvoz, ponovljena probna provjera i odbijanje sukoba.
-
-Izravni git push iz lokalnog ChatGPT okruženja blokiran je DNS pristupom; oba povezana računala offline. Na shared hosting distribuira se samo sadržaj cms/, tek nakon prihvata. Zadržati sve obvezne kriterije u AGENTS.md, kompatibilnost izvornog ekosustava i jedan PR #1. Ne objavljivati stabilno izdanje bez potvrđenih kriterija.
-
-## Alternativni jednokratni Git bundle prijenos
-
-`Brendy-CMS-2.0.2-source.bundle` sadrži 3927 datoteka (3699 CMS + 228 QA), bez izmjene izvornog sadržaja. SHA-256: `37e4464a4a51de71418fe27d817eb41023c75e2ace3b9ebec047ef6e8f1fa2bd`. Referenca: `refs/heads/brendy-import-baseline`, commit `6c54a58eca965c35f4b838a9e11af9bb1eeed576`.
-
-U čistoj lokalnoj kopiji razvojne grane:
-
-```sh
-git bundle verify ../Brendy-CMS-2.0.2-source.bundle
-git fetch ../Brendy-CMS-2.0.2-source.bundle refs/heads/brendy-import-baseline
-git merge --squash --allow-unrelated-histories FETCH_HEAD
-python qa/verify.py cms
-git diff --cached --stat
-git commit -m "Import complete verified Brendy CMS v2.0.2 source and QA"
-git push origin development/v2.0.2
-```
-
-Ako ijedna provjera ili spajanje ne uspije, ne commitati i ne pushati. Nema force push-a. Lokalno probno spajanje s 14 već prenesenih CMS datoteka i qa/verify.py prošlo je bez sukoba: manifest 3699/3699, očuvana postojeća dokumentacija, lokalni QA s punim lintom bez browser opcije exit 0. Stvarni GitHub push bundle sadržaja nije izvršen zbog nedostupnog mrežnog pristupa. CI i produkcijski kriteriji ostaju otvoreni.
+Dubinsko originalno Brendy brendiranje uz punu kompatibilnost standardnih WordPress tema/dodataka. Svi kriteriji u AGENTS.md ostaju obvezni. Posljednji prethodni lokalni QA bez browser opcije prolazi, ali novi GitHub CI, stvarni staging i stabilno izdanje još nisu potvrđeni.
