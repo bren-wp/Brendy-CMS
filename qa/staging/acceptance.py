@@ -73,6 +73,15 @@ def run():
             stage='recovery public views';go('login?action=lostpassword');require(page.locator('#lostpasswordform').count()==1,'native recovery request');go('login?action=resetpass');require(page.locator('#lostpasswordform').count()==1,'missing recovery token rejected');go('login?checkemail=confirm');require('Provjerite e-poštu' in page.locator('h1').inner_text(),'native recovery confirmation');go('login');
             stage='invalid credentials';page.locator('#user_login').fill(user);page.locator('#user_pass').fill('wrong-'+secrets.token_hex(8));page.locator('#brendy-submit, #wp-submit').click();page.wait_for_load_state('domcontentloaded');require(page.locator('#loginform').count()==1,'incorrect password denied')
             stage='valid credentials';page.locator('#user_login').fill(user);page.locator('#user_pass').fill(password);page.locator('#brendy-submit, #wp-submit').click();page.locator('.b-app').wait_for(timeout=60000);require(any(c['name'].startswith('brendy_session_') for c in ctx.cookies()),'real administrator session cookie')
+            stage='canonical workspace branding'
+            mark=page.locator('.b-brand .b-mark img')
+            page.wait_for_function("() => { const e=document.querySelector('.b-brand .b-mark img'); return e && e.complete && e.naturalWidth>0; }")
+            require(mark.get_attribute('src')==page.locator('head link[rel=icon]').get_attribute('href'),'workspace mark matches canonical favicon')
+            require(mark.get_attribute('alt')=='' and 'Brendy:CMS' in page.locator('.b-brand').inner_text(),'workspace accessible brand link')
+            go('admin/index.php?brendy_advanced=1')
+            page.wait_for_function("() => { const e=document.querySelector('.brendy-native-brand img'); return e && e.complete && e.naturalWidth>0; }")
+            require(page.locator('.brendy-native-brand img').get_attribute('src')==page.locator('head link[rel=icon][href*="/brendy-cms/mark.svg"]').get_attribute('href'),'native administration mark matches canonical favicon')
+            workspace('overview')
             stage='clean starter public toolbar';go('');require(page.locator('#wpadminbar').count()==0,'clean starter keeps original public shell for administrator')
             stage='installed importer only';go('admin/import.php');require('Nema aktivnih alata za uvoz sadržaja.' in page.locator('.wrap').inner_text(),'clean importer screen has honest empty state');require(page.locator('.wrap .install-now,.wrap a[href*="tab=search"]').count()==0,'no blocked remote catalog links');require(page.locator('.wrap a[href*="tab=upload"]').count()==1,'local ZIP upload link available')
             stage='optional shop absence';workspace('shop');require('Trgovina nije instalirana.' in page.locator('.b-main').inner_text(),'missing optional commerce engine reported honestly');require(page.locator('.b-main form:has(input[name=operation])').count()==0,'no activation action for missing engine')

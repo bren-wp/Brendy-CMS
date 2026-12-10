@@ -15,3 +15,6 @@
 .b-preview{font-size:var(--preview-size,16px)}.b-preview[data-font=serif]{font-family:Georgia,serif}.b-preview[data-font=humanist]{font-family:Verdana,Tahoma,sans-serif}.b-preview-body{background:var(--preview-paper,#f6f8fa);color:var(--preview-text,#12243a)}.b-preview-body>*{max-width:var(--preview-width,73.2%);margin-inline:auto;display:block}
 
 .b-shortcode{white-space:normal;overflow-wrap:anywhere;word-break:normal;font-size:.85em}
+
+/* Use the distribution mark at its native aspect ratio; visible name labels the link. */
+.b-brand .b-mark img{display:block;width:40px;height:40px;max-width:100%;object-fit:contain}

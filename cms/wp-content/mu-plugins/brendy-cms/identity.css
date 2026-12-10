@@ -54,3 +54,8 @@ body.block-editor-page .editor-post-publish-panel__prepublish .components-site-c
 #site-editor .edit-site-site-hub__back-button {
     border-radius: 6px;
 }
+
+/* Native compatibility header, not the editor canvas or extension content. */
+.brendy-native-top .brendy-native-brand {display:inline-flex;align-items:center;gap:8px;min-width:0}
+.brendy-native-top .brendy-native-brand img {display:block;width:28px;height:28px;flex-shrink:0}
+.brendy-native-top .brendy-native-brand span {overflow-wrap:anywhere}
