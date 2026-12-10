@@ -27,7 +27,10 @@ ob_start();display_header();display_setup_form('Lozinke se ne podudaraju.');bren
 foreach(['database'=>$db,'site'=>$install] as $name=>$html){
  file_put_contents($out.'/native-install-'.$name.'.html',$html);
  check(str_contains($html,'Powered by Brendigo')&&str_contains($html,'Brendy:CMS')&&str_contains($html,'</main><footer'),'shared shell '.$name);
- check(!preg_match('/<script\b|<link\b|wp-core-ui|wp-includes|wp-content|wp-admin|wordpress/i',$html),'no legacy assets or brand '.$name);
+ $mark='data:image/svg+xml;base64,'.base64_encode(file_get_contents(ABSPATH.'wp-content/mu-plugins/brendy-cms/mark.svg'));
+ check(str_contains($html,'<link rel="icon" type="image/svg+xml" href="'.$mark.'">')&&str_contains($html,'<img src="'.$mark.'" alt="" width="48" height="48">'),'canonical local Brendy mark and favicon '.$name);
+ $without_mark=str_replace('<link rel="icon" type="image/svg+xml" href="'.$mark.'">','',$html);
+ check(!preg_match('/<script\b|<link\b|wp-core-ui|wp-includes|wp-content|wp-admin|wordpress/i',$without_mark),'no legacy assets or brand '.$name);
  check(!str_contains($html,'SENSITIVE_PREVIOUS_PASSWORD'),'no password reflection '.$name);
 }
 check(str_contains($install,'&lt;script&gt;')&&!str_contains($install,'<script>'),'title escaped');

@@ -56,10 +56,12 @@ def run():
             require(page.locator('.b-main h1').count()==1,'workspace '+module)
         try:
             stage='database configuration';go('admin/setup-config.php?step=1');require(page.locator('.b-install-main').count()==1 and page.locator('script,link[rel=stylesheet]').count()==0,'native setup view without legacy assets')
+            mark=page.locator('.b-install-mark img');require(mark.count()==1 and mark.evaluate('(e)=>e.complete && e.naturalWidth>0') and page.locator('head link[rel=icon]').get_attribute('href')==mark.get_attribute('src'),'real installer canonical Brendy icon')
             for k,v in {'dbname':'brendy_qa','uname':'brendy_qa','pwd':os.environ['BRENDY_QA_DB_PASSWORD'],'dbhost':'db','prefix':'brendy_'}.items(): page.locator('#'+k).fill(v)
             page.locator('form:has(#dbname) input[type=submit], form:has(#dbname) button[type=submit]').first.click();page.wait_for_load_state('domcontentloaded',timeout=90000)
             require(page.locator('a[href*="install.php"]').count()>0,'database credentials accepted')
             stage='installation';go('admin/install.php?step=1');require(page.locator('.b-install-main').count()==1 and page.locator('script,link[rel=stylesheet]').count()==0,'native site installer without legacy assets')
+            mark=page.locator('.b-install-mark img');require(mark.count()==1 and mark.evaluate('(e)=>e.complete && e.naturalWidth>0') and page.locator('head link[rel=icon]').get_attribute('href')==mark.get_attribute('src'),'real installer canonical Brendy icon')
             page.locator('#weblog_title').fill('Brendy QA Site');page.locator('#user_login').fill(user)
             page.locator('#pass1').fill(password);page.locator('#pass2').fill(password);page.locator('#admin_email').fill('qa@example.invalid')
             if page.locator('#blog_public').count():page.locator('#blog_public').uncheck()

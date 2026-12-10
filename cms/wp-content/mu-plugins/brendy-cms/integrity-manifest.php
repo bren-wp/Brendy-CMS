@@ -280,7 +280,7 @@ return array( 'version' => '2.0.2', 'files' => array(
     'wp-admin/includes/admin.php' => array( 'size' => 3628, 'sha256' => 'b009ef8cc36ff1a4ed9b38da26792acdea1c3af8d623d0e1fe0d2f21ef786d9c' ),
     'wp-admin/includes/ajax-actions.php' => array( 'size' => 151844, 'sha256' => '61ff4eda76e4e5e7c89f969fdec9241755fc048693d93c04cf31eddd40eb5cf6' ),
     'wp-admin/includes/bookmark.php' => array( 'size' => 11872, 'sha256' => 'b58416640c647a9096cdc20a298306c801a3e921c2219e828dad8a0892e8a3ee' ),
-    'wp-admin/includes/brendy-install.php' => array( 'size' => 7297, 'sha256' => '1a7393de0f7cb2d099e8e23f6b5eb77c4bdedfc11928d2d936cf3c2d45c4ce91' ),
+    'wp-admin/includes/brendy-install.php' => array( 'size' => 8018, 'sha256' => '08846c444eb677b791cb18a33c09936c82b3501ecc39273d1871579da306f60e' ),
     'wp-admin/includes/class-automatic-upgrader-skin.php' => array( 'size' => 3663, 'sha256' => 'b25a7bc5140770327c572c98b7d08c913733011ec8bf33209ef4c42ebde75ec2' ),
     'wp-admin/includes/class-bulk-plugin-upgrader-skin.php' => array( 'size' => 2590, 'sha256' => 'bbc5e11ed01c12421ef923c0f38381a6033f89b08357fefaff57e81e982e9961' ),
     'wp-admin/includes/class-bulk-theme-upgrader-skin.php' => array( 'size' => 2660, 'sha256' => '4762ff150f6fbd19446da617ff9867a4836afa201b6961eed95c35400c5fd59f' ),
