@@ -3248,7 +3248,7 @@ return array( 'version' => '2.0.2', 'files' => array(
     'wp-includes/l10n/class-wp-translation-file.php' => array( 'size' => 6279, 'sha256' => '37eb0a074c442414669e9d1238c970a6d3c7898f2c509cf00d36ab7e95c20bd5' ),
     'wp-includes/l10n/class-wp-translations.php' => array( 'size' => 4030, 'sha256' => 'a3a9c445a738120731ca233c0d14cbf0f035d36196ab1c64f9765fbf73dd46d1' ),
     'wp-includes/link-template.php' => array( 'size' => 161704, 'sha256' => '26daf621f900d55a00ad9b1cf1aa0d0c9222858a9843e132af0fd2fa52e47d2e' ),
-    'wp-includes/load.php' => array( 'size' => 58797, 'sha256' => '402ecbd144b5b63ce603fd38e1ed9222bdad3f5254aebf57c51af37f97568af0' ),
+    'wp-includes/load.php' => array( 'size' => 59811, 'sha256' => 'becefeaf63e834fa902d0dede4937d843bc58087e2a41eca63091a47295da38a' ),
     'wp-includes/locale.php' => array( 'size' => 162, 'sha256' => '0226059f58e6c074af93d3c764d68303270a5b55c503ef83614fa70f953d2def' ),
     'wp-includes/media-template.php' => array( 'size' => 63662, 'sha256' => '3e34f9cabed5d7339abf53680377057f5577f2f6b7fbf0e9cf794bc46699b6ff' ),
     'wp-includes/media.php' => array( 'size' => 248539, 'sha256' => '6a9225d35665e04332125fcf716a8d9956b5988270179a296910beccc2be2935' ),
