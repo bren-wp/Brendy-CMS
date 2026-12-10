@@ -73,6 +73,7 @@ def run():
             stage='valid credentials';page.locator('#user_login').fill(user);page.locator('#user_pass').fill(password);page.locator('#brendy-submit, #wp-submit').click();page.locator('.b-app').wait_for(timeout=60000);require(any(c['name'].startswith('brendy_session_') for c in ctx.cookies()),'real administrator session cookie')
             stage='clean starter public toolbar';go('');require(page.locator('#wpadminbar').count()==0,'clean starter keeps original public shell for administrator')
             stage='installed importer only';go('admin/import.php');require('Nema aktivnih alata za uvoz sadržaja.' in page.locator('.wrap').inner_text(),'clean importer screen has honest empty state');require(page.locator('.wrap .install-now,.wrap a[href*="tab=search"]').count()==0,'no blocked remote catalog links');require(page.locator('.wrap a[href*="tab=upload"]').count()==1,'local ZIP upload link available')
+            stage='optional shop absence';workspace('shop');require('Trgovina nije instalirana.' in page.locator('.b-main').inner_text(),'missing optional commerce engine reported honestly');require(page.locator('.b-main form:has(input[name=operation])').count()==0,'no activation action for missing engine')
             stage='workspace views'
             for mod in ('overview','studio','create','pages','posts','categories','tags','accounts','media','themes','plugins','settings','reading','permalinks','navigation','seo','security','updates'): workspace(mod)
             stage='native entry routes'
