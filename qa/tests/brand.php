@@ -100,4 +100,14 @@ check(str_contains(brendy_brand_credit(),'Powered by Brendigo') && str_contains(
 check($hooks['login_headerurl'][0]()==='https://brendigo.com','fallback login uses official brand website');
 ob_start();$hooks['login_footer'][0]();$credit=ob_get_clean();
 check(str_contains($credit,brendy_brand_credit()),'fallback login uses same branded credit');
+// The fallback mark must not override a user-configured icon or extension-owned admin head.
+define('WPMU_PLUGIN_URL','https://example.test:8443/site/wp-content/mu-plugins');
+function has_site_icon(){return $GLOBALS['qa_site_icon'];}
+function esc_url($url){return htmlspecialchars($url,ENT_QUOTES);}
+$opts['siteurl']='https://example.test:8443/site';$theme='brendy-starter';$opts['active_plugins']=[];$qa_site_icon=false;
+ob_start();brendy_fallback_site_icon();$mark=ob_get_clean();
+check(str_contains($mark,'/site/cms-assets/content/mu-plugins/brendy-cms/mark.svg'),'fallback uses neutral Brendy icon URL');
+ob_start();brendy_admin_fallback_site_icon();check(ob_get_clean()===$mark,'first-party native administration has fallback icon');
+$qa_site_icon=true;ob_start();brendy_fallback_site_icon();check(ob_get_clean()==='','configured site icon wins');
+$qa_site_icon=false;$opts['active_plugins']=['third-party/main.php'];ob_start();brendy_admin_fallback_site_icon();check(ob_get_clean()==='','third-party admin head preserved');
 echo "TOTAL $n\n";

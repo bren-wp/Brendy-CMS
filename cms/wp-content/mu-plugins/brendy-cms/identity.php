@@ -343,9 +343,15 @@ add_action( 'template_redirect', static function () {
 }, 22 );
 
 // A user-selected icon always takes precedence. The fallback is our own square mark.
-add_action( 'login_head', static function () {
+function brendy_fallback_site_icon() {
     if ( ! has_site_icon() ) { echo '<link rel="icon" type="image/svg+xml" href="' . esc_url( brendy_route_url( WPMU_PLUGIN_URL . '/brendy-cms/mark.svg' ) ) . '">' . "\n"; }
-}, 10 );
+}
+add_action( 'login_head', 'brendy_fallback_site_icon', 10 );
+// Only the first-party administration gets a fallback. External extensions keep their own head.
+function brendy_admin_fallback_site_icon() {
+    if ( brendy_clean_public_theme() ) { brendy_fallback_site_icon(); }
+}
+add_action( 'admin_head', 'brendy_admin_fallback_site_icon', 10 );
 
 // Preserve third-party redirect attribution, replace only the original core default.
 add_filter( 'x_redirect_by', static function ( $name ) { return 'WordPress' === $name ? 'Brendy:CMS' : $name; }, 99 );
