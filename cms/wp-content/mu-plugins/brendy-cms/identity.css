@@ -75,3 +75,23 @@ body.theme-install-php .wrap > h1,
 body.plugin-install-php .wrap > h1 {color:var(--brendy-ink);font-weight:650;letter-spacing:-.025em}
 body.themes-php .theme-browser .theme {border-color:var(--brendy-line)}
 body.themes-php .theme-browser .theme:focus-visible {outline:2px solid var(--brendy-teal);outline-offset:2px}
+
+/* Use the original Brendy mark in compatible administration without replacing nodes,
+   links, accessibility labels or extension-owned submenu contents. */
+body.wp-admin #wpadminbar #wp-admin-bar-wp-logo > .ab-item::before {
+    content: '';
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    margin: 0 6px 0 0;
+    padding: 0;
+    vertical-align: middle;
+    background: url(mark.svg) center / contain no-repeat;
+}
+@media (max-width:782px) {
+    body.wp-admin #wpadminbar #wp-admin-bar-wp-logo > .ab-item::before {
+        width: 28px;
+        height: 28px;
+        margin: 0;
+    }
+}

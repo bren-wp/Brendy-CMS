@@ -373,3 +373,26 @@ add_filter( 'x_redirect_by', static function ( $name ) { return 'WordPress' === 
 add_filter( 'login_title', static function ( $title, $screen_title ) {
     return esc_html( wp_strip_all_tags( $screen_title ) ) . ' &lsaquo; ' . esc_html( get_bloginfo( 'name' ) ) . ' &#8212; Brendy:CMS';
 }, 100, 2 );
+
+/** Brand only the verified core editor presentation strings. Keep original message
+ * keys, domains, interpolation tokens, plugin translations and content intact. */
+function brendy_editor_identity_script() {
+    return <<<'JS'
+(function (wp) {
+    if (!wp || !wp.hooks || typeof wp.hooks.addFilter !== 'function') { return; }
+    var labels = [
+        '%1$s ‹ %2$s ‹ Editor — WordPress',
+        'In the WordPress editor, each paragraph, image, or video is presented as a distinct “block” of content.',
+        'Indicates these duotone filters come from WordPress.'
+    ];
+    wp.hooks.addFilter('i18n.gettext_default', 'brendy/editor-identity', function (translated, original) {
+        if (typeof translated !== 'string' || labels.indexOf(original) === -1) { return translated; }
+        return translated.replace(/\bWordPress\b/g, 'Brendy:CMS');
+    });
+})(window.wp);
+JS;
+}
+function brendy_enqueue_editor_identity() {
+    wp_add_inline_script( 'wp-i18n', brendy_editor_identity_script(), 'after' );
+}
+add_action( 'enqueue_block_editor_assets', 'brendy_enqueue_editor_identity', 1 );

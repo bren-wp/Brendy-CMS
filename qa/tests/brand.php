@@ -120,4 +120,9 @@ check(str_contains($mark,'/site/cms-assets/content/mu-plugins/brendy-cms/mark.sv
 ob_start();brendy_admin_fallback_site_icon();check(ob_get_clean()===$mark,'first-party native administration has fallback icon');
 $qa_site_icon=true;ob_start();brendy_fallback_site_icon();check(ob_get_clean()==='','configured site icon wins');
 $qa_site_icon=false;$opts['active_plugins']=['third-party/main.php'];ob_start();brendy_admin_fallback_site_icon();check(ob_get_clean()==='','third-party admin head preserved');
+$editor_inline=[];
+function wp_add_inline_script($handle,$script,$position){$GLOBALS['editor_inline'][]=[$handle,$script,$position];}
+brendy_enqueue_editor_identity();
+check(count($editor_inline)===1&&$editor_inline[0][0]==='wp-i18n'&&$editor_inline[0][2]==='after','editor identity registered before dependent editor scripts');
+check(str_contains($editor_inline[0][1],'i18n.gettext_default')&&str_contains($editor_inline[0][1],'labels.indexOf(original)')&&!str_contains($editor_inline[0][1],'document.title'),'editor branding uses allowlisted core translations without mutating document or plugin domains');
 echo "TOTAL $n\n";

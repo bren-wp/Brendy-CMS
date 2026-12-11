@@ -490,6 +490,10 @@ def run():
                     navigation=page.locator('#site-editor .edit-site-layout__sidebar-region').first
                     navigation.wait_for(state='attached',timeout=60000)
                     require(navigation.evaluate('(e)=>getComputedStyle(e).boxShadow').startswith('rgb(216, 226, 235)'), 'real site editor uses Brendy navigation chrome')
+                    original='%1$s ‹ %2$s ‹ Editor — WordPress'
+                    require(page.evaluate('(s)=>wp.i18n.__(s)',original).endswith('Brendy:CMS') or 'WordPress' not in page.evaluate('(s)=>wp.i18n.__(s)',original),'core editor title translation has no stock brand')
+                    require(page.evaluate('(s)=>wp.i18n.__(s,"qa-external")',original)==original,'external editor translation domain unchanged')
+                    require(page.evaluate('()=>wp.i18n.__("WordPress compatibility identifier")')=='WordPress compatibility identifier','unlisted translation key unchanged')
                     go('')
                     require(page.get_by_role('heading',name='Brendy QA Block Theme').count()==1,'site editor branding preserves public block theme')
                 workspace('themes');f=page.locator('form:has(input[name=package_id][value="brendy-starter"])');f.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded');require('package_status=activated' in page.url,'restore Brendy:Starter after '+kind)
