@@ -132,11 +132,26 @@ def run():
             editor_login='qa-editor-'+secrets.token_hex(4)
             editor_password=secrets.token_urlsafe(27)+'Aa9!'
             go('admin/user-new.php?brendy_advanced=1')
-            page.locator('#user_login').fill(editor_login);page.locator('#email').fill(editor_login+'@example.invalid')
-            page.locator('#pass1').fill(editor_password);page.locator('#role').select_option('editor')
-            if page.locator('#send_user_notification').is_checked():page.locator('#send_user_notification').uncheck()
-            page.locator('#createusersub').click();page.wait_for_load_state('domcontentloaded')
-            require('update=add' in page.url,'core editor creation')
+            # Submit the real core form contract, including the confirmation field normally
+            # synchronized by user-profile.js. Do not rely on asynchronous password UI state.
+            stage='standard editor role: core create form'
+            f=page.locator('#createuser')
+            require(f.count()==1 and f.locator('#role option[value=editor]').count()==1,'core editor role available')
+            nonce=f.locator('[name=_wpnonce_create-user]').input_value()
+            require(bool(nonce),'core create-user nonce present')
+            stage='standard editor role: create request'
+            response=ctx.request.post(urljoin(base,'admin/user-new.php'),form={
+                'action':'createuser','_wpnonce_create-user':nonce,'_wp_http_referer':'/admin/user-new.php?brendy_advanced=1',
+                'user_login':editor_login,'email':editor_login+'@example.invalid',
+                'pass1':editor_password,'pass2':editor_password,'role':'editor','createuser':'1'
+            },max_redirects=0)
+            require(response.status in (302,303),'core user creation redirects')
+            target=response.headers.get('location','')
+            require(parse_qs(urlsplit(target).query).get('update')==['add'],'core editor creation')
+            stage='standard editor role: persisted account'
+            go('admin/users.php?brendy_advanced=1&s='+editor_login)
+            require(page.locator('#the-list tr').filter(has_text=editor_login).count()==1,'editor persisted in core user list')
+            stage='standard editor role: login'
             editor_ctx=browser.new_context()
             editor_ctx.route('**/*',lambda route: route.continue_() if urlsplit(route.request.url).netloc==u.netloc else route.abort())
             editor_page=editor_ctx.new_page()
@@ -144,8 +159,10 @@ def run():
             editor_page.locator('#user_login').fill(editor_login);editor_page.locator('#user_pass').fill(editor_password)
             editor_page.locator('#brendy-submit, #wp-submit').click();editor_page.wait_for_load_state('domcontentloaded')
             require(any(c['name'].startswith('brendy_session_') for c in editor_ctx.cookies()),'editor standard authentication')
+            stage='standard editor role: allowed post management'
             response=editor_page.goto(urljoin(base,'admin/edit.php'),wait_until='domcontentloaded')
             require(response.status==200 and editor_page.locator('#posts-filter').count()==1,'editor core post management')
+            stage='standard editor role: protected administration'
             response=editor_page.goto(urljoin(base,'admin/admin.php?page=brendy-overview'),wait_until='domcontentloaded')
             require(response.status==403,'editor cannot access administrator-only Brendy workspace')
             editor_ctx.close()
