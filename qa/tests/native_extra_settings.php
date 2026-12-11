@@ -10,7 +10,7 @@ function current_user_can($cap,...$args){return $GLOBALS['allowed'];}
 function brendy_clean_public_theme(){return $GLOBALS['clean'];}
 function brendy_write_lock($resource){return !$GLOBALS['busy'];}
 function brendy_fresh_option($key){}
-function get_option($key){return $GLOBALS['opts'][$key]??false;}
+function get_option($key,$default=false){return $GLOBALS['opts'][$key]??$default;}
 function update_option($key,$value){$GLOBALS['writes'][]=$key;if($GLOBALS['fail']!==$key)$GLOBALS['opts'][$key]=$value;}
 function check_admin_referer($key){if(!$GLOBALS['nonce'])throw new Stop('nonce');}
 function wp_die($message,$title,$args=[]){throw new Stop((string)($args['response']??500));}
@@ -46,4 +46,10 @@ $opts['large_size_w']='7000';$custom=form('media');check(save($custom)==='/admin
 $_GET=[];ob_start();brendy_media_settings_render();brendy_clock_settings_render();$html=ob_get_clean();check(str_contains($html,'name="thumbnail_size_w"')&&str_contains($html,'name="timezone_string"')&&str_contains($html,'name="revision"')&&str_contains($html,'Europe/Zagreb'),'native forms');
 if ( getenv('BRENDY_QA_OUTPUT') ) { file_put_contents(getenv('BRENDY_QA_OUTPUT').'/native-extra-settings.html', $html); }
 $clean=false;ob_start();brendy_media_settings_render();brendy_clock_settings_render();$html=ob_get_clean();check(!str_contains($html,'<form')&&str_contains($html,'brendy_advanced=1'),'compatible read-only forms');
+$clean=true;$rest=form('rest');check($rest['brendy_public_rest_api']==='0','REST privacy default');
+check(save($rest)==='/admin/settings?extra_saved=rest','REST default no-op');
+foreach(['2','true',[],null] as $v)check(brendy_extra_settings_validate('rest',array_replace($rest,['brendy_public_rest_api'=>$v]),brendy_extra_settings_snapshot('rest'))===null,'invalid REST switch rejected');
+check(save(array_replace($rest,['brendy_public_rest_api'=>'1']))==='/admin/settings?extra_saved=rest'&&$opts['brendy_public_rest_api']==='1','REST compatibility preference persisted');
+check(save($rest)==='409','stale REST preference rejected');$rest=form('rest');check(save(array_replace($rest,['brendy_public_rest_api'=>'0']))==='/admin/settings?extra_saved=rest'&&$opts['brendy_public_rest_api']==='0','REST privacy preference restored');
+ob_start();brendy_rest_settings_render();$html=ob_get_clean();check(str_contains($html,'name="brendy_public_rest_api"')&&str_contains($html,'name="revision"'),'native REST settings form');
 echo "TOTAL $n\n";

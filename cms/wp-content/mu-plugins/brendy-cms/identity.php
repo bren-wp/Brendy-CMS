@@ -252,7 +252,7 @@ function brendy_public_core_api_restricted( $route ) {
 }
 add_filter( 'rest_pre_dispatch', static function ( $result, $server, $request ) {
     if ( null !== $result || is_user_logged_in() || ! brendy_clean_public_theme() || ! brendy_public_core_api_restricted( $request->get_route() ) ) { return $result; }
-    if ( apply_filters( 'brendy_allow_anonymous_core_api', false, $request ) ) { return $result; }
+    if ( apply_filters( 'brendy_allow_anonymous_core_api', '1' === (string) get_option( 'brendy_public_rest_api', '0' ), $request ) ) { return $result; }
     return new WP_Error( 'brendy_route_unavailable', 'Traženi sadržaj nije dostupan.', array( 'status' => 404 ) );
 }, 5, 3 );
 
