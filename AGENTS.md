@@ -15,7 +15,7 @@ Funkcionalna kompatibilnost s WordPress temama i dodacima ima prednost nad uklan
 - Izvorni WP hookovi, predlošci, REST rute, autentikacija, standardi razvoja, struktura direktorija i baza ostaju dostupni gdje su tehnički potrebni. Uvezene klasične, blokovske i child teme te dodaci instaliraju se iz originalnog ZIP-a, bez prerade. Njihovi vlastiti izbornici, postavke, ovisnosti i ažuriranja moraju biti funkcionalni.
 - Brendy:Starter i šest Brendy dodataka moraju biti standardna kompatibilna tema i dodaci. Brendy:Shop ostaje opcionalna kompatibilna integracija, ne zamjena jezgre trgovine.
 - Za svaku izmjenu brendiranja testirati čistu instalaciju i instalaciju s vanjskom temom/dodatkom. Testirati javni izvor, stvarno učitavanje resursa, autorizaciju i funkcionalne tokove. Kada se brendiranje i kompatibilnost sukobe, očuvati sigurnost, podatke i funkcionalnost te dokumentirati preostali identifikator. Ne proglašavati nemogućnost tehničke detekcije ili univerzalnu kompatibilnost bez dokaza.
-- Svih 24 trajna kriterija ostaje obvezno; v2.0.2 ostaje razvojna dok cijeli skup nije verificiran. Ne otvarati novi razvojni PR.
+- Svih 24 trajna kriterija ostaje obvezno; v2.0.2 ostaje razvojna dok cijeli skup nije verificiran. Ne otvarati paralelni razvojni PR; nakon zatvaranja prethodnog otvoriti jedan novi PR iz aktualne grane main.
 
 ## Brendy administracija bez izvornog kataloga i promotivnih obavijesti
 
