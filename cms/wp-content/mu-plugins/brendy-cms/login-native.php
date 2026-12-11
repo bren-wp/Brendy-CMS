@@ -2,7 +2,7 @@
 /** Brendigo — presentation only; credential handling remains in the core login controller. */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 function brendy_native_login_enabled( $action, $interim, $customize ) {
-    return in_array( $action, array( 'login', 'lostpassword', 'retrievepassword', 'resetpass', 'rp', 'checkemail' ), true ) && ! $interim && ! $customize && brendy_clean_public_theme()
+    return in_array( $action, array( 'login', 'lostpassword', 'retrievepassword', 'resetpass', 'rp', 'checkemail', 'register' ), true ) && ! $interim && ! $customize && brendy_clean_public_theme()
         && ! wp_is_recovery_mode() && apply_filters( 'brendy_use_native_login', true );
 }
 function brendy_native_login_render( $errors, $user_login, $redirect_to, $remember ) {
@@ -23,8 +23,10 @@ function brendy_native_login_render( $errors, $user_login, $redirect_to, $rememb
 }
 
 /** Native recovery views. The controller alone validates the reset key and changes passwords. */
-function brendy_native_recovery_render( $mode, $errors, $value = '', $redirect = '', $key = '', $user = null ) {
+function brendy_native_recovery_render( $mode, $errors, $value = '', $redirect = '', $key = '', $user = null, $email = '' ) {
     $views = array(
+        'register' => array( 'Izrada računa', 'Unesite korisničko ime i e-adresu za svoj novi račun.' ),
+        'registered' => array( 'Registracija završena', 'Provjerite e-poštu za upute za postavljanje lozinke i prijavu.' ),
         'request' => array( 'Obnova lozinke', 'Unesite korisničko ime ili e-adresu svojeg računa.' ),
         'reset' => array( 'Nova lozinka', 'Unesite novu, jedinstvenu lozinku i ponovite je.' ),
         'sent' => array( 'Provjerite e-poštu', 'Ako je zahtjev obrađen, primit ćete upute za obnovu lozinke. Provjerite i neželjenu poštu.' ),
@@ -36,7 +38,9 @@ function brendy_native_recovery_render( $mode, $errors, $value = '', $redirect =
     $notice = '';
     if ( $errors->has_errors() ) {
         $code = $errors->get_error_code();
-        if ( 'request' === $mode ) {
+        if ( 'register' === $mode ) {
+            $notice = 'Registracija nije uspjela. Provjerite korisničko ime i e-adresu ili zatražite obnovu lozinke.';
+        } elseif ( 'request' === $mode ) {
             $notice = in_array( $code, array( 'invalidkey', 'expiredkey' ), true ) ? 'Poveznica nije valjana ili je istekla. Zatražite novu.' : 'Zahtjev nije obrađen. Provjerite unos ili se obratite administratoru.';
         } elseif ( 'reset' === $mode ) {
             $notice = 'password_reset_mismatch' === $code ? 'Lozinke se ne podudaraju.' : 'Lozinka nije prihvaćena. Provjerite unos i pokušajte ponovno.';
@@ -47,7 +51,8 @@ function brendy_native_recovery_render( $mode, $errors, $value = '', $redirect =
     ?><!doctype html>
 <html lang="hr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer"><title><?php echo esc_html( $title ); ?> · Brendy:CMS</title><link rel="icon" type="image/svg+xml" href="<?php echo esc_url( $base . 'mark.svg' ); ?>"><link rel="stylesheet" href="<?php echo esc_url( $base . 'login-native.css' ); ?>"></head><body><main class="access-shell"><div class="access-brand"><a href="<?php echo esc_url( home_url( '/' ) ); ?>"><img src="<?php echo esc_url( $base . 'brand.svg' ); ?>" alt="Brendy:CMS by Brendigo" width="270" height="84"></a></div><section class="access-panel" aria-labelledby="access-title"><p class="access-kicker">SIGURAN RADNI PROSTOR</p><h1 id="access-title"><?php echo esc_html( $title ); ?></h1><p class="access-intro"><?php echo esc_html( $intro ); ?></p>
 <?php if ( '' !== $notice ) { ?><p class="access-notice" role="alert"><?php echo esc_html( $notice ); ?></p><?php } ?>
-<?php if ( 'request' === $mode ) { ?><form id="lostpasswordform" method="post" action="<?php echo esc_url( site_url( 'login?action=lostpassword', 'login_post' ) ); ?>"><label for="user_login">Korisničko ime ili e-adresa</label><input id="user_login" name="user_login" type="text" autocomplete="username" autocapitalize="off" required value="<?php echo esc_attr( is_string( $value ) ? $value : '' ); ?>"><?php do_action( 'lostpassword_form' ); ?><input type="hidden" name="redirect_to" value="<?php echo esc_attr( is_string( $redirect ) ? brendy_route_url( $redirect ) : '' ); ?>"><button type="submit">Zatraži obnovu lozinke</button></form>
+<?php if ( 'register' === $mode ) { ?><form id="registerform" name="registerform" method="post" action="<?php echo esc_url( site_url( 'login?action=register', 'login_post' ) ); ?>"><label for="user_login">Korisničko ime</label><input id="user_login" name="user_login" type="text" autocomplete="username" autocapitalize="off" required value="<?php echo esc_attr( is_string( $value ) ? $value : '' ); ?>"><label for="user_email">E-adresa</label><input id="user_email" name="user_email" type="email" autocomplete="email" required value="<?php echo esc_attr( is_string( $email ) ? $email : '' ); ?>"><?php do_action( 'register_form' ); ?><p id="reg_passmail">Upute za dovršetak registracije poslat ćemo na vašu e-adresu.</p><input type="hidden" name="redirect_to" value="<?php echo esc_attr( is_string( $redirect ) ? brendy_route_url( $redirect ) : '' ); ?>"><button id="wp-submit" name="wp-submit" type="submit">Izradi račun</button></form><a class="access-reset" href="<?php echo esc_url( wp_lostpassword_url() ); ?>">Zaboravili ste lozinku?</a>
+<?php } elseif ( 'request' === $mode ) { ?><form id="lostpasswordform" method="post" action="<?php echo esc_url( site_url( 'login?action=lostpassword', 'login_post' ) ); ?>"><label for="user_login">Korisničko ime ili e-adresa</label><input id="user_login" name="user_login" type="text" autocomplete="username" autocapitalize="off" required value="<?php echo esc_attr( is_string( $value ) ? $value : '' ); ?>"><?php do_action( 'lostpassword_form' ); ?><input type="hidden" name="redirect_to" value="<?php echo esc_attr( is_string( $redirect ) ? brendy_route_url( $redirect ) : '' ); ?>"><button type="submit">Zatraži obnovu lozinke</button></form>
 <?php } elseif ( 'reset' === $mode ) { ?><form id="resetpassform" method="post" action="<?php echo esc_url( site_url( 'login?action=resetpass', 'login_post' ) ); ?>"><label for="pass1">Nova lozinka</label><input id="pass1" name="pass1" type="password" autocomplete="new-password" required><label for="pass2">Ponovite novu lozinku</label><input id="pass2" name="pass2" type="password" autocomplete="new-password" required><?php do_action( 'resetpass_form', $user ); ?><input type="hidden" name="rp_key" value="<?php echo esc_attr( $key ); ?>"><button type="submit">Spremi novu lozinku</button></form><?php } ?>
 <a class="access-reset" href="<?php echo esc_url( site_url( 'login', 'login' ) ); ?>">Povratak na prijavu</a></section><footer><a href="<?php echo esc_url( home_url( '/' ) ); ?>">Povratak na web-stranicu</a><a href="https://brendigo.com" rel="noopener noreferrer">Powered by Brendigo</a></footer></main></body></html><?php
 }

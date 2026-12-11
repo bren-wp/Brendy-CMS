@@ -25,8 +25,14 @@ check(str_contains($reset,'key&quot;&lt;x&gt;')&&!str_contains($reset,'key"<x>')
 check(substr_count($reset,'autocomplete="new-password"')===2&&!str_contains($reset,'name="pass1" value='),'password fields not populated');
 check(str_contains($sent,'Provjerite e-poštu')&&!str_contains($sent,'<form')&&str_contains($done,'Lozinka je promijenjena')&&!str_contains($done,'<form'),'distinct recovery status pages');
 foreach (array($lost,$reset,$sent,$done) as $view) check(!preg_match('/wordpress|wp-(admin|includes|content|core-ui|login-logo|login\.php)/i',$view)&&str_contains($view,'Powered by Brendigo')&&str_contains($view,'content="no-referrer"'),'recovery branded HTML and referrer protection');
-check(brendy_native_login_enabled('rp',false,false)&&brendy_native_login_enabled('checkemail',false,false)&&!brendy_native_login_enabled('register',false,false),'native actions scoped to existing recovery');
+check(brendy_native_login_enabled('rp',false,false)&&brendy_native_login_enabled('checkemail',false,false)&&brendy_native_login_enabled('register',false,false),'native registration and recovery actions');
 check(strpos($controller,'check_password_reset_key(')<strpos($controller,"brendy_native_recovery_render( 'reset'")&&strpos($controller,'reset_password( $user')<strpos($controller,"brendy_native_recovery_render( 'done'"),'controller retains key validation and password mutation');
 check(str_contains($controller,"is_string( \$_POST['rp_key'] )")&&str_contains($controller,"is_string( \$_GET['key'] )")&&str_contains($controller,"is_string( \$_POST['pass2'] )"),'controller includes type guards (source check)');
 if($out&&is_dir($out)){foreach(array('lost'=>$lost,'reset'=>$reset,'sent'=>$sent,'done'=>$done) as $name=>$view)file_put_contents($out.'/native-'.$name.'.html',$view);}
+ob_start();brendy_native_recovery_render('register',new WP_Error('existing_user_login'),'<script>','https://example.test/site/wp-admin/','',null,'"><x>');$reg=ob_get_clean();
+check(str_contains($reg,'id="registerform"')&&str_contains($reg,'login?action=register')&&str_contains($reg,'name="user_email"')&&str_contains($reg,'name="user_login"'),'native registration core form contract');
+check(str_contains($reg,'&lt;script&gt;')&&str_contains($reg,'&quot;&gt;&lt;x&gt;')&&!str_contains($reg,'<script>')&&str_contains($reg,'/site/admin/'),'native registration escapes inputs and redirect');
+check(str_contains($reg,'Registracija nije uspjela')&&str_contains($reg,'Powered by Brendigo'),'branded registration error');
+$registered=recovery('registered','registered');check(str_contains($registered,'Registracija završena')&&!str_contains($registered,'<form'),'native registration confirmation');
+check(strpos($controller,'register_new_user(')<strpos($controller,"brendy_native_recovery_render( 'register'"),'core registration runs before native rendering');
 echo "TOTAL $n\n";

@@ -1147,6 +1147,11 @@ switch ( $action ) {
 		 */
 		$redirect_to = apply_filters( 'registration_redirect', $registration_redirect, $errors );
 
+		if ( function_exists( 'brendy_native_login_enabled' ) && brendy_native_login_enabled( $action, false, false ) ) {
+			brendy_native_recovery_render( 'register', $errors, $user_login, $redirect_to, '', null, $user_email );
+			break;
+		}
+
 		login_header(
 			__( 'Registration Form' ),
 			wp_get_admin_notice(
@@ -1235,8 +1240,8 @@ switch ( $action ) {
 		/** This action is documented in wp-login.php */
 		$errors = apply_filters( 'wp_login_errors', $errors, $redirect_to );
 
-		if ( isset( $_GET['checkemail'] ) && 'confirm' === $_GET['checkemail'] && function_exists( 'brendy_native_login_enabled' ) && brendy_native_login_enabled( $action, false, false ) ) {
-			brendy_native_recovery_render( 'sent', $errors );
+		if ( isset( $_GET['checkemail'] ) && in_array( $_GET['checkemail'], array( 'confirm', 'registered' ), true ) && function_exists( 'brendy_native_login_enabled' ) && brendy_native_login_enabled( $action, false, false ) ) {
+			brendy_native_recovery_render( 'registered' === $_GET['checkemail'] ? 'registered' : 'sent', $errors );
 			break;
 		}
 
