@@ -115,3 +115,70 @@ function brendy_register_core_update_notice() {
     add_action( 'admin_notices', 'brendy_core_maintenance_notice', 10 );
 }
 add_action( 'admin_init', 'brendy_register_core_update_notice', 99 );
+
+/** Read-only notification snapshot. Never request remote metadata during rendering. */
+function brendy_notification_items() {
+    if ( ! current_user_can( 'manage_options' ) ) { return array(); }
+    $items = array();
+    if ( brendy_core_maintenance_pending() ) {
+        $items[] = array( 'severity' => 'error', 'message' => brendy_core_maintenance_message(), 'target' => ! is_multisite() && current_user_can( 'update_core' ) ? 'updates' : '' );
+    }
+    if ( function_exists( 'wp_is_recovery_mode' ) && wp_is_recovery_mode() ) {
+        $items[] = array( 'severity' => 'error', 'message' => 'Aktivan je način oporavka. Provjerite zaustavljene dodatke i teme u naprednom radnom prostoru.', 'target' => 'compatibility' );
+    }
+    if ( current_user_can( 'update_core' ) ) {
+        $update_state = brendy_core_update_state();
+        if ( 'upgrade' === $update_state ) {
+            $items[] = array( 'severity' => 'warning', 'message' => 'Dostupna je novija verzija osnovne platforme. To nije potvrda potpisane nadogradnje Brendy:CMS.', 'target' => ! is_multisite() ? 'updates' : '' );
+        } elseif ( 'unknown' === $update_state ) {
+            $items[] = array( 'severity' => 'info', 'message' => 'Dostupnost nadogradnje osnovne platforme nije potvrđena.', 'target' => ! is_multisite() ? 'updates' : '' );
+        }
+    }
+    foreach ( array( 'plugins' => array( 'update_plugins', 'dodatke' ), 'themes' => array( 'update_themes', 'teme' ) ) as $kind => $config ) {
+        if ( ! current_user_can( $config[0] ) ) { continue; }
+        $cached = get_site_transient( 'update_' . $kind );
+        if ( ! is_object( $cached ) || ! isset( $cached->response ) || ! is_array( $cached->response ) ) {
+            $items[] = array( 'severity' => 'info', 'message' => 'Dostupnost nadogradnji za ' . $config[1] . ' nije potvrđena.', 'target' => '' );
+        } elseif ( count( $cached->response ) > 0 ) {
+            $items[] = array( 'severity' => 'warning', 'message' => 'Evidentirane nadogradnje za ' . $config[1] . ': ' . count( $cached->response ) . '.', 'target' => $kind );
+        }
+    }
+    return $items;
+}
+function brendy_notifications_render() {
+    if ( ! current_user_can( 'manage_options' ) ) { return; }
+    echo '<p class="b-lead">Sistemske obavijesti, stanje osnovne platforme i posljednji dostupni podaci o paketima. Prikaz ne instalira nadogradnje i ne pokreće provjeru na udaljenom poslužitelju.</p>';
+    $items = brendy_notification_items();
+    if ( ! $items ) { echo '<p class="b-notice" role="status">Nema evidentiranih obavijesti u dostupnim podacima. To nije potvrda potpune sigurnosti ili dostupnosti novih izdanja.</p>'; }
+    foreach ( $items as $item ) {
+        $critical = 'error' === $item['severity'];
+        echo '<section class="b-panel"><p class="b-notice' . ( $critical ? ' b-notice-error' : '' ) . '" role="' . ( $critical ? 'alert' : 'status' ) . '">' . esc_html( $item['message'] ) . '</p>';
+        if ( $item['target'] ) {
+            $url = 'compatibility' === $item['target'] ? admin_url( 'index.php?brendy_advanced=1' ) : brendy_workspace_url( $item['target'] );
+            echo '<a class="b-button b-secondary" href="' . esc_url( $url ) . '">Otvori radni prostor</a>';
+        }
+        echo '</section>';
+    }
+    echo '<p>Obavijesti vanjskih dodataka ostaju u njihovim izvornim kompatibilnim zaslonima. <a href="' . esc_url( admin_url( 'index.php?brendy_advanced=1' ) ) . '">Otvori napredni radni prostor</a>.</p>';
+}
+
+/** Redirect only the plain, read-only update landing. All action, refresh,
+ * nonce, network and explicit compatibility requests remain core-owned. */
+function brendy_update_landing_target( $method, array $query, $multisite, $can_manage, $can_update ) {
+    return 'GET' === $method && array() === $query && ! $multisite && $can_manage && $can_update;
+}
+function brendy_can_manage_updates() {
+    return current_user_can( 'update_core' ) || current_user_can( 'update_plugins' ) || current_user_can( 'update_themes' ) || current_user_can( 'update_languages' );
+}
+add_action( 'load-update-core.php', static function () {
+    if ( ! is_network_admin() && ! is_user_admin() && ! wp_doing_ajax()
+        && brendy_update_landing_target( $_SERVER['REQUEST_METHOD'] ?? '', $_GET, is_multisite(), current_user_can( 'manage_options' ), brendy_can_manage_updates() ) ) {
+        wp_safe_redirect( brendy_workspace_url( 'updates' ) ); exit;
+    }
+} );
+/** The upstream cache is not proof of an available signed Brendy release. */
+function brendy_core_update_state() {
+    $update = function_exists( 'get_preferred_from_update_core' ) ? get_preferred_from_update_core() : null;
+    $response = $update->response ?? null;
+    return in_array( $response, array( 'upgrade', 'latest' ), true ) ? $response : 'unknown';
+}

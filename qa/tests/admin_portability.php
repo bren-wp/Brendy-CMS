@@ -106,4 +106,41 @@ check(count($notice_output)===3&&str_contains($notice_output[2][0],'brendy-updat
 $caps=[];brendy_core_maintenance_notice();
 check(count($notice_output)===4&&!str_contains($notice_output[3][0],'<a'),'nonadministrator receives maintenance warning without privileged link');
 unset($upgrading);brendy_core_maintenance_notice();check(count($notice_output)===4,'no spurious maintenance warning');
+$cached_updates=[];$recovery_mode=false;
+function get_site_transient($key){return $GLOBALS['cached_updates'][$key]??false;}
+function wp_is_recovery_mode(){return $GLOBALS['recovery_mode'];}
+function esc_html($value){return htmlspecialchars((string)$value,ENT_QUOTES);}
+$caps=[];check(brendy_notification_items()===[],'notification snapshot denies unprivileged user');
+ob_start();brendy_notifications_render();check(ob_get_clean()==='','notification view denies unprivileged user');
+$caps=['manage_options','update_core','update_plugins','update_themes'];$core_update=(object)['response'=>'latest'];
+$cached_updates=['update_plugins'=>(object)['response'=>['example/example.php'=>(object)[]]],'update_themes'=>(object)['response'=>[]]];
+$items=brendy_notification_items();check(count($items)===1&&$items[0]['target']==='plugins','cached package updates reported by type');
+$cached_updates=[];$core_update=null;check(count(brendy_notification_items())===3,'unknown metadata is not described as up to date');
+$failed_update=['critical'=>true,'attempted'=>'7.1.0'];$recovery_mode=true;
+$items=brendy_notification_items();check($items[0]['severity']==='error'&&$items[0]['target']==='updates'&&$items[1]['target']==='compatibility','critical maintenance and recovery remain visible');
+$multi=true;check(brendy_notification_items()[0]['target']==='','no site recovery link on multisite');$multi=false;
+$links=brendy_workspace_links();check(($links['notifications'][1]??null)===brendy_workspace_url('notifications'),'native notification center linked');
+ob_start();brendy_notifications_render();$html=ob_get_clean();check(str_contains($html,'role="alert"')&&str_contains($html,'brendy-updates')&&!str_contains($html,'wordpress.org'),'native center renders branded critical status and recovery link');
+check(brendy_update_landing_target('GET',[],false,true,true),'plain privileged update landing routes to Brendy');
+foreach ([
+ ['POST',[],false,true,true],['HEAD',[],false,true,true],['GET',[],true,true,true],
+ ['GET',[],false,false,true],['GET',[],false,true,false],
+ ['GET',['brendy_advanced'=>'1'],false,true,true],['GET',['force-check'=>'1'],false,true,true],
+ ['GET',['action'=>'do-plugin-upgrade','_wpnonce'=>'token'],false,true,true],
+ ['GET',['action'=>'do-core-upgrade'],false,true,true],['GET',['brendy_advanced'=>['1']],false,true,true]
+] as [$method,$query,$network,$manage,$update]) {
+ check(!brendy_update_landing_target($method,$query,$network,$manage,$update),'noncanonical or unauthorized update request preserved '.json_encode([$method,$query,$network,$manage,$update]));
+}
+check(count($hooks['load-update-core.php']??[])===1,'update landing hook registered');
+$caps=['manage_options'];check(!brendy_can_manage_updates(),'management capability alone cannot authorize update access');
+foreach(['update_core','update_plugins','update_themes','update_languages'] as $cap){$caps=[$cap];check(brendy_can_manage_updates(),'standard update capability preserved '.$cap);}
+foreach ([null,false,(object)[],(object)['response'=>'unexpected']] as $core_update){check(brendy_core_update_state()==='unknown','missing or unexpected core metadata stays unknown');}
+$core_update=(object)['response'=>'latest'];check(brendy_core_update_state()==='latest','known latest cache recognized');
+$core_update=(object)['response'=>'upgrade'];check(brendy_core_update_state()==='upgrade','known upgrade cache recognized');
+$sample=['overview'=>['Pregled','/overview'],'posts'=>['Objave','/posts'],'plugins'=>['Dodaci','/plugins'],'compatibility'=>['Napredno','/advanced'],'custom'=>['Vanjski alat','/external']];
+$groups=brendy_workspace_navigation_groups($sample);$flat=[];
+foreach($groups as $group){check(!array_intersect_key($flat,$group),'navigation group does not duplicate links');$flat+=$group;}
+check($flat===$sample,'presentation groups preserve all example destinations and unknown links');
+check(array_keys($groups)===['Radni prostor','Sadržaj','Proširenja','Održavanje i alati','Ostalo'],'navigation groups present only available categories');
+check(brendy_workspace_navigation_groups([])===[],'empty navigation adds no links');
 echo "TOTAL $n\n";

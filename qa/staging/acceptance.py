@@ -23,6 +23,18 @@ add_action('admin_menu', static function(){add_menu_page('QA integracija','QA in
 add_action('rest_api_init', static function(){register_rest_route('qa-integration/v1','/check',array('methods'=>array('GET','POST'),'permission_callback'=>'__return_true','callback'=>static function($request){return array('qa'=>true,'method'=>$request->get_method());}));});
 add_filter('plugin_action_links_brendy-qa-fixture/fixture.php',static function($links){$links[]='<a href="'.esc_url(admin_url('admin.php?page=qa-integration')).'">QA postavke</a>';return $links;});
 add_filter('manage_posts_columns',static function($columns){$columns['qa_extra']='QA stupac';return $columns;});
+add_filter('admin_footer_text',static function($text){return $text.' <span id="qa-extension-credit">QA licencna napomena</span>';});
+add_filter('update_footer',static function($text){return $text.' <span id="qa-extension-update">QA stanje dodatka</span>';},20);
+// Test-only signals scoped to the disposable notification view; no database mutation.
+add_filter('pre_site_option_auto_core_update_failed',static function($value){
+    if (is_admin() && current_user_can('manage_options') && 'brendy-notifications' === ($_GET['page'] ?? null) && '1' === ($_GET['qa_notice'] ?? null)) {
+        return array('critical'=>true,'attempted'=>wp_get_wp_version());
+    }
+    return $value;
+});
+add_action('admin_notices',static function(){
+    if (current_user_can('manage_options') && '1' === ($_GET['brendy_advanced'] ?? null)) echo '<div id="qa-extension-notice" class="notice notice-warning"><p>QA obavijest dodatka</p></div>';
+});
 // Exercise a normal plugin that selects the classic post editor.
 add_filter('use_block_editor_for_post_type', static function($enabled,$type){return $type==='post'?false:$enabled;},10,2);
 add_action('admin_init',static function(){if(defined('WP_LOAD_IMPORTERS')&&WP_LOAD_IMPORTERS){register_importer('brendy-qa','QA prijenos','QA lokalni importer',static function(){echo '<div id="qa-importer">QA importer radi</div>';});}});
@@ -73,6 +85,7 @@ def run():
             page.locator('#submit').click(timeout=30000);page.wait_for_load_state('domcontentloaded',timeout=90000)
             stage='public homepage';go('');require(page.locator('#content').count()==1 and 'Powered by Brendigo' in page.content(),'installed starter renders real homepage')
             stage='unauthenticated admin';go('admin/');require(page.locator('#loginform').count()==1,'anonymous administrator request redirected to login')
+            go('admin/admin.php?page=brendy-notifications');require(page.locator('#loginform').count()==1 and page.locator('.b-app').count()==0,'anonymous notification center requires login')
             stage='recovery public views';go('login?action=lostpassword');require(page.locator('#lostpasswordform').count()==1,'native recovery request');go('login?action=resetpass');require(page.locator('#lostpasswordform').count()==1,'missing recovery token rejected');go('login?checkemail=confirm');require('Provjerite e-poštu' in page.locator('h1').inner_text(),'native recovery confirmation');go('login');
             stage='invalid credentials';page.locator('#user_login').fill(user);page.locator('#user_pass').fill('wrong-'+secrets.token_hex(8));page.locator('#brendy-submit, #wp-submit').click();page.wait_for_load_state('domcontentloaded');require(page.locator('#loginform').count()==1,'incorrect password denied')
             stage='valid credentials';page.locator('#user_login').fill(user);page.locator('#user_pass').fill(password);page.locator('#brendy-submit, #wp-submit').click();page.locator('.b-app').wait_for(timeout=60000);require(any(c['name'].startswith('brendy_session_') for c in ctx.cookies()),'real administrator session cookie')
@@ -103,9 +116,45 @@ def run():
             stage='installed importer only';go('admin/import.php');require('Nema aktivnih alata za uvoz sadržaja.' in page.locator('.wrap').inner_text(),'clean importer screen has honest empty state');require(page.locator('.wrap .install-now,.wrap a[href*="tab=search"]').count()==0,'no blocked remote catalog links');require(page.locator('.wrap a[href*="tab=upload"]').count()==1,'local ZIP upload link available')
             stage='optional shop absence';workspace('shop');require('Trgovina nije instalirana.' in page.locator('.b-main').inner_text(),'missing optional commerce engine reported honestly');require(page.locator('.b-main form:has(input[name=operation])').count()==0,'no activation action for missing engine')
             stage='workspace views'
-            for mod in ('overview','studio','create','pages','posts','categories','tags','accounts','media','themes','plugins','settings','reading','permalinks','navigation','seo','security','updates'): workspace(mod)
+            for mod in ('overview','notifications','studio','create','pages','posts','categories','tags','accounts','media','themes','plugins','shop','settings','reading','permalinks','navigation','seo','security','updates'):
+                workspace(mod)
+                require(page.locator('#b-navigation .b-nav-group').count()==6,'all authorized navigation groups present '+mod)
+                require(page.locator('#b-navigation a[aria-current=page]').count()==1,'single active navigation destination '+mod)
+                for width,height in ((1280,800),(768,1024),(390,844)):
+                    page.set_viewport_size({'width':width,'height':height})
+                    require(page.locator('.b-top-context').is_visible() and 'Brendy:CMS' in page.locator('.b-top-context').inner_text(),'visible branded context '+mod+' '+str(width))
+                    require(page.locator('.b-main h1').is_visible(),'visible workspace heading '+mod+' '+str(width))
+                    require(page.locator('.b-top').evaluate('(e)=>e.getBoundingClientRect().right<=window.innerWidth+1'),'header fits viewport '+mod+' '+str(width))
+                page.set_viewport_size({'width':1280,'height':800})
+            workspace('overview')
+            page.set_viewport_size({'width':390,'height':844})
+            page.locator('.b-menu').click()
+            require(page.locator('.b-menu').get_attribute('aria-expanded')=='true' and page.locator('#b-navigation').evaluate("(e)=>e.classList.contains('is-open')"),'phone opens grouped navigation')
+            page.keyboard.press('Escape')
+            require(page.locator('.b-menu').get_attribute('aria-expanded')=='false','phone closes grouped navigation with Escape')
+            page.set_viewport_size({'width':1280,'height':800})
             workspace('updates')
             require(page.locator('#brendy-system-notices').count()==1,'native Brendy system notices available in update center')
+            require(page.locator('.b-main h2').filter(has_text='Centar oporavka').count()==1,'native recovery center present')
+            require(page.locator('button[name=install_release]').count()==0,'web release installation is not enabled without explicit hosting trust configuration')
+            stage='native update landing and compatibility'
+            go('admin/update-core.php')
+            require(parse_qs(urlsplit(page.url).query).get('page')==['brendy-updates'] and page.locator('.b-app').count()==1,'plain update landing opens native Brendy center')
+            require(page.locator('#brendy-compatible-updates').count()==1,'compatible update entry available to administrator')
+            advanced=page.locator('.b-main a[href*="update-core.php?brendy_advanced=1"]')
+            require(advanced.count()==1,'explicit advanced update route retained')
+            advanced.click();page.wait_for_load_state('domcontentloaded')
+            require(page.locator('#adminmenu').count()==1 and page.locator('.b-app').count()==0,'compatible core update screen remains reachable without redirect loop')
+            workspace('updates')
+            stage='native notification center'
+            workspace('overview')
+            link=page.locator('#b-navigation a[href*="page=brendy-notifications"]')
+            require(link.count()==1,'notification center linked from native navigation')
+            link.click();page.locator('.b-main h1').wait_for()
+            require(page.locator('.b-main h1').inner_text()=='Centar obavijesti','Croatian notification center renders through real authenticated route')
+            require(page.locator('#b-navigation a[aria-current=page]').get_attribute('href').endswith('page=brendy-notifications'),'notification navigation active')
+            require(page.locator('.b-main a[href*="wordpress.org"]').count()==0,'notification center contains no upstream promotional links')
+            require(page.locator('.b-main a[href*="brendy_advanced=1"]').count()>=1,'compatible extension notification workspace remains accessible')
             stage='real branded media library'
             workspace('media')
             require(page.locator('#brendy-media-library-title svg').count()==1,'native media heading uses original design icon')
@@ -184,6 +233,10 @@ def run():
             stage='standard editor role: protected administration'
             response=editor_page.goto(urljoin(base,'admin/admin.php?page=brendy-overview'),wait_until='domcontentloaded')
             require(response.status==403,'editor cannot access administrator-only Brendy workspace')
+            response=editor_page.goto(urljoin(base,'admin/admin.php?page=brendy-notifications'),wait_until='domcontentloaded')
+            require(response.status==403,'editor cannot access privileged system notification center')
+            response=editor_page.goto(urljoin(base,'admin/update-core.php'),wait_until='domcontentloaded')
+            require(response.status==403 and editor_page.locator('.b-app').count()==0,'editor cannot bypass standard update permissions')
             editor_ctx.close()
             stage='standard registration settings'
             go('admin/options-general.php?brendy_advanced=1')
@@ -240,7 +293,7 @@ def run():
             require(any(c['name'].startswith('brendy_session_') for c in signup.cookies()),'registered subscriber creates authenticated session')
             response=signup_page.goto(urljoin(base,'admin/profile.php'),wait_until='domcontentloaded')
             require(response.status==200 and signup_page.locator('#your-profile').count()==1,'subscriber can access own standard profile')
-            for protected in ('admin/admin.php?page=brendy-overview','admin/edit.php','admin/users.php'):
+            for protected in ('admin/admin.php?page=brendy-overview','admin/admin.php?page=brendy-notifications','admin/edit.php','admin/users.php'):
                 response=signup_page.goto(urljoin(base,protected),wait_until='domcontentloaded')
                 require(response.status==403,'subscriber cannot access '+protected)
             signup.close()
@@ -483,12 +536,52 @@ def run():
                 row=page.locator('.b-package-library tbody tr').filter(has_text=expected_name)
                 require(row.count()==1 and row.locator('td').first.inner_text()==expected_name,'original package name retained '+kind)
                 require(row.locator('.b-package-state.is-active').inner_text()=='Aktivno','actual active package state '+kind)
+                candidate=io.BytesIO()
+                with zipfile.ZipFile(io.BytesIO(fixture(kind))) as original, zipfile.ZipFile(candidate,'w',zipfile.ZIP_DEFLATED) as newer:
+                    for entry in original.namelist():
+                        data=original.read(entry).replace(b'Version: 1.0.0',b'Version: 2.0.0')
+                        newer.writestr(entry,data)
+                f=page.locator('form:has(input[name=brendy_package_preflight])')
+                require(f.count()==1,'native candidate preflight available '+kind)
+                f.locator('select[name=candidate_target]').select_option(key)
+                f.locator('input[name=candidate_zip]').set_input_files({'name':'candidate.zip','mimeType':'application/zip','buffer':candidate.getvalue()})
+                f.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded')
+                require('Ništa nije instalirano.' in page.locator('.b-main [role=status]').filter(has_text='Provjera kandidata dovršena').inner_text(),'candidate verified without installation '+kind)
+                row=page.locator('.b-package-library tbody tr').filter(has_text=expected_name)
+                require(row.locator('td').nth(1).inner_text()=='1.0.0' and row.locator('.b-package-state.is-active').count()==1,'installed version and activity unchanged '+kind)
                 go('admin/'+kind+'.php?brendy_advanced=1')
                 label='Dodaci' if kind=='plugins' else 'Teme'
                 require(page.locator('.brendy-native-top').get_by_role('link',name=label,exact=True).count()==1,'compatibility package header '+kind)
 
                 if kind=='plugins':
                     go('admin/index.php?brendy_advanced=1');require(page.locator('#adminmenu').count()==1,'compatibility dashboard renders native menus');require('Brendy:CMS' in page.locator('#wp-admin-bar-wp-logo > .ab-item').inner_text(),'core toolbar visibly branded');require(page.locator('#wp-admin-bar-wp-logo #wp-admin-bar-qa-toolbar-child').count()==1 and page.locator('#wp-admin-bar-wp-logo #wp-admin-bar-qa-toolbar-grouped').count()==1,'third-party toolbar children preserved in real browser');require(page.locator('#wp-admin-bar-wporg').count()==0,'stock promotional toolbar link suppressed');go('');require(page.locator('#wpadminbar #wp-admin-bar-qa-toolbar-child').count()==1,'authenticated frontend extension toolbar preserved');require('Brendy:CMS' in page.locator('#wp-admin-bar-wp-logo > .ab-item').inner_text(),'frontend toolbar visibly branded');anon=browser.new_context();pub=anon.new_page();pub.goto(urljoin(base,''),wait_until='domcontentloaded');require(pub.locator('#wpadminbar').count()==0,'anonymous frontend has no toolbar');anon.close();go('admin/index.php?brendy_advanced=1');page.get_by_role('link',name='QA integracija',exact=True).first.click();page.locator('#qa-integration').wait_for();require(page.locator('#qa-integration').count()==1,'imported plugin own admin page');go('admin/edit.php');require(page.locator('#qa_extra').count()>0,'imported plugin post column preserved');response=ctx.request.get(urljoin(base,'api/qa-integration/v1/check'));require(response.status==200 and response.json().get('qa') is True,'imported plugin REST endpoint works');response=ctx.request.post(urljoin(base,'wp-json/qa-integration/v1/check'),data={'test':True});require(response.status==200 and response.json().get('method')=='POST','legacy REST POST alias works');go('admin/plugins.php');require(page.get_by_role('link',name='QA postavke',exact=True).count()==1,'imported plugin settings action preserved');go('admin/import.php');require(page.locator('.importer-title').filter(has_text='QA prijenos').count()==1,'registered external importer listed');require(page.locator('.wrap .install-now,.wrap a[href*="tab=search"]').count()==0,'remote catalog stays disabled with external plugin');page.locator('.importer-action a[href*="import=brendy-qa"]').click();page.locator('#qa-importer').wait_for();require(page.locator('#qa-importer').inner_text()=='QA importer radi','registered importer callback executes');workspace('plugins')
+                    stage='compatibility branding and extension footer'
+                    go('admin/index.php?brendy_advanced=1')
+                    require('Powered by Brendigo' in page.locator('#footer-left').inner_text() and page.locator('#qa-extension-credit').count()==1,'original Brendy footer and extension credit coexist')
+                    require('Brendy:CMS' in page.locator('#footer-upgrade').inner_text() and page.locator('#qa-extension-update').count()==1,'original Brendy update footer preserves extension status')
+                    go('')
+                    brand=page.locator('#wpadminbar #wp-admin-bar-wp-logo > .ab-item')
+                    mark=brand.locator('img.brendy-toolbar-mark')
+                    require(mark.count()==1 and 'mark.svg' in mark.get_attribute('src'),'frontend toolbar contains original Brendy image')
+                    page.wait_for_function("() => {const e=document.querySelector('#wpadminbar img.brendy-toolbar-mark');return e && e.complete && e.naturalWidth>0}")
+                    require(mark.is_visible(),'original Brendy mark loads and is visible')
+                    page.set_viewport_size({'width':768,'height':1024})
+                    mark.wait_for(state='visible')
+                    require(mark.evaluate('(e)=>e.naturalWidth>0'),'tablet compatibility toolbar keeps Brendy mark')
+                    page.set_viewport_size({'width':390,'height':844})
+                    mark.wait_for(state='hidden')
+                    require(mark.count()==1 and mark.evaluate('(e)=>e.naturalWidth>0'),'phone retains loaded Brendy mark while standard compact toolbar hides logo node')
+                    require(page.locator('#wp-admin-bar-qa-toolbar-child').count()==1,'phone toolbar retains extension menu node')
+                    require(page.locator('#wpadminbar #wp-admin-bar-my-account').is_visible(),'phone retains standard account control')
+                    page.set_viewport_size({'width':1280,'height':720})
+                    stage='real notification compatibility and maintenance fixture'
+                    go('admin/admin.php?page=brendy-notifications&qa_notice=1')
+                    require(page.locator('.b-main h1').inner_text()=='Centar obavijesti','notification center accessible with external package active')
+                    critical=page.locator('.b-main [role=alert]').filter(has_text='prethodna nadogradnja')
+                    require(critical.count()==1,'controlled critical maintenance signal renders through real installation')
+                    require(critical.locator('..').locator('a[href*="page=brendy-updates"]').count()==1,'critical maintenance has native recovery navigation')
+                    go('admin/index.php?brendy_advanced=1')
+                    require(page.locator('#qa-extension-notice').count()==1,'external package notice preserved in compatibility workspace')
                     go('admin/post-new.php?post_type=post&brendy_advanced=1')
                     page.locator('#wp-content-wrap').wait_for()
                     require(page.locator('#content-html').count()==1 and page.locator('#content-tmce').count()==1,'external plugin can select classic editor')
