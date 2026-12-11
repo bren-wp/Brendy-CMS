@@ -66,4 +66,21 @@ $_SERVER['REQUEST_URI']='/site/admin/install.php?step=2';$_SERVER['SCRIPT_FILENA
 check(brendy_with_install_core_request(fn()=>$_SERVER['REQUEST_URI'])==='/site/wp-admin/install.php?step=2'&&$_SERVER['REQUEST_URI']==='/site/admin/install.php?step=2','request context restored after install');
 try { brendy_with_install_core_request(fn()=>throw new RuntimeException('fixture')); } catch (RuntimeException $e) { check($e->getMessage()==='fixture'&&$_SERVER['REQUEST_URI']==='/site/admin/install.php?step=2','request context restored on failure'); }
 check(str_contains($installer,'brendy_with_install_core_request(')&&str_contains($installer,'brendy_install_with_defaults('),'installer uses scoped canonical request and fresh-site defaults');
+check(brendy_install_site_script(ABSPATH.'wp-admin/install.php',ABSPATH),'exact site installer recognized');
+check(!brendy_install_site_script(ABSPATH.'wp-admin/setup-config.php',ABSPATH),'database installer not affected');
+check(!brendy_install_site_script(ABSPATH.'wp-admin/network/install.php',ABSPATH),'network installer not affected');
+check(!brendy_install_site_script(ABSPATH.'index.php',ABSPATH),'frontend not affected');
+$site=['weblog_title'=>'Test','user_name'=>'qa-admin','admin_email'=>'qa@example.invalid','admin_password'=>'strong password','admin_password2'=>'strong password','blog_public'=>'0'];
+check(brendy_install_site_request_status('GET',[],[],[])===200,'initial site installation form allowed');
+check(brendy_install_site_request_status('GET',['step'=>'1'],[],[])===200,'site installation step one allowed');
+check(brendy_install_site_request_status('GET',['step'=>'2'],[],[])===405,'GET cannot submit installation');
+check(brendy_install_site_request_status('POST',['step'=>['2']],[],$site)===400,'array step rejected before normalization');
+check(brendy_install_site_request_status('POST',['step'=>'3'],[],$site)===400,'unsupported step rejected');
+check(brendy_install_site_request_status('POST',['step'=>'2'],['language'=>['hr']],$site)===400,'array locale rejected');
+check(brendy_install_site_request_status('POST',['step'=>'2'],[],$site)===200,'valid site installation request allowed');
+$bad=$site;$bad['admin_password']=['secret'];check(brendy_install_site_request_status('POST',['step'=>'2'],[],$bad)===400,'array site password rejected');
+$bad=$site;unset($bad['admin_email']);check(brendy_install_site_request_status('POST',['step'=>'2'],[],$bad)===400,'missing site email rejected');
+$bad=$site;$bad['blog_public']='2';check(brendy_install_site_request_status('POST',['step'=>'2'],[],$bad)===400,'invalid visibility value rejected');
+$bad=$site;$bad['pw_weak']=['1'];check(brendy_install_site_request_status('POST',['step'=>'2'],[],$bad)===400,'array weak-password flag rejected');
+check(str_contains($loader,"add_action( 'wp_loaded', 'brendy_install_site_request_guard', -PHP_INT_MAX )"),'early installer guard registered on native bootstrap hook');
 echo "TOTAL $n\n";

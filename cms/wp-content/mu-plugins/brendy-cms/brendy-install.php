@@ -190,3 +190,36 @@ function brendy_install_with_defaults( callable $install ) {
     try { return $install(); }
     finally { remove_action( 'wp_install', 'brendy_install_starter_defaults', 10 ); }
 }
+
+
+/** Native site installer request guard: no reliance on a branded core controller. */
+function brendy_install_site_script( $script, $root ) {
+    if ( ! is_string( $script ) || ! is_string( $root ) || '' === $script || '' === $root ) { return false; }
+    $normalize = static function ( $path ) {
+        $resolved = realpath( $path );
+        $path = str_replace( chr( 92 ), '/', false === $resolved ? $path : $resolved );
+        return 'Windows' === PHP_OS_FAMILY ? strtolower( $path ) : $path;
+    };
+    return $normalize( $script ) === rtrim( $normalize( $root ), '/' ) . '/wp-admin/install.php';
+}
+/** Return HTTP status without echoing any submitted credentials. */
+function brendy_install_site_request_status( $method, array $get, array $request, array $post ) {
+    if ( array_key_exists( 'step', $get ) && ( ! is_string( $get['step'] ) || ! in_array( $get['step'], array( '0', '1', '2' ), true ) ) ) { return 400; }
+    if ( array_key_exists( 'language', $request ) && ! is_string( $request['language'] ) ) { return 400; }
+    if ( '2' !== ( $get['step'] ?? '0' ) ) { return 200; }
+    if ( 'POST' !== $method ) { return 405; }
+    if ( ! brendy_install_fields_valid( $method, $post, array( 'weblog_title', 'user_name', 'admin_email' ), array( 'admin_password', 'admin_password2', 'blog_public', 'language', 'pw_weak' ) ) ) { return 400; }
+    if ( isset( $post['blog_public'] ) && ! in_array( $post['blog_public'], array( '0', '1' ), true ) ) { return 400; }
+    return 200;
+}
+function brendy_install_site_request_guard() {
+    if ( ! wp_installing() || ! brendy_install_site_script( $_SERVER['SCRIPT_FILENAME'] ?? '', ABSPATH ) ) { return; }
+    nocache_headers();
+    header( 'Referrer-Policy: no-referrer' );
+    $status = brendy_install_site_request_status( $_SERVER['REQUEST_METHOD'] ?? '', $_GET, $_REQUEST, $_POST );
+    if ( 200 === $status ) { return; }
+    if ( 405 === $status ) { header( 'Allow: POST' ); }
+    // A fixed response header identifies this early guard in staging; no user input.
+    header( 'X-Brendy-Install-Validation: rejected' );
+    wp_die( 'Neispravan zahtjev za instalaciju. Vratite se na obrazac i pokušajte ponovno.', 'Brendy:CMS', array( 'response' => $status, 'back_link' => true ) );
+}

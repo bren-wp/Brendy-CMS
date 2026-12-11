@@ -143,6 +143,18 @@ def run():
             for k,v in {'dbname':'brendy_qa','uname':'brendy_qa','pwd':os.environ['BRENDY_QA_DB_PASSWORD'],'dbhost':'db','prefix':'brendy_'}.items(): page.locator('#'+k).fill(v)
             page.locator('form:has(#dbname) input[type=submit], form:has(#dbname) button[type=submit]').first.click();page.wait_for_load_state('domcontentloaded',timeout=90000)
             require(page.locator('a[href*="install.php"]').count()>0,'database credentials accepted')
+            stage='native installation request guard'
+            # These requests must be rejected before the existing controller runs.
+            for path,method,data,status in (
+                ('admin/install.php?step=2','GET',None,405),
+                ('admin/install.php?step%5B%5D=2','GET',None,400),
+                ('admin/install.php?step=3','GET',None,400),
+                ('admin/install.php?step=2','POST',{'weblog_title':'QA','user_name':user,'admin_email':'qa@example.invalid','admin_password[]':'invalid'},400),
+                ('admin/install.php?step=2','POST',{'weblog_title':'QA','user_name':user},400),
+            ):
+                response=ctx.request.fetch(urljoin(base,path),method=method,form=data,max_redirects=0)
+                require(response.status==status and response.headers.get('x-brendy-install-validation')=='rejected','MU-plugin rejects malformed installer request before controller')
+                require(response.headers.get('referrer-policy')=='no-referrer','rejected installer request retains referrer protection')
             stage='installation';go('admin/install.php?step=1');require(page.locator('.b-install-main').count()==1 and page.locator('script,link[rel=stylesheet]').count()==0,'native site installer without legacy assets')
             mark=page.locator('.b-install-mark img');require(mark.count()==1 and mark.evaluate('(e)=>e.complete && e.naturalWidth>0') and page.locator('head link[rel=icon]').get_attribute('href')==mark.get_attribute('src'),'real installer canonical Brendy icon')
             page.locator('#weblog_title').fill('Brendy QA Site');page.locator('#user_login').fill(user)
