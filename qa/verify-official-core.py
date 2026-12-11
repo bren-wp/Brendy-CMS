@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Compare the bundled core with an independently obtained official localized ZIP."""
 import argparse
+import base64
 import hashlib
 import pathlib
 import re
@@ -101,10 +102,21 @@ def compare(root, archive):
     return len(expected), issues
 
 
+def missing_readme_recovery(archive):
+    """Return only the public upstream readme bytes, bounded for CI log transport."""
+    with zipfile.ZipFile(archive) as source:
+        member = source.getinfo("wordpress/readme.html")
+        if member.is_dir() or not 0 < member.file_size <= 64 * 1024:
+            raise ValueError("Unexpected official readme size")
+        content = source.read(member)
+    return hashlib.sha256(content).hexdigest(), base64.b64encode(content).decode("ascii")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=pathlib.Path)
     parser.add_argument("--archive", type=pathlib.Path, help="Local archive for isolated regression testing only")
+    parser.add_argument("--report-missing-readme", action="store_true", help="Report exact public upstream readme bytes for source restoration; never changes the verification result")
     args = parser.parse_args()
     try:
         if args.root.is_symlink():
@@ -119,6 +131,10 @@ def main():
             else:
                 print("Local fixture; not proof of official release identity.")
             count, issues = compare(root, archive)
+            if args.report_missing_readme and args.archive is None and ("missing or symlink", "readme.html") in issues:
+                digest, encoded = missing_readme_recovery(archive)
+                print("Official public readme SHA-256:", digest)
+                print("Official public readme base64:", encoded)
         for kind, name in issues:
             print(f"{kind}: {name}")
         print(f"Core files compared: {count}; differences: {len(issues)}")

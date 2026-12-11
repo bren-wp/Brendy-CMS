@@ -89,7 +89,7 @@ jobs:
       - name: Test installation candidate packaging
         run: python3 qa/tests/release_candidate.py
       - name: Compare against official localized release
-        run: python3 qa/verify-official-core.py cms
+        run: python3 qa/verify-official-core.py cms --report-missing-readme
 
   package-candidate:
     needs: [source-integrity, local-qa, real-staging, official-core-integrity]

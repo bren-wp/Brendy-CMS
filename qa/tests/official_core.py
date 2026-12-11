@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """Offline regression tests for official core comparison."""
+import base64
+import hashlib
 import importlib.util
 import pathlib
 import tempfile
@@ -33,6 +35,21 @@ class OfficialCoreTests(unittest.TestCase):
                 target.write_bytes(content)
                 archive.writestr("wordpress/" + name, content)
             archive.writestr("wordpress/wp-content/index.php", "bundled content")
+
+    def test_missing_readme_recovery_preserves_exact_bytes(self):
+        content = "Službeni README\r\n".encode("utf-8")
+        with zipfile.ZipFile(self.archive, "a") as archive:
+            archive.writestr("wordpress/readme.html", content)
+        digest, encoded = CORE.missing_readme_recovery(self.archive)
+        self.assertEqual(base64.b64decode(encoded), content)
+        self.assertEqual(digest, hashlib.sha256(content).hexdigest())
+        self.assertIn(("missing or symlink", "readme.html"), CORE.compare(self.root, self.archive)[1])
+
+    def test_missing_readme_recovery_rejects_oversized_member(self):
+        with zipfile.ZipFile(self.archive, "a") as archive:
+            archive.writestr("wordpress/readme.html", b"x" * (64 * 1024 + 1))
+        with self.assertRaises(ValueError):
+            CORE.missing_readme_recovery(self.archive)
 
     def test_equal_with_brendy_extension(self):
         (self.root / "brendy-update.php").write_bytes(b"extension")
