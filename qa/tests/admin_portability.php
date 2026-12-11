@@ -26,7 +26,7 @@ brendy_prune_admin_menu();
 $gate=$hooks['admin_init'][0];
 function __return_false(){return false;}
 check($hooks['brendy_import_catalog_enabled'][0](true)===false,'Brendy importer catalogue policy disables remote discovery');
-foreach(['import.php','export.php','export-personal-data.php','erase-personal-data.php','edit-comments.php','options-discussion.php'] as $page){
+foreach(['import.php','export.php','export-personal-data.php','erase-personal-data.php','edit-comments.php','options-discussion.php','options-writing.php','options-connectors.php','link-manager.php','link-add.php','link.php','edit-tags.php?taxonomy=link_category'] as $page){
     $pagenow=$page;$_REQUEST=[];
     check(!in_array($page,$removed,true)&&outcome($gate)==='allowed','core screen preserved '.$page);
 }
