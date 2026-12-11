@@ -45,4 +45,12 @@ check(str_contains($setup,"brendy_install_database_password( \$_POST['pwd'] )")&
 check(!str_contains($installer,'data-pw=')&&str_contains($installer,'name="admin_password" id="pass1"')&&!str_contains($installer,"stripslashes( \$_POST['admin_password'] )"),'failed form does not reflect submitted password');
 check(str_contains($setup,'Postojeće datoteke i podatke nemojte brisati.')&&!str_contains($setup,'please delete it first'),'configuration warning preserves existing data');
 check(str_contains($installer,'Referrer-Policy: no-referrer')&&str_contains($setup,'Referrer-Policy: no-referrer'),'installer referrer protection');
+check(brendy_install_core_request('/admin/install.php?step=2',ABSPATH.'wp-admin/install.php')==='/wp-admin/install.php?step=2','root installer alias canonicalized');
+check(brendy_install_core_request('/admin/site/admin/install.php?step=2',ABSPATH.'wp-admin/install.php')==='/admin/site/wp-admin/install.php?step=2','nested installation path preserved');
+check(brendy_install_core_request('/admin/install.php',ABSPATH.'index.php')==='/admin/install.php','unrelated script untouched');
+check(brendy_install_core_request('/wp-admin/install.php',ABSPATH.'wp-admin/install.php')==='/wp-admin/install.php','canonical path untouched');
+$_SERVER['REQUEST_URI']='/site/admin/install.php?step=2';$_SERVER['SCRIPT_FILENAME']=ABSPATH.'wp-admin/install.php';
+check(brendy_with_install_core_request(fn()=>$_SERVER['REQUEST_URI'])==='/site/wp-admin/install.php?step=2'&&$_SERVER['REQUEST_URI']==='/site/admin/install.php?step=2','request context restored after install');
+try { brendy_with_install_core_request(fn()=>throw new RuntimeException('fixture')); } catch (RuntimeException $e) { check($e->getMessage()==='fixture'&&$_SERVER['REQUEST_URI']==='/site/admin/install.php?step=2','request context restored on failure'); }
+check(str_contains($installer,'brendy_with_install_core_request('),'installer uses scoped canonical request');
 echo "TOTAL $n\n";

@@ -469,3 +469,23 @@ function brendy_enqueue_editor_identity() {
     wp_add_inline_script( 'wp-i18n', brendy_editor_identity_script(), 'after' );
 }
 add_action( 'enqueue_block_editor_assets', 'brendy_enqueue_editor_identity', 1 );
+
+// Replace only the upstream favicon fallback, never a site owner's icon.
+function brendy_core_favicon_fallback( $url, $size, $blog_id ) {
+    if ( 32 === (int) $size && $url === includes_url( 'images/w-logo-gray-white-bg.png' ) && ! has_site_icon( $blog_id ) ) {
+        return content_url( 'mu-plugins/brendy-cms/mark.svg' );
+    }
+    return $url;
+}
+add_filter( 'get_site_icon_url', 'brendy_core_favicon_fallback', 20, 3 );
+
+// Keep the core HTML error handler's status, headers, error data and exit semantics.
+function brendy_html_die_handler( $message, $title = '', $args = array() ) {
+    if ( is_string( $message ) && ! did_action( 'admin_head' ) ) {
+        $message .= '<p><a href="https://brendigo.com" rel="noopener noreferrer">Powered by Brendigo</a> · Brendy:CMS</p>';
+    }
+    return _default_wp_die_handler( $message, $title, $args );
+}
+add_filter( 'wp_die_handler', static function ( $handler ) {
+    return '_default_wp_die_handler' === $handler ? 'brendy_html_die_handler' : $handler;
+}, 1 );

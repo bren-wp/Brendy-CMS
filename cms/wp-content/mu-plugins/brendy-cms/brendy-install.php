@@ -103,3 +103,20 @@ function brendy_install_finish( $html, $status = 200 ) {
 function brendy_install_password_valid( $password ) {
     return is_string( $password ) && ( '' === $password || preg_match_all( '/./us', $password ) >= 12 );
 }
+
+// Upstream URL discovery recognizes wp-admin, not our public alias. Canonicalize
+// only the exact installer request during wp_install, then restore server state.
+function brendy_install_core_request( $uri, $script ) {
+    if ( ! is_string( $uri ) || ! is_string( $script ) || str_replace( chr( 92 ), '/', $script ) !== str_replace( chr( 92 ), '/', ABSPATH ) . 'wp-admin/install.php' ) { return $uri; }
+    $parts = explode( '?', $uri, 2 );
+    if ( ! str_starts_with( $parts[0], '/' ) || str_starts_with( $parts[0], '//' ) || ! str_ends_with( $parts[0], '/admin/install.php' ) ) { return $uri; }
+    $parts[0] = substr( $parts[0], 0, -strlen( '/admin/install.php' ) ) . '/wp-admin/install.php';
+    return implode( '?', $parts );
+}
+function brendy_with_install_core_request( callable $install ) {
+    if ( ! isset( $_SERVER['REQUEST_URI'] ) ) { return $install(); }
+    $original = $_SERVER['REQUEST_URI'];
+    $_SERVER['REQUEST_URI'] = brendy_install_core_request( $original, $_SERVER['SCRIPT_FILENAME'] ?? '' );
+    try { return $install(); }
+    finally { $_SERVER['REQUEST_URI'] = $original; }
+}

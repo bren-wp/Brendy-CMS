@@ -1787,7 +1787,7 @@ function do_favicon() {
 	 */
 	do_action( 'do_faviconico' );
 
-	wp_redirect( get_site_icon_url( 32, content_url( 'mu-plugins/brendy-cms/mark.svg' ) ) );
+	wp_redirect( get_site_icon_url( 32, includes_url( 'images/w-logo-gray-white-bg.png' ) ) );
 	exit;
 }
 
@@ -4003,8 +4003,7 @@ function _default_wp_die_handler( $message, $title = '', $args = array() ) {
 		}
 
 		$message = sprintf(
-			'<div class="%s">%s</div>',
-			did_action( 'admin_head' ) ? 'wp-die-message' : 'brendy-error-message',
+			'<div class="wp-die-message">%s</div>',
 			$message
 		);
 	}
@@ -4062,12 +4061,12 @@ function _default_wp_die_handler( $message, $title = '', $args = array() ) {
 	<title><?php echo $title; ?></title>
 	<style>
 		html {
-			background: #f3f6f9;
+			background: #f1f1f1;
 		}
 		body {
 			background: #fff;
 			border: 1px solid #ccd0d4;
-			color: #12243a;
+			color: #444;
 			font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
 			margin: 2em auto;
 			padding: 1em 2em;
@@ -4088,7 +4087,7 @@ function _default_wp_die_handler( $message, $title = '', $args = array() ) {
 			margin-top: 50px;
 		}
 		#error-page p,
-		#error-page .brendy-error-message {
+		#error-page .wp-die-message {
 			font-size: 14px;
 			line-height: 1.5;
 			margin: 25px 0 20px;
@@ -4101,7 +4100,7 @@ function _default_wp_die_handler( $message, $title = '', $args = array() ) {
 			font-size: 14px ;
 		}
 		a {
-			color: #087c80;
+			color: #3858e9;
 		}
 		a:hover,
 		a:active {
@@ -4109,7 +4108,7 @@ function _default_wp_die_handler( $message, $title = '', $args = array() ) {
 		}
 		a:focus {
 			color: #183ad6;
-			box-shadow: 0 0 0 1.5px #087c80;
+			box-shadow: 0 0 0 var(--wp-admin-border-width-focus, 1.5px) var(--wp-admin-theme-color, #3858e9);
 			outline: 2px solid transparent;
 		}
 		.button {
@@ -4143,7 +4142,7 @@ function _default_wp_die_handler( $message, $title = '', $args = array() ) {
 
 		.button:hover,
 		.button:focus {
-			background: #f3f6f9;
+			background: #f1f1f1;
 		}
 
 		.button:focus {
@@ -4171,10 +4170,9 @@ function _default_wp_die_handler( $message, $title = '', $args = array() ) {
 	</style>
 </head>
 <body id="error-page">
-	<p style="font-weight:700;color:#12243a">Brendy:CMS</p>
 <?php endif; // ! did_action( 'admin_head' ) ?>
 	<?php echo $message; ?>
-<p style="font-size:12px"><a href="https://brendigo.com" rel="noopener">Powered by Brendigo</a></p></body>
+</body>
 </html>
 	<?php
 	if ( $parsed_args['exit'] ) {
@@ -4498,7 +4496,7 @@ function _wp_die_process_input( $message, $title = '', $args = array() ) {
 		$args['response'] = 500;
 	}
 	if ( empty( $title ) ) {
-		$title = 'Brendy:CMS — pogreška';
+		$title = $have_gettext ? __( 'WordPress &rsaquo; Error' ) : 'WordPress &rsaquo; Error';
 	}
 	if ( empty( $args['text_direction'] ) || ! in_array( $args['text_direction'], array( 'ltr', 'rtl' ), true ) ) {
 		$args['text_direction'] = 'ltr';
@@ -6587,8 +6585,8 @@ function wp_guess_url() {
 		$script_filename_dir = dirname( $_SERVER['SCRIPT_FILENAME'] );
 
 		// The request is for the admin.
-		if ( preg_match( '#/(?:wp-admin|admin)(?:/|$)|/(?:wp-login\.php|login)(?:[/?]|$)#i', $_SERVER['REQUEST_URI'] ) ) {
-			$path = preg_replace( '#/(?:wp-admin|admin)(?:/.*|$)|/(?:wp-login\.php|login)(?:[/?].*|$)#i', '', $_SERVER['REQUEST_URI'] );
+		if ( str_contains( $_SERVER['REQUEST_URI'], 'wp-admin' ) || str_contains( $_SERVER['REQUEST_URI'], 'wp-login.php' ) ) {
+			$path = preg_replace( '#/(wp-admin/?.*|wp-login\.php.*)#i', '', $_SERVER['REQUEST_URI'] );
 
 			// The request is for a file in ABSPATH.
 		} elseif ( $script_filename_dir . '/' === $abspath_fix ) {
