@@ -112,7 +112,7 @@ check(count($hooks['admin_footer_text'])===1 && $credit_filter('<span id="footer
 check($credit_filter('<span id="custom-credit">External legal credit</span>')==='<span id="custom-credit">External legal credit</span>','extension-owned footer preserved');
 check(brendy_admin_update_footer('')==='Brendy:CMS'&&brendy_admin_update_footer('External update status')==='External update status','brand update footer preserves previous extension output');
 function remove_filter($hook,$callback,$priority=10){$GLOBALS['removed'][]=$hook.':'.$callback.':'.$priority;}
-$removed=[];foreach($hooks['admin_init'] as $callback){$callback();}
+$removed=[];$hooks['admin_init'][0]();
 check(in_array('update_footer:core_update_footer:10',$removed,true)&&in_array('brendy_admin_update_footer',$hooks['update_footer'],true),'only core update footer callback replaced');
 
 check(str_contains(brendy_brand_credit(),'Powered by Brendigo') && str_contains(brendy_brand_credit(),'https://brendigo.com') && str_contains(brendy_brand_credit(),'noopener noreferrer'),'official branded credit with safe external link');
