@@ -85,10 +85,33 @@ function brendy_core_update_notice() {
     }
     wp_admin_notice( $message, array( 'type' => 'warning', 'additional_classes' => array( 'update-nag', 'inline', 'brendy-core-update-notice' ), 'paragraph_wrap' => false ) );
 }
+/** Preserve the upstream maintenance detection, including critical partial writes. */
+function brendy_core_maintenance_pending() {
+    global $upgrading;
+    if ( isset( $upgrading ) ) { return true; }
+    $failed = get_site_option( 'auto_core_update_failed' );
+    if ( ! is_array( $failed ) || ! isset( $failed['attempted'] ) || ! is_string( $failed['attempted'] ) || '' === $failed['attempted'] ) { return false; }
+    $comparison = ! empty( $failed['critical'] ) ? '>=' : '>';
+    return version_compare( $failed['attempted'], wp_get_wp_version(), $comparison );
+}
+function brendy_core_maintenance_message() {
+    return 'Brendy:CMS — prethodna nadogradnja osnovne platforme nije dovršena. Provjerite integritet instalacije i sigurnosne kopije prije nastavka.';
+}
+function brendy_core_maintenance_notice() {
+    if ( ! brendy_core_maintenance_pending() ) { return; }
+    $message = brendy_core_maintenance_message();
+    if ( current_user_can( 'update_core' ) && current_user_can( 'manage_options' ) && ! is_multisite() ) {
+        $message .= ' <a href="' . esc_url( brendy_workspace_url( 'updates' ) ) . '">Otvori centar nadogradnji i oporavka</a>.';
+    } else {
+        $message .= ' Obavijestite administratora sustava.';
+    }
+    wp_admin_notice( $message, array( 'type' => 'warning', 'additional_classes' => array( 'update-nag', 'inline', 'brendy-core-maintenance-notice' ), 'paragraph_wrap' => false ) );
+}
 function brendy_register_core_update_notice() {
-    // Replace precisely the stock promotional notice; keep maintenance, recovery,
-    // password, extension and other security notices and their original hooks.
+    // Replace only these two known core notices, without discarding other notices.
     remove_action( 'admin_notices', 'update_nag', 3 );
+    remove_action( 'admin_notices', 'maintenance_nag', 10 );
     add_action( 'admin_notices', 'brendy_core_update_notice', 3 );
+    add_action( 'admin_notices', 'brendy_core_maintenance_notice', 10 );
 }
 add_action( 'admin_init', 'brendy_register_core_update_notice', 99 );

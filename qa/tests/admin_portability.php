@@ -78,7 +78,7 @@ function esc_url($url){return htmlspecialchars($url,ENT_QUOTES);}
 function wp_admin_notice($message,$args){$GLOBALS['notice_output'][]=[$message,$args];}
 function remove_action($hook,$callback,$priority=10){$GLOBALS['removed_actions'][]=[$hook,$callback,$priority];}
 brendy_register_core_update_notice();
-check($removed_actions===[['admin_notices','update_nag',3]],'only stock upstream announcement replaced');
+check($removed_actions===[['admin_notices','update_nag',3],['admin_notices','maintenance_nag',10]],'only known core announcement and maintenance notice replaced');
 check(in_array('brendy_core_update_notice',$hooks['admin_notices'],true),'Brendy warning registered');
 $pagenow='index.php';$caps=['manage_options','update_core'];
 brendy_core_update_notice();check($notice_output===[],'no notice when upstream reports latest');
@@ -87,4 +87,23 @@ brendy_core_update_notice();check(count($notice_output)===1&&str_contains($notic
 $caps=[];brendy_core_update_notice();check(count($notice_output)===2&&!str_contains($notice_output[1][0],'<a')&&str_contains($notice_output[1][0],'administrator'),'nonadministrator receives warning without privileged link');
 $multi=true;brendy_core_update_notice();check(count($notice_output)===2,'multisite respects upstream capability restriction');
 $multi=false;$pagenow='update-core.php';brendy_core_update_notice();check(count($notice_output)===2,'native update screen avoids duplicate warning');
+$failed_update=false;
+function get_site_option($key){return $key==='auto_core_update_failed'?$GLOBALS['failed_update']:false;}
+function wp_get_wp_version(){return '7.1.0';}
+check(in_array('brendy_core_maintenance_notice',$hooks['admin_notices'],true),'Brendy maintenance warning registered');
+unset($upgrading);
+check(!brendy_core_maintenance_pending(),'no warning without failed update');
+foreach ([
+ [false,'7.1.0',false],[false,'7.1.1',true],[true,'7.1.0',true],[true,'7.0.0',false]
+] as [$critical,$attempted,$expected]) {
+ $failed_update=['critical'=>$critical,'attempted'=>$attempted];
+ check(brendy_core_maintenance_pending()===$expected,'maintenance version comparison '.(int)$critical.' '.$attempted);
+}
+$failed_update=false;$upgrading=true;
+check(brendy_core_maintenance_pending(),'active maintenance preserved');
+$caps=['manage_options','update_core'];brendy_core_maintenance_notice();
+check(count($notice_output)===3&&str_contains($notice_output[2][0],'brendy-updates')&&str_contains($notice_output[2][0],'Brendy:CMS'),'administrator receives branded maintenance and recovery link');
+$caps=[];brendy_core_maintenance_notice();
+check(count($notice_output)===4&&!str_contains($notice_output[3][0],'<a'),'nonadministrator receives maintenance warning without privileged link');
+unset($upgrading);brendy_core_maintenance_notice();check(count($notice_output)===4,'no spurious maintenance warning');
 echo "TOTAL $n\n";

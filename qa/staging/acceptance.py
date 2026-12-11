@@ -104,6 +104,8 @@ def run():
             stage='optional shop absence';workspace('shop');require('Trgovina nije instalirana.' in page.locator('.b-main').inner_text(),'missing optional commerce engine reported honestly');require(page.locator('.b-main form:has(input[name=operation])').count()==0,'no activation action for missing engine')
             stage='workspace views'
             for mod in ('overview','studio','create','pages','posts','categories','tags','accounts','media','themes','plugins','settings','reading','permalinks','navigation','seo','security','updates'): workspace(mod)
+            workspace('updates')
+            require(page.locator('#brendy-system-notices').count()==1,'native Brendy system notices available in update center')
             stage='real branded media library'
             workspace('media')
             require(page.locator('#brendy-media-library-title svg').count()==1,'native media heading uses original design icon')
