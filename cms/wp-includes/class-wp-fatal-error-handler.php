@@ -185,18 +185,28 @@ class WP_Fatal_Error_Handler {
 		}
 
 		if ( true === $handled && wp_is_recovery_mode() ) {
-			$message = 'Brendy:CMS otkrio je kritičnu pogrešku. Aktiviran je način oporavka. Provjerite nedavno izmijenjene teme i dodatke u administraciji.';
+			$message = __( 'There has been a critical error on this website, putting it in recovery mode. Please check the Themes and Plugins screens for more details. If you just installed or updated a theme or plugin, check the relevant page for that first.' );
 		} elseif ( is_protected_endpoint() && wp_recovery_mode()->is_initialized() ) {
 			if ( is_multisite() ) {
-				$message = 'Došlo je do kritične pogreške. Obratite se administratoru web-stranice.';
+				$message = __( 'There has been a critical error on this website. Please reach out to your site administrator, and inform them of this error for further assistance.' );
 			} else {
-				$message = 'Došlo je do kritične pogreške. Provjerite administratorsku e-poštu radi uputa za oporavak. Ako poruka nije stigla, obratite se administratoru ili pružatelju hostinga.';
+				$message = sprintf(
+					/* translators: %s: Support forums URL. */
+					__( 'There has been a critical error on this website. Please check your site admin email inbox for instructions. If you continue to have problems, please try the <a href="%s">support forums</a>.' ),
+					__( 'https://wordpress.org/support/forums/' )
+				);
 			}
 		} else {
-			$message = 'Došlo je do kritične pogreške na web-stranici.';
+			$message = __( 'There has been a critical error on this website.' );
 		}
 
-		$message = '<p>' . $message . '</p><p><a href="https://brendigo.com" rel="noopener noreferrer">Brendy:CMS by Brendigo</a></p>';
+		$message = sprintf(
+			'<p>%s</p><p><a href="%s">%s</a></p>',
+			$message,
+			/* translators: Documentation about troubleshooting. */
+			__( 'https://wordpress.org/documentation/article/faq-troubleshooting/' ),
+			__( 'Learn more about troubleshooting WordPress.' )
+		);
 
 		$args = array(
 			'response' => 500,

@@ -471,6 +471,7 @@ def run():
                         return public.request.post(urljoin(base,endpoint),data=body,headers={'Content-Type':'text/xml'})
                     for endpoint in ('remote-api','xmlrpc.php'):
                         require(rpc_call(endpoint,'system.listMethods').status==404,'XML-RPC disabled by default '+endpoint)
+                        require(public.request.get(urljoin(base,endpoint+'?rsd')).status==404,'XML-RPC discovery disabled by default '+endpoint)
                     workspace('settings')
                     rpc_form=page.locator('form:has(input[name=group][value=rpc])')
                     require(rpc_form.locator('select[name=brendy_xmlrpc_enabled]').input_value()=='0','native XML-RPC preference defaults off')
@@ -478,6 +479,11 @@ def run():
                     rpc_form.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded')
                     require('extra_saved=rpc' in page.url,'administrator enabled XML-RPC')
                     for endpoint in ('remote-api','xmlrpc.php'):
+                        discovery=public.request.get(urljoin(base,endpoint+'?rsd'))
+                        require(discovery.status==200 and '<engineName>WordPress</engineName>' in discovery.text(),'native RSD compatibility retained '+endpoint)
+                        invalid=public.request.get(urljoin(base,endpoint))
+                        require(invalid.status==405 and invalid.headers.get('allow')=='POST','XML-RPC rejects non-POST transport '+endpoint)
+                        require(rpc_call(endpoint+'?rsd','system.listMethods').status==405,'RSD rejects POST '+endpoint)
                         response=rpc_call(endpoint,'system.listMethods')
                         require(response.status==200,'XML-RPC endpoint available '+endpoint)
                         methods=rpc_loads(response.text())[0][0]

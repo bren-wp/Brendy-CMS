@@ -43,7 +43,7 @@ RewriteRule ^admin/$ wp-admin/index.php [L]
 RewriteRule ^admin/(.+)$ wp-admin/$1 [L]
 RewriteRule ^login/?$ wp-login.php [L]
 RewriteRule ^scheduler/?$ wp-cron.php [L]
-# Optional remote publishing; the core entry point enforces the stored preference.
+# Optional remote publishing; the Brendy MU-plugin enforces the stored preference.
 RewriteRule ^remote-api/?$ xmlrpc.php [L]
 # Standard comment submission: internal alias preserves POST body and core checks.
 RewriteRule ^comments/submit/?$ wp-comments-post.php [L]

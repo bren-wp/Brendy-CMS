@@ -20,6 +20,31 @@ if ( brendy_blocked_legacy_script( $_SERVER['SCRIPT_FILENAME'] ?? '', ABSPATH ) 
     header( 'Cache-Control: no-store' );
     exit;
 }
+/** Preserve the upstream fatal-error lifecycle and its technical support
+ * links. Branding is additive; early bootstrap failures retain core fallback. */
+add_filter( 'wp_php_error_message', static function ( $message ) {
+    return $message . '<p><a href="https://brendigo.com" rel="noopener noreferrer">Brendy:CMS by Brendigo</a></p>';
+}, 1 );
+
+/** Return a transport status before the native XML-RPC dispatcher executes. */
+function brendy_xmlrpc_request_status( $enabled, $method, $rsd ) {
+    if ( '1' !== (string) $enabled ) { return 404; }
+    if ( $rsd ) { return 'GET' === $method ? 200 : 405; }
+    return 'POST' === $method ? 200 : 405;
+}
+add_action( 'wp_loaded', static function () {
+    if ( ! defined( 'XMLRPC_REQUEST' ) || ! XMLRPC_REQUEST ) { return; }
+    $rsd = isset( $_GET['rsd'] );
+    $status = brendy_xmlrpc_request_status( get_option( 'brendy_xmlrpc_enabled', '0' ), $_SERVER['REQUEST_METHOD'] ?? '', $rsd );
+    nocache_headers();
+    // Never enable the deprecated raw request/response logging in core.
+    $GLOBALS['xmlrpc_logging'] = false;
+    if ( 200 === $status ) { return; }
+    if ( 405 === $status ) { header( 'Allow: ' . ( $rsd ? 'GET' : 'POST' ) ); }
+    status_header( $status );
+    exit;
+}, PHP_INT_MAX );
+
 // Registration follows core site/network settings (disabled by default on new installations).
 // Comment visibility, moderation, registration and post-type support follow core settings.
 // Remote publishing is opt-in. Pingbacks remain disabled independently.

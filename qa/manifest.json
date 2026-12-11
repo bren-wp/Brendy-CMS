@@ -2,7 +2,7 @@
   "version": "2.0.2",
   "build": "2.0.2-development-child-theme-compatibility",
   "files": {
-    ".htaccess": "507ac34250a17579c5a4afb305cfee08611c4ecb709ec2b7afe735291394c746",
+    ".htaccess": "fbf4895b5bf1c9922f3cbbe2158eca1b38beb30b36e8d27ade1b0912f54f1b9e",
     "BRENDY-UPUTE.md": "7849774a714287d1edef1088ea2a000713d50f4a6dbee03ee2d0c970e37b8fc3",
     "BRENDY-VERIFIKACIJA.md": "f3c45aac7befa2ad4cef5ee756af37cfe6918c3c123c16282e959c568e9fdaa5",
     "brendy-update.php": "a18addce2caf5e7559bf60689390232af12a832f9d06b25b00933a48841a42f4",
@@ -715,7 +715,7 @@
     "wp-content/languages/themes/twentytwentyfour-hr.po": "7e30b490fe6a287c0946c8dd3b128284d159e978a21fd0af3711fbb1e4240a79",
     "wp-content/languages/themes/twentytwentythree-hr.mo": "7f441d0fda78bd8598e94f09423e2cd5d9fac0a0efe001bf714754d3aa4355f5",
     "wp-content/languages/themes/twentytwentythree-hr.po": "0c9cd178ca56d9534d646e342e8c44abaa003197996608a9a9ee2512d90aa066",
-    "wp-content/mu-plugins/brendy-cms/access.php": "7ba19baa2caa3f28a99d97ac874b39f970b1e95fb486ec10e81dc8f0d101ae07",
+    "wp-content/mu-plugins/brendy-cms/access.php": "52279e8a31691f6d3d3ed6a9d6ef5a3d9409b3d66aa94ebf6c9333f073b56bc4",
     "wp-content/mu-plugins/brendy-cms/administration.php": "d1407dce2546757aa913bf3e2a7ae2ce224607257e85dbeee428dd4496963ccf",
     "wp-content/mu-plugins/brendy-cms/backup-encryption.php": "95a8d6b7564cc6310ec3c28eb8f3d1777148aa4e56e88dd886160cf86781174f",
     "wp-content/mu-plugins/brendy-cms/backup-engine.php": "9b6da1e3fa291e3d442d9a234698b2d71c3ab00a70add621398072375700ce76",
@@ -731,7 +731,7 @@
     "wp-content/mu-plugins/brendy-cms/inline.css": "5cb69851a6f4f000300601993a96c8d247a62140de449484179a264beb56ccd4",
     "wp-content/mu-plugins/brendy-cms/inline.js": "1bdd3fff2158d0a26b1baf417d954e9997952ba0ec94b8498e9f08a6652570a0",
     "wp-content/mu-plugins/brendy-cms/inline.php": "ff04354c58d188cb70fb9d22407fdd44d82db7460af792803c860a8a27713b0d",
-    "wp-content/mu-plugins/brendy-cms/integrity-manifest.php": "26e4e1398ff0d2b5e1467e5d4dafb9420e789f4f7ca73a2b4057789884d5104e",
+    "wp-content/mu-plugins/brendy-cms/integrity-manifest.php": "919f1c993f7955a4e534145d5750ee3441b78ec24d9622729758d2c235d87e6e",
     "wp-content/mu-plugins/brendy-cms/integrity.php": "9496c4e9e29ef8e2ab0447308d5f35270cabc8ce9d600cc3c763e50693813c40",
     "wp-content/mu-plugins/brendy-cms/login-native.css": "f0a32da9b3e655a2d7166c96cd4d74e9c7a3766db0be590be3ab01965e5cc129",
     "wp-content/mu-plugins/brendy-cms/login-native.php": "c483ba6d7a066694d32367ad087c603fedca0d45bd1d6e2f0b90e7443fb6486f",
@@ -2043,7 +2043,7 @@
     "wp-includes/class-wp-entity-fields-registry.php": "477764f05a34557958663ddde7097064b22d45e13f84029c2d5c2be63fb4edde",
     "wp-includes/class-wp-error.php": "8efb1bf4873713ee9aaf797537e69387688c5e58e3c557cf6f823d18b143f7d5",
     "wp-includes/class-wp-exception.php": "dc952b0d42f31798c84d0bd37b68beff7e8e66c3d88ee94d5d5d206a342fa6ef",
-    "wp-includes/class-wp-fatal-error-handler.php": "5359f7437217d84a7cdbef6342fbdb15531eac71871298c468b876c53ea4fcaf",
+    "wp-includes/class-wp-fatal-error-handler.php": "37d573f5f924e6a8332b15386a16e8f02216f18ddf1ff3563452705f2c54b9a6",
     "wp-includes/class-wp-feed-cache-transient.php": "2b04dc73dd61576ae3be1041162c36e1f93a084bfeb5573e962da2ecde2ebcc1",
     "wp-includes/class-wp-feed-cache.php": "bd6dc9a019a5485b66a0c6ae404071e8dec3d69e45e03d460155870f5bd8e7a3",
     "wp-includes/class-wp-filter-sentinel.php": "68c9c675d3805a343835728d98a0efedf0df9833cb904bebf909c7e0fda5c61c",
@@ -3699,7 +3699,7 @@
     "wp-settings.php": "a565ea20dc3a6725978f8be65546d39d5ab1b544de2c442c54b8dd3dcbe3dfbc",
     "wp-signup.php": "fdbc6a1d0aba8bae1f12e5fee8e717184ee833b8a673bc5d6630d19999c8c260",
     "wp-trackback.php": "e693a8a1038b6b60797bd0df02e2549a9f0381d3eee483af8e05e8d993cdd8d3",
-    "xmlrpc.php": "edf874d43425e34a6377b7659142980af2b06a237ec92d55b2db93ab5fcc7b8f"
+    "xmlrpc.php": "b638886d692a78bb61055d90d6684d6f19d789fc779fb25489604c2be6e8b484"
   },
   "packages": {
     "Brendy-CMS-2.0.2-rc3-hr.zip": "08c2f15a18477a02bf7f080cd0cf4942b0396878e531139cdab5f7d7b97f9492",
