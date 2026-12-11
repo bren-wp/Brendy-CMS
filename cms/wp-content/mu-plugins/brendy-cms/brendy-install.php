@@ -414,7 +414,7 @@ function brendy_install_configure_database( $language ) {
     brendy_install_finish( '<h1>Veza s bazom uspostavljena</h1><p>Konfiguracija je sigurno spremljena.</p><p class="step"><a class="button" href="' . esc_attr( $install ) . '">Pokreni instalaciju</a></p>' );
 }
 /** Brendy database setup presentation, separate from the byte-identical upstream controller. */
-function brendy_install_database_form( $language, $autofocus = '' ) {
+function brendy_install_database_form( $language, $autofocus = false ) {
     brendy_install_header( 'Postavljanje baze podataka' );
     echo '<h1>Postavljanje veze s bazom</h1>';
     ?>
@@ -423,7 +423,7 @@ function brendy_install_database_form( $language, $autofocus = '' ) {
 	<table class="form-table" role="presentation">
 		<tr>
 			<th scope="row"><label for="dbname"><?php echo 'Naziv baze podataka'; ?></label></th>
-			<td><input name="dbname" id="dbname" type="text" aria-describedby="dbname-desc" size="25" placeholder="brendy_cms"<?php echo $autofocus; ?> />
+			<td><input name="dbname" id="dbname" type="text" aria-describedby="dbname-desc" size="25" placeholder="brendy_cms"<?php echo $autofocus ? ' autofocus' : ''; ?> />
 			<p id="dbname-desc"><?php _e( 'Naziv baze podataka za Brendy:CMS.' ); ?></p></td>
 		</tr>
 		<tr>
@@ -473,7 +473,7 @@ function brendy_install_database_view( $step, $language ) {
         $GLOBALS['wp_locale'] = new WP_Locale();
     }
     if ( '1' === $step ) {
-        brendy_install_database_form( $language, wp_is_mobile() ? ' ' . 'autofocus' : '' );
+        brendy_install_database_form( $language, ! wp_is_mobile() );
         exit;
     }
     $step_1 = 'setup-config.php?step=1';

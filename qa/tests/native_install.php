@@ -32,8 +32,10 @@ $i=file_get_contents(ABSPATH.'wp-admin/install.php');$s=file_get_contents(ABSPAT
 $a=strpos($i,'function display_header(');$b=strpos($i,'// Let\'s check to make sure WP isn\'t already installed.',$a);eval(substr($i,$a,$b-$a));
 $_GET=[];$_POST=[];
 ob_start();brendy_install_database_form($language);$db=ob_get_clean();
+ob_start();brendy_install_database_form($language,true);$db_desktop=ob_get_clean();
 $_REQUEST=['language'=>'hr'];$_POST=['weblog_title'=>'Test <script>alert(1)</script>','user_name'=>'qa-admin','admin_email'=>'qa@example.test'];
 ob_start();display_header();display_setup_form('Lozinke se ne podudaraju.');brendy_install_native_credit();echo '</body></html>';$install=ob_get_clean();
+check(!preg_match('/<input[^>]+autofocus/', $db)&&preg_match('/<input[^>]+autofocus/', $db_desktop),'database autofocus only when explicitly enabled');
 foreach(['database'=>$db,'site'=>$install] as $name=>$html){
  file_put_contents($out.'/native-install-'.$name.'.html',$html);
  check(str_contains($html,'Powered by Brendigo')&&str_contains($html,'Brendy:CMS'),'Brendy identity '.$name);
