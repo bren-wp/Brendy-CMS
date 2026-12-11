@@ -23,6 +23,8 @@ add_action('admin_menu', static function(){add_menu_page('QA integracija','QA in
 add_action('rest_api_init', static function(){register_rest_route('qa-integration/v1','/check',array('methods'=>array('GET','POST'),'permission_callback'=>'__return_true','callback'=>static function($request){return array('qa'=>true,'method'=>$request->get_method());}));});
 add_filter('plugin_action_links_brendy-qa-fixture/fixture.php',static function($links){$links[]='<a href="'.esc_url(admin_url('admin.php?page=qa-integration')).'">QA postavke</a>';return $links;});
 add_filter('manage_posts_columns',static function($columns){$columns['qa_extra']='QA stupac';return $columns;});
+// Exercise a normal plugin that selects the classic post editor.
+add_filter('use_block_editor_for_post_type', static function($enabled,$type){return $type==='post'?false:$enabled;},10,2);
 add_action('admin_init',static function(){if(defined('WP_LOAD_IMPORTERS')&&WP_LOAD_IMPORTERS){register_importer('brendy-qa','QA prijenos','QA lokalni importer',static function(){echo '<div id="qa-importer">QA importer radi</div>';});}});
 add_action('admin_bar_menu',static function($bar){$bar->add_node(['id'=>'qa-toolbar-child','parent'=>'wp-logo','title'=>'QA alat','href'=>admin_url('admin.php?page=qa-integration')]);$bar->add_node(['id'=>'qa-toolbar-grouped','parent'=>'wp-logo-external','title'=>'QA grupirani alat','href'=>admin_url('admin.php?page=qa-integration')]);},300);
 ''')
@@ -82,12 +84,28 @@ def run():
             go('admin/index.php?brendy_advanced=1')
             page.wait_for_function("() => { const e=document.querySelector('.brendy-native-brand img'); return e && e.complete && e.naturalWidth>0; }")
             require(page.locator('.brendy-native-brand img').get_attribute('src')==page.locator('head link[rel=icon][href*="/brendy-cms/mark.svg"]').get_attribute('href'),'native administration mark matches canonical favicon')
+            require(page.locator('#dashboard_activity').count()==1,'native activity widget retained')
+            require(page.locator('#dashboard_activity .postbox-header').evaluate('(e)=>getComputedStyle(e).backgroundColor')=='rgb(234, 241, 245)','activity header uses Brendy palette')
+            require(page.locator('#dashboard_activity .handlediv').count()==1,'native activity collapse control retained')
             workspace('overview')
+            require(page.locator('#b-navigation a[href*="options-writing.php"]').count()==1,'writing settings reachable from Brendy navigation')
+            require(page.locator('#b-navigation a[href*="options-connectors.php"]').count()==1,'connector settings reachable from Brendy navigation')
+            stage='branded standard administration controls'
+            go('admin/edit.php?brendy_advanced=1')
+            require(page.locator('.wp-list-table').count()==1,'standard post list remains available')
+            require(page.locator('.wp-list-table thead').first.evaluate('(e)=>getComputedStyle(e).backgroundColor')=='rgb(234, 241, 245)','standard list header uses Brendy palette')
+            require(page.locator('.page-title-action').first.evaluate('(e)=>getComputedStyle(e).borderTopLeftRadius')=='8px','standard action uses Brendy radius')
+            require(page.locator('#bulk-action-selector-top').count()==1,'standard bulk actions retained')
+            go('admin/options-writing.php?brendy_advanced=1')
+            require(page.locator('form[action="options.php"]').count()==1,'standard writing settings available')
+            require(page.locator('.form-table').count()>0,'standard settings controls retained')
             stage='clean starter public toolbar';go('');require(page.locator('#wpadminbar').count()==0,'clean starter keeps original public shell for administrator')
             stage='installed importer only';go('admin/import.php');require('Nema aktivnih alata za uvoz sadržaja.' in page.locator('.wrap').inner_text(),'clean importer screen has honest empty state');require(page.locator('.wrap .install-now,.wrap a[href*="tab=search"]').count()==0,'no blocked remote catalog links');require(page.locator('.wrap a[href*="tab=upload"]').count()==1,'local ZIP upload link available')
             stage='optional shop absence';workspace('shop');require('Trgovina nije instalirana.' in page.locator('.b-main').inner_text(),'missing optional commerce engine reported honestly');require(page.locator('.b-main form:has(input[name=operation])').count()==0,'no activation action for missing engine')
             stage='workspace views'
             for mod in ('overview','studio','create','pages','posts','categories','tags','accounts','media','themes','plugins','settings','reading','permalinks','navigation','seo','security','updates'): workspace(mod)
+            workspace('updates')
+            require(page.locator('#brendy-system-notices').count()==1,'native Brendy system notices available in update center')
             stage='real branded media library'
             workspace('media')
             require(page.locator('#brendy-media-library-title svg').count()==1,'native media heading uses original design icon')
@@ -471,6 +489,22 @@ def run():
 
                 if kind=='plugins':
                     go('admin/index.php?brendy_advanced=1');require(page.locator('#adminmenu').count()==1,'compatibility dashboard renders native menus');require('Brendy:CMS' in page.locator('#wp-admin-bar-wp-logo > .ab-item').inner_text(),'core toolbar visibly branded');require(page.locator('#wp-admin-bar-wp-logo #wp-admin-bar-qa-toolbar-child').count()==1 and page.locator('#wp-admin-bar-wp-logo #wp-admin-bar-qa-toolbar-grouped').count()==1,'third-party toolbar children preserved in real browser');require(page.locator('#wp-admin-bar-wporg').count()==0,'stock promotional toolbar link suppressed');go('');require(page.locator('#wpadminbar #wp-admin-bar-qa-toolbar-child').count()==1,'authenticated frontend extension toolbar preserved');require('Brendy:CMS' in page.locator('#wp-admin-bar-wp-logo > .ab-item').inner_text(),'frontend toolbar visibly branded');anon=browser.new_context();pub=anon.new_page();pub.goto(urljoin(base,''),wait_until='domcontentloaded');require(pub.locator('#wpadminbar').count()==0,'anonymous frontend has no toolbar');anon.close();go('admin/index.php?brendy_advanced=1');page.get_by_role('link',name='QA integracija',exact=True).first.click();page.locator('#qa-integration').wait_for();require(page.locator('#qa-integration').count()==1,'imported plugin own admin page');go('admin/edit.php');require(page.locator('#qa_extra').count()>0,'imported plugin post column preserved');response=ctx.request.get(urljoin(base,'api/qa-integration/v1/check'));require(response.status==200 and response.json().get('qa') is True,'imported plugin REST endpoint works');response=ctx.request.post(urljoin(base,'wp-json/qa-integration/v1/check'),data={'test':True});require(response.status==200 and response.json().get('method')=='POST','legacy REST POST alias works');go('admin/plugins.php');require(page.get_by_role('link',name='QA postavke',exact=True).count()==1,'imported plugin settings action preserved');go('admin/import.php');require(page.locator('.importer-title').filter(has_text='QA prijenos').count()==1,'registered external importer listed');require(page.locator('.wrap .install-now,.wrap a[href*="tab=search"]').count()==0,'remote catalog stays disabled with external plugin');page.locator('.importer-action a[href*="import=brendy-qa"]').click();page.locator('#qa-importer').wait_for();require(page.locator('#qa-importer').inner_text()=='QA importer radi','registered importer callback executes');workspace('plugins')
+                    go('admin/post-new.php?post_type=post&brendy_advanced=1')
+                    page.locator('#wp-content-wrap').wait_for()
+                    require(page.locator('#content-html').count()==1 and page.locator('#content-tmce').count()==1,'external plugin can select classic editor')
+                    page.locator('#content-html').click()
+                    require(page.locator('#wp-content-wrap.html-active').count()==1,'classic Code mode switches')
+                    require(page.locator('#content-html').evaluate('(e)=>getComputedStyle(e).backgroundColor')=='rgb(8, 124, 128)','classic Code tab uses Brendy accent')
+                    page.locator('#content').fill('<p>Brendy QA classic content</p>')
+                    page.locator('#content-tmce').click()
+                    page.locator('#wp-content-wrap.tmce-active').wait_for()
+                    page.locator('#content_ifr').wait_for(state='visible')
+                    require(page.locator('#content-tmce').evaluate('(e)=>getComputedStyle(e).backgroundColor')=='rgb(8, 124, 128)','classic Visual tab uses Brendy accent')
+                    require('Brendy QA classic content' in page.frame_locator('#content_ifr').locator('body').inner_text(),'classic visual iframe preserves document content')
+                    page.locator('#content-html').click()
+                    require('Brendy QA classic content' in page.locator('#content').input_value(),'classic Code round trip preserves content')
+                    # The editor content is only a disposable unsaved draft.
+                    workspace('plugins')
                     f=page.locator(f'form:has(input[name=package_id][value="{key}"])');f.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded');require('package_status=deactivated' in page.url,'real plugin deactivation')
                 else:
                     go('');require('Brendy QA Theme' in page.locator('body').inner_text(),'imported classic theme renders');workspace('themes')
@@ -490,6 +524,12 @@ def run():
                     navigation=page.locator('#site-editor .edit-site-layout__sidebar-region').first
                     navigation.wait_for(state='attached',timeout=60000)
                     require(navigation.evaluate('(e)=>getComputedStyle(e).boxShadow').startswith('rgb(216, 226, 235)'), 'real site editor uses Brendy navigation chrome')
+                    page.wait_for_function("() => !document.title.endsWith('— WordPress')")
+                    require('WordPress' not in page.title(),'real site editor browser title has no stock brand')
+                    original='%1$s ‹ %2$s ‹ Editor — WordPress'
+                    require(page.evaluate('(s)=>wp.i18n.__(s)',original).endswith('Brendy:CMS') or 'WordPress' not in page.evaluate('(s)=>wp.i18n.__(s)',original),'core editor title translation has no stock brand')
+                    require(page.evaluate('(s)=>wp.i18n.__(s,"qa-external")',original)==original,'external editor translation domain unchanged')
+                    require(page.evaluate('()=>wp.i18n.__("WordPress compatibility identifier")')=='WordPress compatibility identifier','unlisted translation key unchanged')
                     go('')
                     require(page.get_by_role('heading',name='Brendy QA Block Theme').count()==1,'site editor branding preserves public block theme')
                 workspace('themes');f=page.locator('form:has(input[name=package_id][value="brendy-starter"])');f.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded');require('package_status=activated' in page.url,'restore Brendy:Starter after '+kind)

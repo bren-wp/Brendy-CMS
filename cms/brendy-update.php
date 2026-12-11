@@ -4,6 +4,38 @@ if ( PHP_SAPI !== 'cli' ) { http_response_code( 404 ); exit; }
 require_once __DIR__ . '/wp-content/mu-plugins/brendy-cms/update-engine.php';
 try {
     $root = realpath( __DIR__ ); $command = $argv[1] ?? '';
+    if ( 'backup-restore-db' === $command ) {
+        if ( 8 !== $argc || '--maintenance' !== $argv[7] || ! preg_match( '/^[A-Za-z0-9_]{1,64}$/D', $argv[5] ) || ! preg_match( '/^[A-Za-z0-9_]+$/D', $argv[6] ) ) { throw new RuntimeException( 'Uporaba: backup-restore-db PRIVATNA_MAPA JAVNI_KORIJEN ID ODREDISNA_BAZA PREFIKS --maintenance' ); }
+        require_once __DIR__ . '/wp-content/mu-plugins/brendy-cms/backup-engine.php';
+        $state = brendy_backup_private( $root, $argv[3], $argv[2] );
+        if ( ! brendy_backup_id( $argv[4] ) ) { throw new RuntimeException( 'Neispravna oznaka kopije.' ); }
+        if ( ! defined( 'DISABLE_WP_CRON' ) ) { define( 'DISABLE_WP_CRON', true ); }
+        require __DIR__ . '/wp-load.php';
+        if ( ! function_exists( 'is_blog_installed' ) || ! is_blog_installed() || is_multisite() || ! defined( 'DB_NAME' ) || 0 === strcasecmp( DB_NAME, $argv[5] ) ) { throw new RuntimeException( 'Potrebna je postojeća pojedinačna instalacija i zasebna odredišna baza.' ); }
+        global $wpdb;
+        // Reuse configuration, not the live connection. No credentials in command arguments.
+        $address = $wpdb->parse_db_host( DB_HOST );
+        if ( ! $address || 0 === strpos( DB_HOST, 'p:' ) || ! ( $wpdb->dbh instanceof mysqli ) ) { throw new RuntimeException( 'Konfiguracija baze nije podržana.' ); }
+        list( $host, $port, $socket, $ipv6 ) = $address;
+        if ( $ipv6 && extension_loaded( 'mysqlnd' ) ) { $host = '[' . $host . ']'; }
+        mysqli_report( MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT );
+        $db = mysqli_init();
+        try {
+            if ( ! $db || ! $db->options( MYSQLI_OPT_CONNECT_TIMEOUT, 10 ) || ! $db->real_connect( $host, DB_USER, DB_PASSWORD, $argv[5], $port, $socket, defined( 'MYSQL_CLIENT_FLAGS' ) ? MYSQL_CLIENT_FLAGS : 0 ) || ! $db->set_charset( $wpdb->dbh->character_set_name() ) ) { throw new RuntimeException( 'Odredišna veza nije potvrđena.' ); }
+            // Keep server restrictions and require strict conversion and explicit zero IDs.
+            $mode = $db->query( 'SELECT @@SESSION.sql_mode' )->fetch_row()[0];
+            $modes = array_filter( explode( ',', $mode ) );
+            $modes = array_unique( array_merge( $modes, array( 'STRICT_ALL_TABLES', 'NO_AUTO_VALUE_ON_ZERO' ) ) );
+            $mode = implode( ',', $modes );
+            if ( ! preg_match( '/^[A-Z0-9_,]+$/D', $mode ) || ! $db->query( "SET SESSION sql_mode = '" . $mode . "'" ) ) { throw new RuntimeException( 'SQL način nije potvrđen.' ); }
+            $stats = brendy_backup_restore_empty_database( $state, $argv[4], $db, $argv[5], $argv[6] );
+            echo 'Povrat u zasebnu bazu: ' . $stats['tables'] . ' tablica; ' . $stats['rows'] . " redaka.\n";
+        } catch ( Throwable $error ) {
+            // Database exceptions may include private row values or credentials.
+            throw new RuntimeException( 'Povrat baze nije potvrđen. Provjerite kopiju, prazno odredište, shemu, dozvole i SQL konfiguraciju.' );
+        } finally { if ( $db instanceof mysqli ) { try { $db->close(); } catch ( Throwable $ignored ) {} } }
+        exit( 0 );
+    }
     if ( 'backup-key-create' === $command ) {
         if ( 5 !== $argc ) { throw new RuntimeException( 'Uporaba: backup-key-create PRIVATNA_MAPA JAVNI_KORIJEN NOVA_DATOTEKA_KLJUCA' ); }
         require_once __DIR__ . '/wp-content/mu-plugins/brendy-cms/backup-encryption.php';

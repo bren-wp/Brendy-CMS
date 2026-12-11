@@ -22,6 +22,9 @@ def main():
     if not (root / MOD / 'workspace.php').is_file(): p.error('Nije valjana Brendy distribucija.')
     env = dict(os.environ, BRENDY_ROOT=str(root))
     try:
+        for script in sorted(HERE.rglob('*.py')):
+            compile(script.read_bytes(), str(script), 'exec')
+        print('Python QA syntax verified',flush=True)
         run([sys.executable, HERE/'verify.py',root],env)
         with tempfile.TemporaryDirectory(prefix='brendy-qa-') as tmp:
             env['BRENDY_QA_OUTPUT'] = tmp

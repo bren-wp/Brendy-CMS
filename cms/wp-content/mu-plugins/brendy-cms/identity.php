@@ -31,7 +31,21 @@ function brendy_route_url( $url ) {
     if ( ! is_array( $parts ) || empty( $parts['path'] ) || empty( $base['host'] ) ) { return $url; }
     if ( isset( $parts['scheme'] ) && ! in_array( strtolower( $parts['scheme'] ), array( 'http', 'https' ), true ) ) { return $url; }
     if ( isset( $parts['user'] ) || isset( $parts['pass'] ) ) { return $url; }
-    if ( isset( $parts['host'] ) && ( 0 !== strcasecmp( $parts['host'], $base['host'] ) || ( $parts['port'] ?? null ) !== ( $base['port'] ?? null ) ) ) { return $url; }
+    if ( isset( $parts['host'] ) ) {
+        if ( 0 !== strcasecmp( $parts['host'], $base['host'] ) ) { return $url; }
+        $base_port = $base['port'] ?? null;
+        $url_port = $parts['port'] ?? null;
+        // An explicitly written default port and its implicit form are equivalent.
+        // Preserve the existing HTTP/HTTPS compatibility for URLs with no explicit port.
+        if ( $base_port !== $url_port ) {
+            $base_scheme = strtolower( $base['scheme'] ?? '' );
+            $url_scheme = strtolower( $parts['scheme'] ?? $base_scheme );
+            $defaults = array( 'http' => 80, 'https' => 443 );
+            $base_port = $base_port ?? ( $defaults[$base_scheme] ?? null );
+            $url_port = $url_port ?? ( $defaults[$url_scheme] ?? null );
+            if ( null === $base_port || $base_port !== $url_port ) { return $url; }
+        }
+    }
     $root = rtrim( $base['path'] ?? '', '/' );
     $path = $parts['path'];
     if ( 0 !== strpos( $path, $root . '/' ) ) { return $url; }
@@ -129,7 +143,12 @@ function brendy_brand_credit() {
 }
 add_filter( 'admin_footer_text', 'brendy_brand_credit', 10000 );
 add_filter( 'update_footer', static function () { return 'Brendy:CMS'; }, 10000 );
-add_filter( 'admin_title', static function ( $title ) { return brendy_identity_text( $title ); }, 99 );
+/** The translated core format already supplies our brand. As a fallback,
+ * replace only a stock trailing product suffix, never a site or plugin title. */
+function brendy_admin_title( $title ) {
+    return is_string( $title ) ? ( preg_replace( '/((?:&#8212;|&mdash;|—)\s*)WordPress$/uD', '$1Brendy:CMS', $title ) ?? $title ) : $title;
+}
+add_filter( 'admin_title', 'brendy_admin_title', 99 );
 add_filter( 'login_headerurl', static function () { return 'https://brendigo.com'; }, 100 );
 add_action( 'login_footer', static function () { echo '<p class="brendy-credit">' . brendy_brand_credit() . '</p>'; } );
 add_filter( 'login_headertext', static function () { return 'Brendy:CMS by Brendigo'; } );
@@ -143,7 +162,7 @@ add_filter( 'wp_login_errors', static function ( $errors ) {
 }, 99 );
 add_action( 'wp_dashboard_setup', static function () {
     remove_meta_box( 'dashboard_primary', 'dashboard', 'side' );
-    remove_meta_box( 'dashboard_activity', 'dashboard', 'normal' );
+    // Keep the native activity widget, including scheduled posts and comment moderation.
     remove_action( 'welcome_panel', 'wp_welcome_panel' );
     wp_add_dashboard_widget( 'brendy_overview', 'Brendy:CMS · Pregled', static function () {
         echo '<div class="brendy-overview"><h2>Dobro došli u Brendy:CMS</h2><p>Upravljajte sadržajem, izgledom i postavkama svoje web-stranice.</p><p><a class="button button-primary" href="' . esc_url( admin_url( 'post-new.php?post_type=page' ) ) . '">Nova stranica</a> <a class="button" href="' . esc_url( home_url( '/' ) ) . '">Otvori web-stranicu</a></p></div>';
@@ -221,8 +240,9 @@ add_action( 'init', static function () {
 }, 102 );
 
 // Brendy:Starter does not advertise comment feeds or discovery metadata.
-add_filter( 'feed_links_show_comments_feed', '__return_false', 99 );
-add_filter( 'feed_links_extra_show_post_comments_feed', '__return_false', 99 );
+// Preserve feed preferences for installed third-party themes and extensions.
+add_filter( 'feed_links_show_comments_feed', 'brendy_public_taxonomy_feed_preference', 99 );
+add_filter( 'feed_links_extra_show_post_comments_feed', 'brendy_public_taxonomy_feed_preference', 99 );
 // Taxonomy discovery is presentation, not the comments access policy.
 function brendy_public_taxonomy_feed_preference( $show ) {
     return brendy_clean_public_theme() ? false : $show;
@@ -359,3 +379,26 @@ add_filter( 'x_redirect_by', static function ( $name ) { return 'WordPress' === 
 add_filter( 'login_title', static function ( $title, $screen_title ) {
     return esc_html( wp_strip_all_tags( $screen_title ) ) . ' &lsaquo; ' . esc_html( get_bloginfo( 'name' ) ) . ' &#8212; Brendy:CMS';
 }, 100, 2 );
+
+/** Brand only the verified core editor presentation strings. Keep original message
+ * keys, domains, interpolation tokens, plugin translations and content intact. */
+function brendy_editor_identity_script() {
+    return <<<'JS'
+(function (wp) {
+    if (!wp || !wp.hooks || typeof wp.hooks.addFilter !== 'function') { return; }
+    var labels = [
+        '%1$s ‹ %2$s ‹ Editor — WordPress',
+        'In the WordPress editor, each paragraph, image, or video is presented as a distinct “block” of content.',
+        'Indicates these duotone filters come from WordPress.'
+    ];
+    wp.hooks.addFilter('i18n.gettext_default', 'brendy/editor-identity', function (translated, original) {
+        if (typeof translated !== 'string' || labels.indexOf(original) === -1) { return translated; }
+        return translated.replace(/\bWordPress\b/g, 'Brendy:CMS');
+    });
+})(window.wp);
+JS;
+}
+function brendy_enqueue_editor_identity() {
+    wp_add_inline_script( 'wp-i18n', brendy_editor_identity_script(), 'after' );
+}
+add_action( 'enqueue_block_editor_assets', 'brendy_enqueue_editor_identity', 1 );

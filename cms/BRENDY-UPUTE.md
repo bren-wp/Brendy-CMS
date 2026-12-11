@@ -285,3 +285,13 @@ U radnom prostoru Brendy:Shop, nakon instalacije i aktivacije kompatibilnog WooC
 ### Brendy:Starter — standardni predlošci i child teme (v2.0.2, razvojno)
 
 Brendy:Starter koristi standardne `get_header()` i `get_footer()` mehanizme, s vlastitim `header.php` i `footer.php`. Child tema s `Template: brendy-starter` može naslijediti ili zamijeniti te predloške. U prikazu trgovine podržani su i `header-shop.php` i `footer-shop.php`. Roditeljski CSS učitava se prije CSS-a child teme. Službeni API-ji jezgre i hookovi `wp_head`, `wp_body_open`, `wp_footer` ostaju dostupni. Nije potrebno mijenjati postojeće podatke ili URL-ove. Vanjska tema može imati vlastite identifikatore; ne uklanjaju se neselektivno.
+
+## Povrat zapisa baze u zasebno odredište — v2.0.2 (razvojno)
+
+Naredba `backup-restore-db` vraća retke obične snimke (`snapshot-...`) transakcijski u zasebnu, unaprijed pripremljenu praznu bazu na istom poslužitelju. Koristi postojeće konfiguracijske podatke za povezivanje, ali zasebnu mysqli vezu; ne upisujte lozinke u argumente naredbe. Pripremite identičnu InnoDB shemu (uključujući AUTO_INCREMENT metapodatke), isti prefiks i kodiranje, te odredišnom korisniku omogućite potpunu vidljivost sheme, okidača i potrebne dozvole. Ne smije biti drugih pisaca ni DDL operacija. Aktivna baza, neprazne ili neodgovarajuće tablice, okidači, strani ključevi i generirani stupci nisu podržani kao odredište.
+
+```sh
+php brendy-update.php backup-restore-db /private/backups /web/root ID odvojena_baza brendy_ --maintenance
+```
+
+Oznaka održavanja samo potvrđuje da ste sami zaustavili druge procese; ne uključuje automatsko održavanje. Naredba ne izvršava SQL shemu iz kopije, ne briše postojeće podatke, ne mijenja konfiguraciju instalacije niti automatski prebacuje promet na odredište. Izdvojite medije zasebno i neovisno provjerite oporavljenu instalaciju prije promjene konfiguracije. Izravan uvoz šifriranih snimki i potpuno automatsko prebacivanje instalacije nisu obuhvaćeni.

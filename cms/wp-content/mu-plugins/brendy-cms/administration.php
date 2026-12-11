@@ -2,7 +2,7 @@
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 /** Minimal branded navigation; preserve core content portability and privacy tools. */
 function brendy_hidden_admin_pages() {
-    return array( 'about.php', 'credits.php', 'freedoms.php', 'privacy.php', 'contribute.php', 'options-writing.php', 'options-connectors.php', 'link-manager.php', 'link-add.php', 'link.php', 'edit-tags.php?taxonomy=link_category' );
+    return array( 'about.php', 'credits.php', 'freedoms.php', 'privacy.php', 'contribute.php' );
 }
 function brendy_prune_admin_menu() {
     foreach ( brendy_hidden_admin_pages() as $page ) {
@@ -52,10 +52,7 @@ add_filter( 'themes_api', static function ( $result, $action ) {
     global $pagenow;
     return brendy_catalog_ui_result( $result, $action, 'themes', $pagenow );
 }, 99, 2 );
-add_action( 'admin_head', static function () {
-    $screen = get_current_screen();
-    if ( $screen && brendy_clean_public_theme() ) { $screen->remove_help_tabs(); $screen->set_help_sidebar( '' ); }
-}, 99 );
+// Keep native help tabs and contextual documentation, including extension help.
 add_action( 'wp_dashboard_setup', static function () { remove_meta_box( 'dashboard_secondary', 'dashboard', 'side' ); }, 10000 );
 add_action( 'wp_network_dashboard_setup', static function () { remove_meta_box( 'dashboard_primary', 'dashboard-network', 'side' ); remove_meta_box( 'dashboard_secondary', 'dashboard-network', 'side' ); }, 10000 );
 add_action( 'in_admin_header', static function () {
@@ -71,3 +68,50 @@ add_action( 'in_admin_header', static function () {
     else { echo '<a href="' . esc_url( brendy_workspace_url( 'studio' ) ) . '">Vizualni studio</a>'; }
     echo '</div>';
 }, 10 );
+
+/** Upstream update availability is not a Brendy release announcement.
+ * Preserve the security signal without advertising the upstream product or
+ * suggesting that an unmodified core package is a signed Brendy distribution. */
+function brendy_core_update_notice() {
+    global $pagenow;
+    if ( 'update-core.php' === $pagenow || ( is_multisite() && ! current_user_can( 'update_core' ) ) || ! function_exists( 'get_preferred_from_update_core' ) ) { return; }
+    $update = get_preferred_from_update_core();
+    if ( ! isset( $update->response ) || 'upgrade' !== $update->response ) { return; }
+    $message = 'Brendy:CMS — dostupna je novija verzija osnovne platforme. Potrebna je provjera kompatibilne nadogradnje.';
+    if ( current_user_can( 'update_core' ) && current_user_can( 'manage_options' ) && ! is_multisite() ) {
+        $message .= ' <a href="' . esc_url( brendy_workspace_url( 'updates' ) ) . '">Otvori centar nadogradnji</a>.';
+    } else {
+        $message .= ' Obavijestite administratora sustava.';
+    }
+    wp_admin_notice( $message, array( 'type' => 'warning', 'additional_classes' => array( 'update-nag', 'inline', 'brendy-core-update-notice' ), 'paragraph_wrap' => false ) );
+}
+/** Preserve the upstream maintenance detection, including critical partial writes. */
+function brendy_core_maintenance_pending() {
+    global $upgrading;
+    if ( isset( $upgrading ) ) { return true; }
+    $failed = get_site_option( 'auto_core_update_failed' );
+    if ( ! is_array( $failed ) || ! isset( $failed['attempted'] ) || ! is_string( $failed['attempted'] ) || '' === $failed['attempted'] ) { return false; }
+    $comparison = ! empty( $failed['critical'] ) ? '>=' : '>';
+    return version_compare( $failed['attempted'], wp_get_wp_version(), $comparison );
+}
+function brendy_core_maintenance_message() {
+    return 'Brendy:CMS — prethodna nadogradnja osnovne platforme nije dovršena. Provjerite integritet instalacije i sigurnosne kopije prije nastavka.';
+}
+function brendy_core_maintenance_notice() {
+    if ( ! brendy_core_maintenance_pending() ) { return; }
+    $message = brendy_core_maintenance_message();
+    if ( current_user_can( 'update_core' ) && current_user_can( 'manage_options' ) && ! is_multisite() ) {
+        $message .= ' <a href="' . esc_url( brendy_workspace_url( 'updates' ) ) . '">Otvori centar nadogradnji i oporavka</a>.';
+    } else {
+        $message .= ' Obavijestite administratora sustava.';
+    }
+    wp_admin_notice( $message, array( 'type' => 'warning', 'additional_classes' => array( 'update-nag', 'inline', 'brendy-core-maintenance-notice' ), 'paragraph_wrap' => false ) );
+}
+function brendy_register_core_update_notice() {
+    // Replace only these two known core notices, without discarding other notices.
+    remove_action( 'admin_notices', 'update_nag', 3 );
+    remove_action( 'admin_notices', 'maintenance_nag', 10 );
+    add_action( 'admin_notices', 'brendy_core_update_notice', 3 );
+    add_action( 'admin_notices', 'brendy_core_maintenance_notice', 10 );
+}
+add_action( 'admin_init', 'brendy_register_core_update_notice', 99 );

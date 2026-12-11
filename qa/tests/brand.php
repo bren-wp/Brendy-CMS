@@ -5,6 +5,16 @@ function check($b,$s){global $n;if(!$b)throw new RuntimeException('FAIL '.$s);ec
 $m=ABSPATH.'wp-content/mu-plugins/brendy-cms/';require $m.'identity.php';require $m.'seo.php';require $m.'site-tools.php';require $m.'native-admin.php';
 check(brendy_route_url('https://example.test:8443/site/wp-content/file.js?x=1#id')==='https://example.test:8443/site/cms-assets/content/file.js?x=1#id','same origin with port preserves query and fragment');
 check(brendy_route_url('//example.test:8443/site/wp-login.php')==='//example.test:8443/site/login','protocol relative URL');check(brendy_route_url('/site/wp-admin/index.php')==='/site/admin/index.php','root-relative subdirectory URL');check(brendy_route_url('https://example.test:8444/site/wp-content/file.js')==='https://example.test:8444/site/wp-content/file.js','external port untouched');check(brendy_route_url('https://example.test.evil:8443/site/wp-content/file.js')==='https://example.test.evil:8443/site/wp-content/file.js','external hostname untouched');check(brendy_route_url('https://example.test@example.test:8443/site/wp-content/file.js')==='https://example.test@example.test:8443/site/wp-content/file.js','userinfo untouched');check(brendy_route_url('/other/wp-content/file.js')==='/other/wp-content/file.js','external path untouched');
+$opts['siteurl']='https://example.test/site';
+check(brendy_route_url('https://example.test:443/site/wp-content/file.js?x=1#id')==='https://example.test:443/site/cms-assets/content/file.js?x=1#id','explicit HTTPS default port');
+check(brendy_route_url('//example.test:443/site/wp-login.php')==='//example.test:443/site/login','protocol relative default port');
+check(brendy_route_url('https://example.test:80/site/wp-content/file.js')==='https://example.test:80/site/wp-content/file.js','nondefault port untouched');
+check(brendy_route_url('https://other.test:443/site/wp-content/file.js')==='https://other.test:443/site/wp-content/file.js','external hostname with default port untouched');
+$opts['siteurl']='https://example.test:443/site';
+check(brendy_route_url('https://example.test/site/wp-admin/')==='https://example.test/site/admin/','implicit HTTPS default port');
+check(brendy_route_url('http://example.test/site/wp-admin/')==='http://example.test/site/wp-admin/','different effective port untouched');
+$opts['siteurl']='http://example.test/site';
+check(brendy_route_url('http://example.test:80/site/wp-login.php')==='http://example.test:80/site/login','explicit HTTP default port');
 $opts['siteurl']='https://[::1]:8443/site';check(brendy_route_url('https://[::1]:8443/site/wp-admin/')==='https://[::1]:8443/site/admin/','IPv6 host with port');
 check(brendy_sitemap_url('https://example.test/site/wp-sitemap.xml','/wp-sitemap.xml')==='https://example.test/site/sitemap.xml','neutral sitemap index');check(brendy_sitemap_url('https://example.test/wp-sitemap-site/wp-sitemap-posts-page-1.xml','/wp-sitemap-posts-page-1.xml')==='https://example.test/wp-sitemap-site/sitemap-posts-page-1.xml','nested site name preserved');check(brendy_sitemap_url('https://example.test/wp-sitemap-image.xml','/wp-sitemap-image.xml')==='https://example.test/wp-sitemap-image.xml','nonreserved path untouched');
 $_SERVER['REQUEST_METHOD']='GET';$parse=$hooks['parse_request'][0];$q=(object)['request'=>'sitemap.xml','query_vars'=>['error'=>'404']];$parse($q);check($q->query_vars===['sitemap'=>'index'],'index resolved from legacy rewrite table');$q=(object)['request'=>'sitemap-posts-page-2.xml','query_vars'=>[]];$parse($q);check($q->query_vars===['sitemap'=>'posts','sitemap-subtype'=>'page','paged'=>'2'],'provider resolved');$q=(object)['request'=>'sitemap-posts-2.xml','query_vars'=>[]];$parse($q);check($q->query_vars===['sitemap'=>'posts','sitemap-subtype'=>'','paged'=>'2'],'provider without subtype resolved');$q=(object)['request'=>'sitemap-fake.xml','query_vars'=>['pagename'=>'sitemap-fake.xml']];$parse($q);check(isset($q->query_vars['pagename']),'unreserved content unchanged');$opts['active_plugins']=['custom'];check(brendy_sitemap_url('https://example.test/wp-sitemap.xml','/wp-sitemap.xml')==='https://example.test/wp-sitemap.xml','plugin compatibility');$q=(object)['request'=>'sitemap.xml','query_vars'=>['custom'=>'1']];$parse($q);check($q->query_vars===['custom'=>'1'],'plugin route unchanged');$opts['active_plugins']=[];
@@ -81,7 +91,7 @@ $opts['active_plugins']=[];$theme='imported-block-theme';check($pref(true),'impo
 brendy_frontend_toolbar_style();check($inline_css===[],'hidden toolbar loads no extra styles');
 $toolbar_visible=true;brendy_frontend_toolbar_style();
 check(count($inline_css)===1&&$inline_css[0][0]==='admin-bar'&&str_contains($inline_css[0][1],'#wpadminbar')&&!str_contains($inline_css[0][1],'.wp-core-ui'),'frontend CSS scoped to core toolbar handle');
-foreach(['feed_links_extra_show_category_feed','feed_links_extra_show_tag_feed'] as $hook){
+foreach(['feed_links_extra_show_category_feed','feed_links_extra_show_tag_feed','feed_links_show_comments_feed','feed_links_extra_show_post_comments_feed'] as $hook){
     $cb=$hooks[$hook][0];check($cb(true)&&!$cb(false),'imported theme feed preference '.$hook);
     $theme='brendy-starter';check(!$cb(true),'clean starter suppresses '.$hook);
     $theme='imported-block-theme';
@@ -110,4 +120,17 @@ check(str_contains($mark,'/site/cms-assets/content/mu-plugins/brendy-cms/mark.sv
 ob_start();brendy_admin_fallback_site_icon();check(ob_get_clean()===$mark,'first-party native administration has fallback icon');
 $qa_site_icon=true;ob_start();brendy_fallback_site_icon();check(ob_get_clean()==='','configured site icon wins');
 $qa_site_icon=false;$opts['active_plugins']=['third-party/main.php'];ob_start();brendy_admin_fallback_site_icon();check(ob_get_clean()==='','third-party admin head preserved');
+$editor_inline=[];
+function wp_add_inline_script($handle,$script,$position){$GLOBALS['editor_inline'][]=[$handle,$script,$position];}
+brendy_enqueue_editor_identity();
+check(count($editor_inline)===1&&$editor_inline[0][0]==='wp-i18n'&&$editor_inline[0][2]==='after','editor identity registered before dependent editor scripts');
+check(str_contains($editor_inline[0][1],'i18n.gettext_default')&&str_contains($editor_inline[0][1],'labels.indexOf(original)')&&!str_contains($editor_inline[0][1],'document.title'),'editor branding uses allowlisted core translations without mutating document or plugin domains');
+foreach ([
+ ['WordPress tutorials ‹ WordPress club &#8212; WordPress','WordPress tutorials ‹ WordPress club &#8212; Brendy:CMS'],
+ ['WordPress club — Brendy:CMS','WordPress club — Brendy:CMS'],
+ ['WordPress connector','WordPress connector'],
+ ['WordPress club &mdash; WordPress','WordPress club &mdash; Brendy:CMS'],
+ ['WordPress club — WordPress','WordPress club — Brendy:CMS'],
+ ['WordPress club — WordPress integration','WordPress club — WordPress integration'],
+] as [$input,$expected]) { check(brendy_admin_title($input)===$expected,'administration title preserves user and extension labels '.$input); }
 echo "TOTAL $n\n";

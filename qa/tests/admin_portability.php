@@ -23,10 +23,11 @@ require $m.'administration.php';
 require $m.'workspace.php';
 require ABSPATH.'wp-admin/includes/ajax-actions.php';
 brendy_prune_admin_menu();
+check(empty($hooks['admin_head']),'administration does not remove native contextual help');
 $gate=$hooks['admin_init'][0];
 function __return_false(){return false;}
 check($hooks['brendy_import_catalog_enabled'][0](true)===false,'Brendy importer catalogue policy disables remote discovery');
-foreach(['import.php','export.php','export-personal-data.php','erase-personal-data.php','edit-comments.php','options-discussion.php'] as $page){
+foreach(['import.php','export.php','export-personal-data.php','erase-personal-data.php','edit-comments.php','options-discussion.php','options-writing.php','options-connectors.php','link-manager.php','link-add.php','link.php','edit-tags.php?taxonomy=link_category'] as $page){
     $pagenow=$page;$_REQUEST=[];
     check(!in_array($page,$removed,true)&&outcome($gate)==='allowed','core screen preserved '.$page);
 }
@@ -54,7 +55,10 @@ foreach(['import'=>'import.php','export'=>'export.php','privacy-export'=>'export
 }
 $caps=['edit_posts','manage_options'];$links=brendy_workspace_links();
 check(($links['comments'][1]??null)===admin_url('edit-comments.php')&&($links['discussion'][1]??null)===admin_url('options-discussion.php'),'comment and discussion navigation available with required capabilities');
+check(($links['writing'][1]??null)===admin_url('options-writing.php?brendy_advanced=1'),'writing settings linked for administrators');
+check(($links['connectors'][1]??null)===admin_url('options-connectors.php?brendy_advanced=1'),'connector settings linked for administrators');
 $caps=['erase_others_personal_data'];$links=brendy_workspace_links();
+check(!isset($links['writing'])&&!isset($links['connectors']),'advanced settings navigation requires manage_options');
 check(!isset($links['comments'])&&!isset($links['discussion']),'comment navigation requires standard capabilities');
 check(!isset($links['import'],$links['export'],$links['privacy-export'],$links['privacy-erase'])&&!array_intersect(['import','export','privacy-export','privacy-erase'],array_keys($links)),'tools not linked without all required capabilities');
 class WP_Error { public function __construct( public $code, public $message ) {} }
@@ -67,4 +71,39 @@ foreach (['plugins'=>['plugin-install.php','query_plugins','plugin_information']
     check($filter(false,$detail)===false,'package detail API preserved '.$kind);
     $provider=(object)['items'=>[]];check($filter($provider,$query)===$provider,'prior provider response preserved '.$kind);
 }
+$notice_output=[];$removed_actions=[];$core_update=(object)['response'=>'latest'];$multi=false;
+function is_multisite(){return $GLOBALS['multi'];}
+function get_preferred_from_update_core(){return $GLOBALS['core_update'];}
+function esc_url($url){return htmlspecialchars($url,ENT_QUOTES);}
+function wp_admin_notice($message,$args){$GLOBALS['notice_output'][]=[$message,$args];}
+function remove_action($hook,$callback,$priority=10){$GLOBALS['removed_actions'][]=[$hook,$callback,$priority];}
+brendy_register_core_update_notice();
+check($removed_actions===[['admin_notices','update_nag',3],['admin_notices','maintenance_nag',10]],'only known core announcement and maintenance notice replaced');
+check(in_array('brendy_core_update_notice',$hooks['admin_notices'],true),'Brendy warning registered');
+$pagenow='index.php';$caps=['manage_options','update_core'];
+brendy_core_update_notice();check($notice_output===[],'no notice when upstream reports latest');
+$core_update=(object)['response'=>'upgrade','current'=>'99.99'];
+brendy_core_update_notice();check(count($notice_output)===1&&str_contains($notice_output[0][0],'Brendy:CMS')&&str_contains($notice_output[0][0],'brendy-updates')&&!str_contains($notice_output[0][0],'99.99')&&!str_contains($notice_output[0][0],'wordpress.org'),'upstream availability warns without falsely announcing a Brendy release');
+$caps=[];brendy_core_update_notice();check(count($notice_output)===2&&!str_contains($notice_output[1][0],'<a')&&str_contains($notice_output[1][0],'administrator'),'nonadministrator receives warning without privileged link');
+$multi=true;brendy_core_update_notice();check(count($notice_output)===2,'multisite respects upstream capability restriction');
+$multi=false;$pagenow='update-core.php';brendy_core_update_notice();check(count($notice_output)===2,'native update screen avoids duplicate warning');
+$failed_update=false;
+function get_site_option($key){return $key==='auto_core_update_failed'?$GLOBALS['failed_update']:false;}
+function wp_get_wp_version(){return '7.1.0';}
+check(in_array('brendy_core_maintenance_notice',$hooks['admin_notices'],true),'Brendy maintenance warning registered');
+unset($upgrading);
+check(!brendy_core_maintenance_pending(),'no warning without failed update');
+foreach ([
+ [false,'7.1.0',false],[false,'7.1.1',true],[true,'7.1.0',true],[true,'7.0.0',false]
+] as [$critical,$attempted,$expected]) {
+ $failed_update=['critical'=>$critical,'attempted'=>$attempted];
+ check(brendy_core_maintenance_pending()===$expected,'maintenance version comparison '.(int)$critical.' '.$attempted);
+}
+$failed_update=false;$upgrading=true;
+check(brendy_core_maintenance_pending(),'active maintenance preserved');
+$caps=['manage_options','update_core'];brendy_core_maintenance_notice();
+check(count($notice_output)===3&&str_contains($notice_output[2][0],'brendy-updates')&&str_contains($notice_output[2][0],'Brendy:CMS'),'administrator receives branded maintenance and recovery link');
+$caps=[];brendy_core_maintenance_notice();
+check(count($notice_output)===4&&!str_contains($notice_output[3][0],'<a'),'nonadministrator receives maintenance warning without privileged link');
+unset($upgrading);brendy_core_maintenance_notice();check(count($notice_output)===4,'no spurious maintenance warning');
 echo "TOTAL $n\n";

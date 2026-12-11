@@ -39,6 +39,8 @@ function brendy_workspace_links() {
     foreach ( array(
         'comments' => array( 'Komentari', 'edit-comments.php', 'edit_posts' ),
         'discussion' => array( 'Rasprava', 'options-discussion.php', 'manage_options' ),
+        'writing' => array( 'Pisanje', 'options-writing.php?brendy_advanced=1', 'manage_options' ),
+        'connectors' => array( 'Povezivanje usluga', 'options-connectors.php?brendy_advanced=1', 'manage_options' ),
         'import' => array( 'Uvoz sadržaja', 'import.php', 'import' ),
         'export' => array( 'Izvoz sadržaja', 'export.php', 'export' ),
         'privacy-export' => array( 'Izvoz osobnih podataka', 'export-personal-data.php', 'export_others_personal_data' ),

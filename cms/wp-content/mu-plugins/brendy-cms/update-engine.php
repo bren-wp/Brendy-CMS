@@ -31,7 +31,10 @@ function brendy_update_restore_plan( $root, $journal ) {
     $restore = array();
     foreach ( array_reverse( $journal['files'], true ) as $path => $entry ) {
         $target = brendy_update_target( $root, $path );
-        if ( ! is_array( $entry ) || ! array_key_exists( 'original', $entry ) || ! is_int( $entry['mode'] ?? null ) ) { throw new RuntimeException( 'Dnevnik nije valjan.' ); }
+        if ( ! is_array( $entry ) || ! array_key_exists( 'original', $entry ) || ! array_key_exists( 'sha256', $entry ) || ! is_int( $entry['mode'] ?? null ) || $entry['mode'] < 0 || $entry['mode'] > 0777 ) { throw new RuntimeException( 'Dnevnik nije valjan.' ); }
+        // An absent original is valid only when both the bytes and their hash are absent.
+        // Never interpret inconsistent backup metadata as permission to delete a file.
+        if ( null === $entry['original'] && null !== $entry['sha256'] ) { throw new RuntimeException( 'Polazno stanje datoteke nije dosljedno.' ); }
         $original = null;
         if ( null !== $entry['original'] ) {
             if ( ! is_string( $entry['original'] ) || ! is_string( $entry['sha256'] ?? null ) ) { throw new RuntimeException( 'Neispravna kopija.' ); }
