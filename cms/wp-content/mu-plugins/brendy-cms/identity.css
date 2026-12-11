@@ -95,3 +95,45 @@ body.wp-admin #wpadminbar #wp-admin-bar-wp-logo > .ab-item::before {
         margin: 0;
     }
 }
+
+/* Classic post editor chrome uses Brendy's existing palette, not a new theme.
+   The TinyMCE iframe, editable document, extension buttons, and native
+   Visual/Code switching logic are deliberately left untouched. */
+body.wp-admin.post-php #wp-content-wrap .wp-editor-container,
+body.wp-admin.post-new-php #wp-content-wrap .wp-editor-container {
+    border-color: var(--brendy-line);
+    border-radius: 0 0 8px 8px;
+}
+body.wp-admin.post-php #wp-content-wrap .wp-switch-editor,
+body.wp-admin.post-new-php #wp-content-wrap .wp-switch-editor {
+    border-color: var(--brendy-line);
+    border-radius: 6px 6px 0 0;
+    background: #fff;
+    color: var(--brendy-ink);
+}
+body.wp-admin.post-php #wp-content-wrap.tmce-active .switch-tmce,
+body.wp-admin.post-php #wp-content-wrap.html-active .switch-html,
+body.wp-admin.post-new-php #wp-content-wrap.tmce-active .switch-tmce,
+body.wp-admin.post-new-php #wp-content-wrap.html-active .switch-html {
+    background: var(--brendy-teal);
+    border-color: var(--brendy-teal);
+    color: #fff;
+}
+body.wp-admin.post-php #wp-content-wrap .wp-switch-editor:focus-visible,
+body.wp-admin.post-new-php #wp-content-wrap .wp-switch-editor:focus-visible {
+    outline: 2px solid var(--brendy-teal);
+    outline-offset: 2px;
+}
+body.wp-admin.post-php #wp-content-wrap .mce-toolbar-grp,
+body.wp-admin.post-new-php #wp-content-wrap .mce-toolbar-grp,
+body.wp-admin.post-php #wp-content-wrap .quicktags-toolbar,
+body.wp-admin.post-new-php #wp-content-wrap .quicktags-toolbar {
+    background: var(--brendy-paper);
+    border-color: var(--brendy-line);
+}
+body.wp-admin.post-php #wp-content-wrap .mce-toolbar .mce-btn-group .mce-btn:hover,
+body.wp-admin.post-php #wp-content-wrap .mce-toolbar .mce-btn-group .mce-btn:focus,
+body.wp-admin.post-new-php #wp-content-wrap .mce-toolbar .mce-btn-group .mce-btn:hover,
+body.wp-admin.post-new-php #wp-content-wrap .mce-toolbar .mce-btn-group .mce-btn:focus {
+    box-shadow: 0 0 0 1px var(--brendy-teal);
+}
