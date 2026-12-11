@@ -160,7 +160,8 @@ function brendy_package_preflight_render( $kind, $items ) {
     foreach ( $items as $key => $item ) {
         if ( brendy_package_candidate_target( $kind, $key ) ) { $eligible[$key] = $item; }
     }
-    $result = null; $error = false;
+    $result = null; $error = false; $prepared = false; $journal = null; $journal_error = false;
+    $state = brendy_package_journal_web_state();
     if ( 'POST' === ( $_SERVER['REQUEST_METHOD'] ?? '' ) && isset( $_POST['brendy_package_preflight'] ) ) {
         check_admin_referer( 'brendy_package_preflight_' . $kind );
         $key = is_string( $_POST['candidate_target'] ?? null ) ? wp_unslash( $_POST['candidate_target'] ) : '';
@@ -170,9 +171,106 @@ function brendy_package_preflight_render( $kind, $items ) {
             $item = $eligible[$key];
             $version = $themes ? $item->get( 'Version' ) : $item['Version'];
             $template = $themes ? $item->get( 'Template' ) : '';
-            $result = brendy_package_candidate_inspect( $upload['tmp_name'], $kind, $key, $version, $template );
+            if ( isset( $_POST['candidate_prepare'] ) ) {
+                if ( ! $state || '1' !== $_POST['candidate_prepare'] || ! brendy_write_lock( 'packages' ) ) { throw new RuntimeException(); }
+                $journal = brendy_package_journal_prepare( ABSPATH, $state, $_SERVER['DOCUMENT_ROOT'] ?? '', $upload['tmp_name'], $kind, $key, $version, $template );
+                $prepared = true;
+            } else {
+                $result = brendy_package_candidate_inspect( $upload['tmp_name'], $kind, $key, $version, $template );
+            }
         } catch ( Throwable $e ) { $error = true; }
     }
-    if ( ! $eligible && ! $error ) { return; }
-    ?><section class="b-panel" aria-labelledby="brendy-package-preflight"><h2 id="brendy-package-preflight">Provjera kandidata za nadogradnju</h2><p>Provjera ZIP-a ne instalira, ne izvršava i ne sprema novi paket. Podudaranje mape i zaglavlja te SHA-256 nisu dokaz autentičnosti ili sigurnosti koda. Brendy komponente iz distribucije nisu obuhvaćene ovim postupkom.</p><?php if ( $error ) { ?><p class="b-notice b-notice-error" role="alert">Kandidat nije potvrđen. Provjerite odabrani paket, ZIP strukturu, verziju i zahtjeve sustava.</p><?php } elseif ( $result ) { ?><p class="b-notice" role="status">Provjera kandidata dovršena: verzija <?php echo esc_html( $result['version'] ); ?>, <?php echo esc_html( $result['entries'] ); ?> zapisa. Ništa nije instalirano.</p><p>SHA-256: <code><?php echo esc_html( $result['sha256'] ); ?></code></p><?php } ?><?php if ( $eligible ) { ?><form method="post" enctype="multipart/form-data" action="<?php echo esc_url( brendy_workspace_url( $kind ) ); ?>"><?php wp_nonce_field( 'brendy_package_preflight_' . $kind ); ?><input type="hidden" name="brendy_package_preflight" value="1"><label class="b-field">Instalirani paket<select name="candidate_target" required><?php foreach ( $eligible as $key => $item ) { ?><option value="<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $themes ? $item->get( 'Name' ) : $item['Name'] ); ?></option><?php } ?></select></label><label class="b-field">Novi ZIP (do 20 MiB)<input type="file" name="candidate_zip" accept=".zip,application/zip" required></label><button class="b-button b-secondary" type="submit">Provjeri kandidata</button></form><?php } ?></section><?php
+    if ( $state && ! $prepared ) {
+        try { $journal = brendy_package_journal_status( ABSPATH, $state, $_SERVER['DOCUMENT_ROOT'] ?? '' ); }
+        catch ( Throwable $e ) { $journal_error = true; }
+    }
+    if ( ! $eligible && ! $error && ! $journal && ! $journal_error ) { return; }
+    ?><section class="b-panel" aria-labelledby="brendy-package-preflight"><h2 id="brendy-package-preflight">Provjera kandidata za nadogradnju</h2><p>Obična provjera ZIP-a ne instalira, ne izvršava i ne sprema novi paket. Dodatna priprema može spremiti ZIP i dnevnik u privatnu mapu, bez izmjena instalacije. Podudaranje mape i zaglavlja te SHA-256 nisu dokaz autentičnosti ili sigurnosti koda. Brendy komponente iz distribucije nisu obuhvaćene ovim postupkom.</p><?php if ( $journal_error ) { ?><p class="b-notice b-notice-error" role="alert">Privatna priprema nije potvrđena. Ne započinjite novu transakciju; administrator hostinga mora provjeriti privatne zapise.</p><?php } elseif ( $journal ) { ?><p class="b-notice" role="status">Pripremljena transakcija <?php echo esc_html( $journal['id'] ); ?>. <?php echo esc_html( $journal['from'] . ' → ' . $journal['to'] ); ?>. Aktivne datoteke nisu mijenjane. Izvršavanje i automatski povrat još nisu dostupni.</p><?php } elseif ( ! $state ) { ?><p>Privatna priprema zahtijeva HTTPS i konfiguriranu privatnu mapu BRENDY_PACKAGE_STATE_DIR s dozvolama 0700.</p><?php } ?><?php if ( $error ) { ?><p class="b-notice b-notice-error" role="alert">Kandidat nije potvrđen. Provjerite odabrani paket, ZIP strukturu, verziju i zahtjeve sustava.</p><?php } elseif ( $result ) { ?><p class="b-notice" role="status">Provjera kandidata dovršena: verzija <?php echo esc_html( $result['version'] ); ?>, <?php echo esc_html( $result['entries'] ); ?> zapisa. Ništa nije instalirano.</p><p>SHA-256: <code><?php echo esc_html( $result['sha256'] ); ?></code></p><?php } ?><?php if ( $eligible ) { ?><form method="post" enctype="multipart/form-data" action="<?php echo esc_url( brendy_workspace_url( $kind ) ); ?>"><?php wp_nonce_field( 'brendy_package_preflight_' . $kind ); ?><input type="hidden" name="brendy_package_preflight" value="1"><label class="b-field">Instalirani paket<select name="candidate_target" required><?php foreach ( $eligible as $key => $item ) { ?><option value="<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $themes ? $item->get( 'Name' ) : $item['Name'] ); ?></option><?php } ?></select></label><label class="b-field">Novi ZIP (do 20 MiB)<input type="file" name="candidate_zip" accept=".zip,application/zip" required></label><button class="b-button b-secondary" type="submit">Provjeri kandidata</button><?php if ( $state && ! $journal && ! $journal_error ) { ?><button class="b-button b-secondary" type="submit" name="candidate_prepare" value="1">Spremi privatnu pripremu</button><?php } ?></form><?php } ?></section><?php
+}
+
+/** Prepared-package journal. It does not authorize or perform live file replacement. */
+function brendy_package_journal_state( $root, $state, $webroot ) {
+    $root = realpath( $root ); $webroot = realpath( $webroot );
+    if ( ! $root || ! $webroot || ! is_string( $state ) || is_link( $state ) ) { throw new RuntimeException( 'Privatna mapa nije valjana.' ); }
+    require_once __DIR__ . '/update-engine.php';
+    $state = brendy_update_state( $root, $state );
+    if ( $state === $webroot || str_starts_with( $state, rtrim( $webroot, DIRECTORY_SEPARATOR ) . DIRECTORY_SEPARATOR ) || str_starts_with( $webroot, rtrim( $state, DIRECTORY_SEPARATOR ) . DIRECTORY_SEPARATOR ) || ! is_writable( $state ) ) { throw new RuntimeException( 'Privatna mapa mora biti odvojena od javnog korijena.' ); }
+    return $state;
+}
+function brendy_package_journal_lock( $state ) {
+    $path = $state . '/package.lock';
+    if ( is_link( $path ) || ( file_exists( $path ) && ! is_file( $path ) ) ) { throw new RuntimeException( 'Nesigurna datoteka zaključavanja.' ); }
+    $lock = fopen( $path, 'c' );
+    if ( ! $lock ) { throw new RuntimeException( 'Zaključavanje nije moguće.' ); }
+    if ( ! flock( $lock, LOCK_EX | LOCK_NB ) ) { fclose( $lock ); throw new RuntimeException( 'Druga transakcija paketa je u tijeku.' ); }
+    return $lock;
+}
+function brendy_package_journal_validate( $root, $record ) {
+    if ( ! is_array( $record ) || ( $record['schema'] ?? null ) !== 1 || ( $record['phase'] ?? null ) !== 'prepared' || ( $record['installation'] ?? null ) !== hash( 'sha256', $root )
+        || ! brendy_package_candidate_target( $record['kind'] ?? null, $record['key'] ?? null )
+        || ! brendy_package_candidate_version( $record['from'] ?? null ) || ! brendy_package_candidate_version( $record['to'] ?? null )
+        || ! version_compare( $record['to'], $record['from'], '>' )
+        || ! is_string( $record['id'] ?? null ) || ! preg_match( '/^[a-f0-9]{32}$/D', $record['id'] )
+        || ! is_string( $record['sha256'] ?? null ) || ! preg_match( '/^[a-f0-9]{64}$/D', $record['sha256'] )
+        || ! is_int( $record['size'] ?? null ) || $record['size'] < 1 || $record['size'] > 20 * 1024 * 1024
+        || ! is_int( $record['entries'] ?? null ) || $record['entries'] < 1 || $record['entries'] > 10000
+        || ! is_int( $record['created'] ?? null ) || $record['created'] < 1 ) {
+        throw new RuntimeException( 'Dnevnik pripreme paketa nije valjan.' );
+    }
+    return $record;
+}
+function brendy_package_journal_present( $path ) {
+    clearstatcache( true, $path );
+    return file_exists( $path ) || is_link( $path );
+}
+/** Internal reader; caller owns the exclusive state lock. */
+function brendy_package_journal_read_locked( $root, $state ) {
+    $journal = $state . '/package-pending.json'; $candidate = $state . '/package-candidate.zip';
+    if ( ! brendy_package_journal_present( $journal ) && ! brendy_package_journal_present( $candidate ) ) { return null; }
+    if ( is_link( $journal ) || is_link( $candidate ) || ! is_file( $journal ) || ! is_file( $candidate ) || filesize( $journal ) > 16384 || ( fileperms( $journal ) & 0077 ) || ( fileperms( $candidate ) & 0077 ) ) { throw new RuntimeException( 'Nedovršena ili nesigurna priprema zahtijeva ručnu provjeru.' ); }
+    $raw = file_get_contents( $journal, false, null, 0, 16385 );
+    if ( ! is_string( $raw ) || strlen( $raw ) > 16384 ) { throw new RuntimeException( 'Dnevnik nije čitljiv.' ); }
+    $record = brendy_package_journal_validate( $root, json_decode( $raw, true, 16, JSON_THROW_ON_ERROR ) );
+    if ( filesize( $candidate ) !== $record['size'] || hash_file( 'sha256', $candidate ) !== $record['sha256'] ) { throw new RuntimeException( 'Pripremljeni paket ne odgovara dnevniku.' ); }
+    return $record;
+}
+function brendy_package_journal_status( $root, $state, $webroot ) {
+    $root = realpath( $root ); $state = brendy_package_journal_state( $root, $state, $webroot );
+    $lock = brendy_package_journal_lock( $state );
+    try { return brendy_package_journal_read_locked( $root, $state ); }
+    finally { flock( $lock, LOCK_UN ); fclose( $lock ); }
+}
+/** Publish validated bytes first, then the journal. Orphans fail closed; never overwrite. */
+function brendy_package_journal_prepare( $root, $state, $webroot, $path, $kind, $key, $version, $template = '' ) {
+    $root = realpath( $root ); $state = brendy_package_journal_state( $root, $state, $webroot );
+    $lock = brendy_package_journal_lock( $state );
+    try {
+        if ( null !== brendy_package_journal_read_locked( $root, $state ) ) { throw new RuntimeException( 'Već postoji pripremljena transakcija.' ); }
+        $report = brendy_package_candidate_inspect( $path, $kind, $key, $version, $template );
+        $size = filesize( $path );
+        $record = brendy_package_journal_validate( $root, array( 'schema' => 1, 'phase' => 'prepared', 'installation' => hash( 'sha256', $root ), 'id' => bin2hex( random_bytes( 16 ) ), 'kind' => $kind, 'key' => $key, 'from' => $version, 'to' => $report['version'], 'sha256' => $report['sha256'], 'size' => $size, 'entries' => $report['entries'], 'created' => time() ) );
+        $tmp = tempnam( $state, '.package-' );
+        if ( ! is_string( $tmp ) || dirname( $tmp ) !== $state ) { if ( is_string( $tmp ) ) { unlink( $tmp ); } throw new RuntimeException( 'Privremena datoteka nije dostupna.' ); }
+        try {
+            if ( ! chmod( $tmp, 0600 ) ) { throw new RuntimeException( 'Privatne dozvole nisu postavljene.' ); }
+            $in = fopen( $path, 'rb' );
+            if ( ! $in ) { throw new RuntimeException( 'ZIP nije čitljiv.' ); }
+            try {
+                $out = fopen( $tmp, 'wb' );
+                if ( ! $out ) { throw new RuntimeException( 'Privatna datoteka nije dostupna.' ); }
+                try {
+                    if ( stream_copy_to_stream( $in, $out, $size + 1 ) !== $size || ! fflush( $out ) || ( function_exists( 'fsync' ) && ! fsync( $out ) ) ) { throw new RuntimeException( 'Kopiranje ZIP-a nije dovršeno.' ); }
+                } finally { fclose( $out ); }
+            } finally { fclose( $in ); }
+            if ( hash_file( 'sha256', $tmp ) !== $record['sha256'] || brendy_package_journal_present( $state . '/package-candidate.zip' ) || ! rename( $tmp, $state . '/package-candidate.zip' ) ) { throw new RuntimeException( 'Pripremljeni ZIP nije potvrđen.' ); }
+            if ( brendy_package_journal_present( $state . '/package-pending.json' ) ) { throw new RuntimeException( 'Dnevnik već postoji.' ); }
+            brendy_update_write( $state . '/package-pending.json', json_encode( $record, JSON_THROW_ON_ERROR ), 0600 );
+            return brendy_package_journal_read_locked( $root, $state );
+        } finally { if ( is_file( $tmp ) ) { unlink( $tmp ); } }
+    } finally { flock( $lock, LOCK_UN ); fclose( $lock ); }
+}
+function brendy_package_journal_web_state() {
+    if ( ! defined( 'BRENDY_PACKAGE_STATE_DIR' ) || ! is_string( BRENDY_PACKAGE_STATE_DIR ) || ! is_ssl() || is_multisite() || ! wp_is_file_mod_allowed( 'brendy_package_prepare' ) ) { return false; }
+    try { return brendy_package_journal_state( ABSPATH, BRENDY_PACKAGE_STATE_DIR, $_SERVER['DOCUMENT_ROOT'] ?? '' ); }
+    catch ( Throwable $e ) { return false; }
 }
