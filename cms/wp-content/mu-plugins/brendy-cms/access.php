@@ -96,7 +96,11 @@ function brendy_require_alias_tls() {
     if ( ! is_admin() || is_ssl() ) { return; }
     $uri = $_SERVER['REQUEST_URI'] ?? '';
     // Core continues to own the canonical wp-admin redirect.
-    if ( is_string( $uri ) && str_contains( $uri, 'wp-admin' ) ) { return; }
+    $path = is_string( $uri ) ? parse_url( $uri, PHP_URL_PATH ) : null;
+    // Do not mistake a query parameter containing wp-admin for a canonical path.
+    $site_path = parse_url( get_option( 'siteurl' ), PHP_URL_PATH );
+    $core_admin = rtrim( is_string( $site_path ) ? $site_path : '', '/' ) . '/wp-admin';
+    if ( is_string( $path ) && ( $path === $core_admin || str_starts_with( $path, $core_admin . '/' ) ) ) { return; }
     $target = brendy_alias_tls_target( $uri, get_option( 'siteurl' ) );
     if ( null === $target ) { wp_die( 'Neispravna adresa administracije.', 'Brendy:CMS', array( 'response' => 400 ) ); return; }
     wp_redirect( $target );
@@ -197,3 +201,33 @@ function brendy_normalize_script_alias() {
     if ( isset( $_SERVER['PHP_SELF'] ) ) { $GLOBALS['PHP_SELF'] = $_SERVER['PHP_SELF']; }
 }
 add_action( 'muplugins_loaded', 'brendy_normalize_script_alias', -PHP_INT_MAX );
+
+
+// Reject invalid reset request shapes before the upstream controller reaches
+// wp_unslash, strpos, trim or hash_equals. Never validate the token ourselves:
+// check_password_reset_key and reset_password remain the core's responsibility.
+function brendy_reset_request_shape_valid( array $get, array $post, array $cookies, $cookie_name, $legacy_cookie_name ) {
+    if ( isset( $get['key'] ) || isset( $get['login'] ) ) {
+        if ( ! isset( $get['key'], $get['login'] ) || ! is_string( $get['key'] ) || ! is_string( $get['login'] ) ) { return false; }
+    }
+    foreach ( array( $cookie_name, $legacy_cookie_name ) as $name ) {
+        if ( isset( $cookies[$name] ) && ! is_string( $cookies[$name] ) ) { return false; }
+    }
+    if ( isset( $post['pass1'] ) || isset( $post['pass2'] ) || isset( $post['rp_key'] ) ) {
+        foreach ( array( 'pass1', 'pass2', 'rp_key' ) as $field ) {
+            if ( ! isset( $post[$field] ) || ! is_string( $post[$field] ) ) { return false; }
+        }
+    }
+    return true;
+}
+add_action( 'login_init', static function () {
+    // Core has already selected the effective action (including key links).
+    $action = $GLOBALS['action'] ?? '';
+    if ( ! in_array( $action, array( 'resetpass', 'rp' ), true ) ) { return; }
+    if ( ! headers_sent() ) { header( 'Referrer-Policy: no-referrer' ); }
+    if ( ! brendy_reset_request_shape_valid( $_GET, $_POST, $_COOKIE, 'wp-resetpass-' . COOKIEHASH, 'brendy_reset_' . COOKIEHASH ) ) {
+        nocache_headers();
+        wp_safe_redirect( site_url( 'wp-login.php?action=lostpassword&error=invalidkey', 'login' ) );
+        exit;
+    }
+}, 1 );
