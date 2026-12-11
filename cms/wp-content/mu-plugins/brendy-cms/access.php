@@ -1,8 +1,7 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) { exit; }
-// Preserve stored accounts and comments. Public signup and comment policy are separate from authentication.
-add_filter( 'pre_option_users_can_register', '__return_zero', 99 );
-add_filter( 'pre_site_option_registration', static function () { return 'none'; }, 99 );
+// Registration follows core site/network settings (disabled by default on new installations).
+// Preserve stored accounts and comments; comment policy remains separate.
 add_filter( 'pre_option_default_comment_status', static function () { return 'closed'; }, 99 );
 add_filter( 'pre_option_default_ping_status', static function () { return 'closed'; }, 99 );
 add_filter( 'comments_open', '__return_false', 99 );
@@ -61,6 +60,7 @@ function brendy_local_auth_menu_url( $url ) {
     return false;
 }
 add_filter( 'wp_nav_menu_objects', static function ( $items ) {
+    if ( get_option( 'users_can_register' ) || is_multisite() ) { return $items; }
     return array_filter( $items, static function ( $item ) { return ! brendy_local_auth_menu_url( $item->url ?? '' ); } );
 }, 99 );
 /** Administrative privilege only. Authentication, cookie validation and application
@@ -68,7 +68,3 @@ add_filter( 'wp_nav_menu_objects', static function ( $items ) {
 function brendy_account_allowed( $id ) {
     return $id > 0 && ( user_can( $id, 'manage_options' ) || ( is_multisite() && is_super_admin( $id ) ) );
 }
-add_action( 'login_init', static function () {
-    $action = isset( $_REQUEST['action'] ) && is_string( $_REQUEST['action'] ) ? $_REQUEST['action'] : '';
-    if ( in_array( $action, array( 'register', 'signup' ), true ) ) { status_header( 404 ); nocache_headers(); exit; }
-} );
