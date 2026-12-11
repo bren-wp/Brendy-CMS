@@ -11,6 +11,58 @@ function brendy_identity_translation( $translated, $domain ) {
     return 'default' === $domain ? brendy_identity_text( $translated ) : $translated;
 }
 add_filter( 'gettext', static function ( $translated, $original, $domain ) {
+    // Recovery mail presentation only; keep the core link, recipient and rate-limit logic intact.
+    if ( 'default' === $domain ) {
+        static $recovery_labels = array(
+            'Error Details' => 'Pojedinosti pogreške',
+            'Please contact your host for assistance with investigating this issue further.' => 'Za pomoć pri dijagnostici obratite se pružatelju hostinga.',
+            'Howdy!
+
+WordPress has a built-in feature that detects when a plugin or theme causes a fatal error on your site, and notifies you with this automated email.
+###CAUSE###
+First, visit your website (###SITEURL###) and check for any visible issues. Next, visit the page where the error was caught (###PAGEURL###) and check for any visible issues.
+
+###SUPPORT###
+
+If your site appears broken and you can\'t access your dashboard normally, WordPress now has a special "recovery mode". This lets you safely login to your dashboard and investigate further.
+
+###LINK###
+
+To keep your site safe, this link will expire in ###EXPIRES###. Don\'t worry about that, though: a new link will be emailed to you if the error occurs again after it expires.
+
+When seeking help with this issue, you may be asked for some of the following information:
+###DEBUG###
+
+###DETAILS###' => 'Poštovani!
+
+Brendy:CMS otkrio je kritičnu pogrešku dodatka ili teme na vašoj web-stranici. Ovo je automatska sigurnosna obavijest.
+###CAUSE###
+Provjerite web-stranicu (###SITEURL###) i stranicu na kojoj je zabilježena pogreška (###PAGEURL###).
+
+###SUPPORT###
+
+Ako ne možete pristupiti administraciji, način oporavka omogućuje vam sigurnu prijavu radi dijagnostike.
+
+###LINK###
+
+Poveznica istječe za ###EXPIRES###. Ako se pogreška ponovi nakon isteka, primit ćete novu poveznicu.
+
+Za tehničku podršku mogu biti potrebni sljedeći podaci:
+###DEBUG###
+
+###DETAILS###
+
+Powered by Brendigo · https://brendigo.com',
+            '[%s] Your Site is Experiencing a Technical Issue' => '[%s] Brendy:CMS — tehnička poteškoća',
+            'In this case, WordPress caught an error with one of your plugins, %s.' => 'Brendy:CMS zabilježio je pogrešku dodatka: %s.',
+            'In this case, WordPress caught an error with your theme, %s.' => 'Brendy:CMS zabilježio je pogrešku teme: %s.',
+            'WordPress version %s' => 'Verzija kompatibilne jezgre: %s',
+            'Active theme: %1$s (version %2$s)' => 'Aktivna tema: %1$s (verzija %2$s)',
+            'Current plugin: %1$s (version %2$s)' => 'Dodatak: %1$s (verzija %2$s)',
+            'PHP version %s' => 'PHP verzija %s',
+        );
+        if ( isset( $recovery_labels[$original] ) ) { return $recovery_labels[$original]; }
+    }
     // Preserve the branded error title without editing the upstream core renderer.
     if ( 'default' === $domain && 'WordPress &rsaquo; Error' === $original ) { return 'Brendy:CMS — pogreška'; }
     if ( 'default' === $domain && '<strong>Error:</strong> The email could not be sent. Your site may not be correctly configured to send emails. <a href="%s">Get support for resetting your password</a>.' === $original ) { return '<strong>Pogreška:</strong> E-poruka nije poslana. Provjerite postavke slanja e-pošte ili se obratite administratoru hostinga.'; }

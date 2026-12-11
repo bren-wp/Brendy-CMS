@@ -123,7 +123,7 @@ final class WP_Recovery_Mode_Email_Service {
 			$details = wp_strip_all_tags( wp_get_extension_error_description( $error ) );
 
 			if ( $details ) {
-				$header  = __( 'Pojedinosti pogreške' );
+				$header  = __( 'Error Details' );
 				$details = "\n\n" . $header . "\n" . str_pad( '', strlen( $header ), '=' ) . "\n" . $details;
 			}
 		} else {
@@ -138,7 +138,7 @@ final class WP_Recovery_Mode_Email_Service {
 		 *
 		 * @param string $message The Message to include in the email.
 		 */
-		$support = apply_filters( 'recovery_email_support_info', __( 'Za pomoć pri dijagnostici obratite se pružatelju hostinga.' ) );
+		$support = apply_filters( 'recovery_email_support_info', __( 'Please contact your host for assistance with investigating this issue further.' ) );
 
 		/**
 		 * Filters the debug information included in the fatal error protection email.
@@ -151,26 +151,24 @@ final class WP_Recovery_Mode_Email_Service {
 
 		/* translators: Do not translate LINK, EXPIRES, CAUSE, DETAILS, SITEURL, PAGEURL, SUPPORT. DEBUG: those are placeholders. */
 		$message = __(
-			'Poštovani!
+			'Howdy!
 
-Brendy:CMS otkrio je kritičnu pogrešku dodatka ili teme na vašoj web-stranici. Ovo je automatska sigurnosna obavijest.
+WordPress has a built-in feature that detects when a plugin or theme causes a fatal error on your site, and notifies you with this automated email.
 ###CAUSE###
-Provjerite web-stranicu (###SITEURL###) i stranicu na kojoj je zabilježena pogreška (###PAGEURL###).
+First, visit your website (###SITEURL###) and check for any visible issues. Next, visit the page where the error was caught (###PAGEURL###) and check for any visible issues.
 
 ###SUPPORT###
 
-Ako ne možete pristupiti administraciji, način oporavka omogućuje vam sigurnu prijavu radi dijagnostike.
+If your site appears broken and you can\'t access your dashboard normally, WordPress now has a special "recovery mode". This lets you safely login to your dashboard and investigate further.
 
 ###LINK###
 
-Poveznica istječe za ###EXPIRES###. Ako se pogreška ponovi nakon isteka, primit ćete novu poveznicu.
+To keep your site safe, this link will expire in ###EXPIRES###. Don\'t worry about that, though: a new link will be emailed to you if the error occurs again after it expires.
 
-Za tehničku podršku mogu biti potrebni sljedeći podaci:
+When seeking help with this issue, you may be asked for some of the following information:
 ###DEBUG###
 
-###DETAILS###
-
-Powered by Brendigo · https://brendigo.com'
+###DETAILS###'
 		);
 		$message = str_replace(
 			array(
@@ -199,7 +197,7 @@ Powered by Brendigo · https://brendigo.com'
 		$email = array(
 			'to'          => $this->get_recovery_mode_email_address(),
 			/* translators: %s: Site title. */
-			'subject'     => __( '[%s] Brendy:CMS — tehnička poteškoća' ),
+			'subject'     => __( '[%s] Your Site is Experiencing a Technical Issue' ),
 			'message'     => $message,
 			'headers'     => '',
 			'attachments' => '',
@@ -279,13 +277,13 @@ Powered by Brendigo · https://brendigo.com'
 			}
 
 			/* translators: %s: Plugin name. */
-			$cause = sprintf( __( 'Brendy:CMS zabilježio je pogrešku dodatka: %s.' ), $name );
+			$cause = sprintf( __( 'In this case, WordPress caught an error with one of your plugins, %s.' ), $name );
 		} else {
 			$theme = wp_get_theme( $extension['slug'] );
 			$name  = $theme->exists() ? $theme->display( 'Name' ) : $extension['slug'];
 
 			/* translators: %s: Theme name. */
-			$cause = sprintf( __( 'Brendy:CMS zabilježio je pogrešku teme: %s.' ), $name );
+			$cause = sprintf( __( 'In this case, WordPress caught an error with your theme, %s.' ), $name );
 		}
 
 		return $cause;
@@ -345,12 +343,12 @@ Powered by Brendigo · https://brendigo.com'
 		$debug = array(
 			'wp'    => sprintf(
 				/* translators: %s: Current WordPress version number. */
-				__( 'Verzija kompatibilne jezgre: %s' ),
+				__( 'WordPress version %s' ),
 				$wp_version
 			),
 			'theme' => sprintf(
 				/* translators: 1: Current active theme name. 2: Current active theme version. */
-				__( 'Aktivna tema: %1$s (verzija %2$s)' ),
+				__( 'Active theme: %1$s (version %2$s)' ),
 				$theme->get( 'Name' ),
 				$theme->get( 'Version' )
 			),
@@ -362,7 +360,7 @@ Powered by Brendigo · https://brendigo.com'
 			if ( is_array( $plugin ) ) {
 				$debug['plugin'] = sprintf(
 					/* translators: 1: The failing plugin's name. 2: The failing plugin's version. */
-					__( 'Dodatak: %1$s (verzija %2$s)' ),
+					__( 'Current plugin: %1$s (version %2$s)' ),
 					$plugin['Name'],
 					$plugin['Version']
 				);
@@ -371,7 +369,7 @@ Powered by Brendigo · https://brendigo.com'
 
 		$debug['php'] = sprintf(
 			/* translators: %s: The currently used PHP version. */
-			__( 'PHP verzija %s' ),
+			__( 'PHP version %s' ),
 			PHP_VERSION
 		);
 
