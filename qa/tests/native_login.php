@@ -23,6 +23,11 @@ check(($login_hooks['login_body_class']??null)==='brendy_core_login_classes'&&($
 check(brendy_core_login_classes(['original'],'login')===['original','brendy-access'],'core body classes preserved');
 $clean=false;check(brendy_core_login_classes(['original'],'login')===['original'],'external theme native classes retained');$clean=true;
 $_REQUEST=['interim-login'=>1];check(brendy_core_login_classes(['original'],'login')===['original'],'interim login untouched');$_REQUEST=[];
+check(($login_hooks['enable_login_autofocus']??null)==='brendy_core_login_autofocus','native delayed focus controlled through supported filter');
+$action='login';check(!brendy_core_login_autofocus(true),'Brendy login never clears an entered retry password with delayed focus');
+$clean=false;check(brendy_core_login_autofocus(true),'external theme focus retained');$clean=true;
+$_REQUEST=['interim-login'=>1];check(brendy_core_login_autofocus(true),'interim login focus retained');$_REQUEST=['customize-login'=>1];check(brendy_core_login_autofocus(true),'customizer login focus retained');$_REQUEST=[];
+$action='rp';check(brendy_core_login_autofocus(true),'password reset focus untouched');check(!brendy_core_login_autofocus(false),'disabled native focus is not enabled');
 $action='checkemail';$_GET=['checkemail'=>'registered'];check(str_contains(brendy_core_login_message('<p>Core notice</p>'),'Registracija završena')&&str_contains(brendy_core_login_message('<p>Core notice</p>'),'<p>Core notice</p>'),'registration heading preserves actual core notice');
 $action='rp';$reset_done=1;check(str_contains(brendy_core_login_message('<p>Core reset</p>'),'Lozinka je promijenjena'),'completed reset title follows core action');$reset_done=0;$_GET=[];
 check(str_contains(file_get_contents(ABSPATH.'wp-content/mu-plugins/brendy-cms.php'),'brendy_register_core_login_presentation();'),'production loader registers presentation');

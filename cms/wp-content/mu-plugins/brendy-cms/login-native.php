@@ -79,7 +79,14 @@ function brendy_core_login_message( $message ) {
     if ( in_array( $action, array( 'resetpass', 'rp' ), true ) && did_action( 'after_password_reset' ) ) { $title = 'Lozinka je promijenjena'; }
     return '<h2 class="brendy-access-title">' . esc_html( $title ) . '</h2>' . $message;
 }
+// The native delayed focus routine clears user_pass after 200 ms when a
+// username is already present. Do not erase a user's retry or autofilled
+// password. Leave standard focus handling unchanged on compatibility screens.
+function brendy_core_login_autofocus( $enabled ) {
+    return 'login' === ( $GLOBALS['action'] ?? '' ) && brendy_core_login_presentation_enabled( 'login' ) ? false : $enabled;
+}
 function brendy_register_core_login_presentation() {
+    add_filter( 'enable_login_autofocus', 'brendy_core_login_autofocus', 20 );
     add_filter( 'login_body_class', 'brendy_core_login_classes', 20, 2 );
     add_filter( 'login_message', 'brendy_core_login_message', 20 );
 }

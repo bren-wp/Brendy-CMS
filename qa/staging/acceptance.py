@@ -111,10 +111,22 @@ def run():
             go('admin/admin.php?page=brendy-notifications');require(page.locator('#loginform').count()==1 and page.locator('.b-app').count()==0,'anonymous notification center requires login')
             stage='recovery public views';go('login?action=lostpassword');require(page.locator('#lostpasswordform').count()==1,'native recovery request');go('login?action=resetpass');require(page.locator('#lostpasswordform').count()==1,'missing recovery token rejected');go('login?checkemail=confirm');require('Provjerite e-poštu' in page.locator('.brendy-access-title').inner_text(),'native recovery confirmation');go('login');
             stage='invalid credentials';page.locator('#user_login').fill(user);page.locator('#user_pass').fill('wrong-'+secrets.token_hex(8));page.locator('#brendy-submit, #wp-submit').click();page.wait_for_load_state('domcontentloaded');require(page.locator('#loginform').count()==1,'incorrect password denied')
-            stage='valid credentials';page.locator('#user_login').fill(user);page.locator('#user_pass').fill(password)
+            stage='valid credentials'
+            # The upstream focus callback used to clear retry input after 200 ms.
+            # Exercise the actual browser and verify that the entered credentials
+            # survive that window and are sent intact. Never log the values.
+            page.locator('#user_login').fill(user);page.locator('#user_pass').fill(password)
+            page.wait_for_timeout(350)
+            require(page.locator('#user_pass').input_value()==password,'retry password survives native autofocus window')
             require(page.locator('#loginform [name=log]').count()==1 and page.locator('#loginform [name=pwd]').count()==1,'native credential fields retained')
             require(urlsplit(urljoin(page.url,page.locator('#loginform').get_attribute('action'))).netloc==u.netloc,'native login posts to disposable origin')
-            page.locator('#brendy-submit, #wp-submit').click();authenticated_admin_landing()
+            require(any(c['name']=='brendy_test_cookie' for c in ctx.cookies()),'native login test cookie present before submission')
+            with page.expect_request(lambda r: r.method=='POST' and urlsplit(r.url).netloc==u.netloc and urlsplit(r.url).path in ('/login','/wp-login.php')) as submitted:
+                page.locator('#brendy-submit, #wp-submit').click()
+            fields=parse_qs(submitted.value.post_data or '',keep_blank_values=True)
+            require(fields.get('log')==[user] and fields.get('pwd')==[password] and fields.get('testcookie')==['1'],'native browser submitted the exact credentials and test cookie flag')
+            del fields
+            authenticated_admin_landing()
             require(any(c['name'].startswith('brendy_session_') for c in ctx.cookies()),'real administrator session cookie')
             stage='canonical workspace branding'
             mark=page.locator('.b-brand .b-mark img')
