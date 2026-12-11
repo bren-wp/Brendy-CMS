@@ -119,7 +119,7 @@ function brendy_backup_database_verify( $path, $expected ) {
         brendy_backup_database_verify_lines( $lines, $expected );
     } finally { fclose( $in ); }
 }
-function brendy_backup_database_verify_lines( iterable $lines, $expected ) {
+function brendy_backup_database_verify_lines( iterable $lines, $expected, $accept = null ) {
     $prefix = null; $table = null; $columns = 0; $tables = array(); $rows = 0; $count = 0;
     foreach ( $lines as $line ) {
             if ( ! is_string( $line ) || strlen( $line ) > 16777216 || "\n" !== substr( $line, -1 ) ) { throw new RuntimeException( 'Nepotpun redak zapisa baze.' ); }
@@ -127,23 +127,23 @@ function brendy_backup_database_verify_lines( iterable $lines, $expected ) {
             if ( ! is_array( $record ) ) { throw new RuntimeException( 'Nevaljan zapis baze.' ); }
             if ( null === $prefix ) {
                 if ( 1 !== ( $record['format'] ?? null ) || 'base64-or-null' !== ( $record['encoding'] ?? null ) || ! is_string( $record['prefix'] ?? null ) || ! preg_match( '/^[A-Za-z0-9_]+$/D', $record['prefix'] ) || ! is_string( $record['connection_charset'] ?? null ) || ! preg_match( '/^[A-Za-z0-9_]+$/D', $record['connection_charset'] ) ) { throw new RuntimeException( 'Nepodržano zaglavlje baze.' ); }
-                $prefix = $record['prefix']; continue;
+                $prefix = $record['prefix']; if ( $accept ) { $accept( 'header', $record ); } continue;
             }
             if ( null === $table ) {
                 $name = $record['table'] ?? null; $schema = $record['schema'] ?? null; $fields = $record['columns'] ?? null;
                 if ( ! is_string( $name ) || 0 !== strpos( $name, $prefix ) || ! preg_match( '/^[A-Za-z0-9_]+$/D', $name ) || isset( $tables[$name] ) || count( $tables ) >= 1000 || ! is_string( $schema ) || '' === $schema || false === base64_decode( $schema, true ) || ! is_array( $fields ) || array_values( $fields ) !== $fields || ! $fields || count( $fields ) > 4096 ) { throw new RuntimeException( 'Nepodržana struktura tablice.' ); }
                 foreach ( $fields as $field ) { if ( ! is_string( $field ) || '' === $field || strlen( $field ) > 256 ) { throw new RuntimeException( 'Neispravan stupac.' ); } }
                 if ( count( array_unique( $fields ) ) !== count( $fields ) ) { throw new RuntimeException( 'Duplicirani stupac.' ); }
-                $table = $name; $columns = count( $fields ); $count = 0; continue;
+                $table = $name; $columns = count( $fields ); $count = 0; if ( $accept ) { $accept( 'table', $record ); } continue;
             }
             if ( array_key_exists( 'end', $record ) ) {
                 if ( $table !== $record['end'] || $count !== ( $record['rows'] ?? null ) ) { throw new RuntimeException( 'Broj redaka nije potvrđen.' ); }
-                $tables[$table] = true; $rows += $count; $table = null; continue;
+                $tables[$table] = true; $rows += $count; $table = null; if ( $accept ) { $accept( 'end', $record ); } continue;
             }
             $row = $record['row'] ?? null;
             if ( ! is_array( $row ) || array_values( $row ) !== $row || count( $row ) !== $columns ) { throw new RuntimeException( 'Neispravan redak baze.' ); }
             foreach ( $row as $value ) { if ( null !== $value && ( ! is_string( $value ) || false === base64_decode( $value, true ) ) ) { throw new RuntimeException( 'Neispravno kodirani podaci.' ); } }
-            ++$count;
+            ++$count; if ( $accept ) { $accept( 'row', $record ); }
         }
     if ( null === $prefix || null !== $table || count( $tables ) !== $expected['tables'] || $rows !== $expected['rows'] ) { throw new RuntimeException( 'Zapis baze nije potpun.' ); }
 }
@@ -203,4 +203,105 @@ function brendy_backup_stage_media( $state, $id ) {
         if ( file_exists( $final ) || is_link( $final ) || ! rename( $pending, $final ) ) { throw new RuntimeException( 'Izdvajanje nije zaključeno.' ); }
         return $name;
     } finally { flock( $lock, LOCK_UN ); fclose( $lock ); }
+}
+
+/** CLI-only data recovery into a dedicated, pre-provisioned, empty database.
+ * Caller must provide a fresh mysqli connection with full schema visibility and
+ * exclude other writers/DDL. Never execute snapshot SQL or delete existing data.
+ */
+function brendy_backup_restore_empty_database( $state, $id, mysqli $db, $destination, $prefix ) {
+    if ( PHP_SAPI !== 'cli' || ! brendy_backup_id( $id ) || ! is_string( $destination ) || ! preg_match( '/^[A-Za-z0-9_]+$/D', $destination ) || ! is_string( $prefix ) || ! preg_match( '/^[A-Za-z0-9_]+$/D', $prefix ) || ! defined( 'DB_NAME' ) || ! is_string( DB_NAME ) || '' === DB_NAME || 0 === strcasecmp( DB_NAME, $destination ) ) {
+        throw new RuntimeException( 'Povrat zahtijeva zasebnu praznu bazu i CLI.' );
+    }
+    $lock = brendy_update_lock( $state ); $transaction = false; $in = null; $statement = null;
+    try {
+        $manifest = brendy_backup_verify_dir( $state . '/' . $id, $id );
+        $expected = $manifest['database'];
+        if ( null === $expected ) { throw new RuntimeException( 'Kopija ne sadrži bazu.' ); }
+        $in = fopen( $state . '/' . $id . '/database.jsonl', 'rb' );
+        if ( ! $in || ! flock( $in, LOCK_SH | LOCK_NB ) ) { throw new RuntimeException( 'Zapis baze nije dostupan.' ); }
+        // Both passes validate format and digest of the same opened stream.
+        $scan = static function ( $accept ) use ( $in, $expected ) {
+            if ( ! rewind( $in ) ) { throw new RuntimeException( 'Zapis baze nije čitljiv.' ); }
+            $hash = hash_init( 'sha256' ); $size = 0;
+            $lines = ( static function () use ( $in, $hash, &$size, $expected ) {
+                while ( false !== ( $line = fgets( $in, 16777217 ) ) ) {
+                    if ( ( $size += strlen( $line ) ) > $expected['bytes'] ) { throw new RuntimeException( 'Zapis baze je izmijenjen.' ); }
+                    hash_update( $hash, $line ); yield $line;
+                }
+                if ( ! feof( $in ) ) { throw new RuntimeException( 'Čitanje zapisa nije dovršeno.' ); }
+            } )();
+            brendy_backup_database_verify_lines( $lines, $expected, $accept );
+            if ( $size !== $expected['bytes'] || ! hash_equals( $expected['sha256'], hash_final( $hash ) ) ) { throw new RuntimeException( 'Zapis baze je izmijenjen.' ); }
+        };
+        $headers = array();
+        $scan( static function ( $kind, $record ) use ( &$headers, $prefix, $db ) {
+            if ( 'header' === $kind && ( $prefix !== $record['prefix'] || $db->character_set_name() !== $record['connection_charset'] ) ) { throw new RuntimeException( 'Prefiks ili kodiranje odredišta ne odgovara kopiji.' ); }
+            if ( 'table' === $kind ) { $headers[$record['table']] = $record; }
+        } );
+        $selected = $db->query( 'SELECT DATABASE()' )->fetch_row()[0];
+        if ( $selected !== $destination ) { throw new RuntimeException( 'Odredišna baza nije potvrđena.' ); }
+        $mode = $db->query( 'SELECT @@SESSION.sql_mode' )->fetch_row()[0];
+        if ( ! in_array( 'NO_AUTO_VALUE_ON_ZERO', explode( ',', $mode ), true ) || ! ( in_array( 'STRICT_ALL_TABLES', explode( ',', $mode ), true ) || in_array( 'STRICT_TRANS_TABLES', explode( ',', $mode ), true ) ) ) { throw new RuntimeException( 'Odredišna veza zahtijeva strogi SQL način i NO_AUTO_VALUE_ON_ZERO.' ); }
+        if ( ! $db->query( 'SET TRANSACTION ISOLATION LEVEL REPEATABLE READ' ) || ! $db->begin_transaction() ) { throw new RuntimeException( 'Transakcija povrata nije pokrenuta.' ); }
+        $transaction = true;
+        $status = $db->query( 'SHOW TABLE STATUS' ); $actual = array();
+        while ( $table = $status->fetch_assoc() ) {
+            if ( 'innodb' !== strtolower( $table['Engine'] ?? '' ) ) { throw new RuntimeException( 'Odredište sadrži nepodržanu tablicu.' ); }
+            $actual[] = $table['Name'];
+        }
+        $status->free(); $names = array_keys( $headers ); sort( $names, SORT_STRING ); sort( $actual, SORT_STRING );
+        if ( $actual !== $names ) { throw new RuntimeException( 'Skup tablica odredišta ne odgovara kopiji.' ); }
+        foreach ( $names as $name ) {
+            $result = $db->query( 'SELECT 1 FROM `'. $name . '` LIMIT 1 FOR UPDATE' );
+            $empty = 0 === $result->num_rows; $result->free();
+            if ( ! $empty ) { throw new RuntimeException( 'Odredišna tablica nije prazna.' ); }
+            $schema = $db->query( 'SHOW CREATE TABLE `' . $name . '`' );
+            $definition = $schema->fetch_row()[1]; $schema->free();
+            if ( $definition !== base64_decode( $headers[$name]['schema'], true ) ) { throw new RuntimeException( 'Shema odredišne tablice ne odgovara kopiji.' ); }
+            $metadata = $db->query( 'SHOW FULL COLUMNS FROM `' . $name . '`' ); $fields = array();
+            while ( $field = $metadata->fetch_assoc() ) {
+                if ( preg_match( '/(?:VIRTUAL|STORED|PERSISTENT)\s+GENERATED/i', $field['Extra'] ?? '' ) ) { throw new RuntimeException( 'Generirani stupci nisu podržani.' ); }
+                $fields[] = $field['Field'];
+            }
+            $metadata->free();
+            if ( $fields !== $headers[$name]['columns'] ) { throw new RuntimeException( 'Stupci odredišta ne odgovaraju kopiji.' ); }
+        }
+        $triggers = $db->query( 'SHOW TRIGGERS' ); $has_triggers = 0 !== $triggers->num_rows; $triggers->free();
+        $references = $db->query( 'SELECT 1 FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = DATABASE() AND REFERENCED_TABLE_NAME IS NOT NULL LIMIT 1' );
+        $has_references = 0 !== $references->num_rows; $references->free();
+        if ( $has_triggers || $has_references ) { throw new RuntimeException( 'Okidači i vanjski ključevi zahtijevaju zaseban postupak povrata.' ); }
+        $current = null; $count = 0;
+        $scan( static function ( $kind, $record ) use ( $db, &$statement, &$current, &$count, $headers ) {
+            if ( 'header' === $kind ) { return; }
+            if ( 'table' === $kind ) {
+                $current = $record['table'];
+                if ( ! isset( $headers[$current] ) || $headers[$current] !== $record ) { throw new RuntimeException( 'Zaglavlje tablice je izmijenjeno.' ); }
+                $columns = implode( ', ', array_map( static fn( $field ) => '`' . str_replace( '`', '``', $field ) . '`', $record['columns'] ) );
+                $statement = $db->prepare( 'INSERT INTO `' . $current . '` (' . $columns . ') VALUES (' . implode( ',', array_fill( 0, count( $record['columns'] ), '?' ) ) . ')' );
+                if ( ! $statement ) { throw new RuntimeException( 'Priprema retka nije uspjela.' ); }
+                return;
+            }
+            if ( 'end' === $kind ) {
+                $statement->close(); $statement = null;
+                $result = $db->query( 'SELECT COUNT(*) FROM `' . $current . '`' );
+                $actual = (int) $result->fetch_row()[0]; $result->free();
+                if ( $actual !== $record['rows'] ) { throw new RuntimeException( 'Broj vraćenih redaka nije potvrđen.' ); }
+                $count += $actual; $current = null; return;
+            }
+            $values = array_map( static fn( $value ) => null === $value ? null : base64_decode( $value, true ), $record['row'] );
+            if ( ! $statement->execute( $values ) || 1 !== $statement->affected_rows || 0 !== $db->warning_count ) { throw new RuntimeException( 'Redak nije sigurno vraćen.' ); }
+        } );
+        if ( $count !== $expected['rows'] || ! $db->commit() ) { throw new RuntimeException( 'Transakcija povrata nije potvrđena.' ); }
+        $transaction = false;
+        return array( 'tables' => count( $names ), 'rows' => $count );
+    } finally {
+        try {
+            if ( $statement instanceof mysqli_stmt ) { $statement->close(); }
+            if ( $transaction ) { $db->rollback(); }
+        } finally {
+            if ( is_resource( $in ) ) { fclose( $in ); }
+            flock( $lock, LOCK_UN ); fclose( $lock );
+        }
+    }
 }
