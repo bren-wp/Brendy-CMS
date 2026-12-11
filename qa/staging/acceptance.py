@@ -518,6 +518,19 @@ def run():
                 row=page.locator('.b-package-library tbody tr').filter(has_text=expected_name)
                 require(row.count()==1 and row.locator('td').first.inner_text()==expected_name,'original package name retained '+kind)
                 require(row.locator('.b-package-state.is-active').inner_text()=='Aktivno','actual active package state '+kind)
+                candidate=io.BytesIO()
+                with zipfile.ZipFile(io.BytesIO(fixture(kind))) as original, zipfile.ZipFile(candidate,'w',zipfile.ZIP_DEFLATED) as newer:
+                    for entry in original.namelist():
+                        data=original.read(entry).replace(b'Version: 1.0.0',b'Version: 2.0.0')
+                        newer.writestr(entry,data)
+                f=page.locator('form:has(input[name=brendy_package_preflight])')
+                require(f.count()==1,'native candidate preflight available '+kind)
+                f.locator('select[name=candidate_target]').select_option(key)
+                f.locator('input[name=candidate_zip]').set_input_files({'name':'candidate.zip','mimeType':'application/zip','buffer':candidate.getvalue()})
+                f.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded')
+                require('Ništa nije instalirano.' in page.locator('.b-main [role=status]').filter(has_text='Provjera kandidata dovršena').inner_text(),'candidate verified without installation '+kind)
+                row=page.locator('.b-package-library tbody tr').filter(has_text=expected_name)
+                require(row.locator('td').nth(1).inner_text()=='1.0.0' and row.locator('.b-package-state.is-active').count()==1,'installed version and activity unchanged '+kind)
                 go('admin/'+kind+'.php?brendy_advanced=1')
                 label='Dodaci' if kind=='plugins' else 'Teme'
                 require(page.locator('.brendy-native-top').get_by_role('link',name=label,exact=True).count()==1,'compatibility package header '+kind)

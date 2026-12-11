@@ -44,6 +44,29 @@ check(!brendy_package_action_allowed('plugins','activate','p/p.php','1.0',false,
 $r=brendy_package_revision('plugins','p/p.php','1.0',true);check(brendy_package_action_allowed('plugins','deactivate','p/p.php','1.0',true,$r),'valid deactivate');
 $r=brendy_package_revision('themes','t','1',true);check(!brendy_package_action_allowed('themes','deactivate','t','1',true,$r),'theme deactivate refused');
 check(!brendy_zip_entry_safe('package//')&&!brendy_zip_entry_safe('package//file.php'),'double slash rejected');
+check(brendy_package_candidate_target('plugins','example/main.php')===['root'=>'example','header'=>'example/main.php'],'exact plugin identity');
+check(brendy_package_candidate_target('themes','example')===['root'=>'example','header'=>'example/style.css'],'exact theme identity');
+foreach (['brendy-contact/brendy-contact.php','../main.php','single.php','example/../main.php','example/sub/main.php'] as $bad) check(brendy_package_candidate_target('plugins',$bad)===null,'unsupported plugin target '.$bad);
+check(brendy_package_candidate_target('themes','brendy-starter')===null,'distribution theme excluded');
+function is_php_version_compatible($v){return $v===''||version_compare(PHP_VERSION,$v,'>=');}
+function is_wp_version_compatible($v){return $v===''||version_compare('7.1',$v,'>=');}
+function candidate_zip($entries){$path=tempnam(sys_get_temp_dir(),'brendy-candidate-');$zip=new ZipArchive();if(true!==$zip->open($path,ZipArchive::OVERWRITE))throw new RuntimeException('fixture ZIP');foreach($entries as $name=>$content)$zip->addFromString($name,$content);$zip->close();return $path;}
+function inspect_candidate($entries,$kind,$key,$version,$template=''){$path=candidate_zip($entries);try{return brendy_package_candidate_inspect($path,$kind,$key,$version,$template);}finally{unlink($path);}}
+$header="<?php\n/* Plugin Name: Test\nVersion: 2.0.0\n*/";
+$valid=['example/main.php'=>$header,'example/readme.txt'=>'hello'];
+$report=inspect_candidate($valid,'plugins','example/main.php','1.0');
+check($report['version']==='2.0.0'&&$report['entries']===2&&preg_match('/^[a-f0-9]{64}$/D',$report['sha256']),'read-only candidate inspection');
+foreach ([
+ [array_replace($valid,['foreign/main.php'=>$header]),'plugins','example/main.php','1.0',''],
+ [['example/other.php'=>$header],'plugins','example/main.php','1.0',''],
+ [$valid,'plugins','example/main.php','2.0.0',''],
+ [$valid,'plugins','example/main.php','3.0.0',''],
+ [['example/main.php'=>str_replace('Version:','Requires PHP: 999.0'."\n".'Version:',$header)],'plugins','example/main.php','1.0',''],
+ [['example/style.css'=>"/* Theme Name: Test\nVersion: 2.0\n*/"],'themes','example','1.0',''],
+ [['example/style.css'=>"/* Theme Name: Test\nVersion: 2.0\nTemplate: other\n*/"],'themes','example','1.0','parent']
+] as $i=>$args){$refused=false;try{inspect_candidate(...$args);}catch(RuntimeException $e){$refused=true;}check($refused,'invalid update candidate '.($i+1));}
+$report=inspect_candidate(['example/style.css'=>"/* Theme Name: Test\nVersion: 2.0\n*/",'example/templates/index.html'=>'test'],'themes','example','1.0');
+check($report['version']==='2.0','block theme candidate accepted');
 $post=(object)['post_excerpt'=>'<custom>existing</custom>','post_content'=>'<b>Keep</b>'];
 check(brendy_media_metadata_fields([],$post)===['post_excerpt'=>$post->post_excerpt,'post_content'=>$post->post_content],'legacy metadata retained');
 check(brendy_media_metadata_fields(['caption'=>$post->post_excerpt,'description'=>$post->post_content],$post)===['post_excerpt'=>$post->post_excerpt,'post_content'=>$post->post_content],'unchanged rich metadata retained');

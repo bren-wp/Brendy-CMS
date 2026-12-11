@@ -103,5 +103,76 @@ function brendy_native_packages( $page ) {
     if ( isset( $messages[$status] ) ) { echo '<p class="b-notice" role="status">' . esc_html( $messages[$status] ) . '</p>'; }
     if ( ! is_multisite() && current_user_can( $themes ? 'install_themes' : 'install_plugins' ) ) { ?>
     <section class="b-panel b-package-upload" aria-labelledby="brendy-package-upload-title"><h2 class="b-package-heading" id="brendy-package-upload-title"><?php echo brendy_icon( $themes ? 'themes' : 'plugins' ); ?> <?php echo $themes ? 'Učitaj vlastitu temu' : 'Učitaj vlastiti dodatak'; ?></h2><p>Instalirajte samo pouzdane pakete. Dodatak ili tema može izvršavati PHP kod. Postojeće datoteke neće se automatski prepisati.</p><form method="post" enctype="multipart/form-data" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"><input type="hidden" name="action" value="brendy_package"><input type="hidden" name="operation" value="upload"><input type="hidden" name="kind" value="<?php echo esc_attr( $page ); ?>"><?php wp_nonce_field( 'brendy_package' ); ?><label class="b-field">ZIP paket (do 20 MiB)<input type="file" name="package" accept=".zip,application/zip" required></label><button class="b-button" type="submit">Instaliraj paket</button></form></section><?php } ?>
+    <?php brendy_package_preflight_render( $page, $items ); ?>
     <section class="b-panel b-package-library" aria-labelledby="brendy-package-library-title"><h2 class="b-package-heading" id="brendy-package-library-title"><?php echo brendy_icon( $themes ? 'themes' : 'plugins' ); ?> <?php echo $themes ? 'Instalirane teme' : 'Instalirani dodaci'; ?></h2><div class="b-tablewrap"><table class="b-table"><thead><tr><th>Naziv</th><th>Verzija</th><th>Stanje</th><th>Radnja</th></tr></thead><tbody><?php foreach ( $items as $key => $item ) { $active = $themes ? $key === get_stylesheet() : is_plugin_active( $key ); ?><tr><td><?php echo esc_html( $themes ? $item->get( 'Name' ) : $item['Name'] ); ?></td><td><?php echo esc_html( $themes ? $item->get( 'Version' ) : $item['Version'] ); ?></td><td><span class="b-package-state<?php echo $active ? ' is-active' : ''; ?>"><?php echo $active ? 'Aktivno' : 'Neaktivno'; ?></span></td><td><?php if ( ! is_multisite() && ( ! $themes || ! $active ) ) { ?><form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"><input type="hidden" name="action" value="brendy_package"><input type="hidden" name="kind" value="<?php echo esc_attr( $page ); ?>"><input type="hidden" name="operation" value="<?php echo $active ? 'deactivate' : 'activate'; ?>"><input type="hidden" name="package_id" value="<?php echo esc_attr( $key ); ?>"><input type="hidden" name="revision" value="<?php echo esc_attr( brendy_package_revision( $page, $key, $themes ? $item->get( 'Version' ) : $item['Version'], $active ) ); ?>"><?php wp_nonce_field( 'brendy_package' ); ?><button class="b-button b-secondary" type="submit"><?php echo $active ? 'Deaktiviraj' : 'Aktiviraj'; ?></button></form><?php } ?></td></tr><?php } if ( ! $items ) { ?><tr><td colspan="4">Nema instaliranih paketa.</td></tr><?php } ?></tbody></table></div></section><p><a href="<?php echo esc_url( admin_url( $themes ? 'themes.php?brendy_advanced=1' : 'plugins.php?brendy_advanced=1' ) ); ?>">Napredno upravljanje i uklanjanje paketa</a> · <a href="<?php echo esc_url( admin_url( $themes ? 'theme-install.php?upload' : 'plugin-install.php?tab=upload' ) ); ?>">Učitavanje uz ovlaštenje hostinga</a></p><?php
+}
+
+/** Conservative preflight only: no extraction, execution or installed-file writes. */
+function brendy_package_candidate_target( $kind, $key ) {
+    if ( ! is_string( $key ) || ! in_array( $kind, array( 'plugins', 'themes' ), true ) ) { return null; }
+    $pattern = 'plugins' === $kind ? '#^([a-zA-Z0-9][a-zA-Z0-9._-]*)/([a-zA-Z0-9][a-zA-Z0-9._-]*\.php)$#D' : '#^([a-zA-Z0-9][a-zA-Z0-9._-]*)$#D';
+    if ( ! preg_match( $pattern, $key, $parts ) || ! brendy_zip_entry_safe( $key ) ) { return null; }
+    if ( in_array( strtolower( $parts[1] ), array( 'brendy-starter', 'brendy-contact', 'brendy-faq', 'brendy-hours', 'brendy-notice', 'brendy-reading', 'brendy-sitemap' ), true ) ) { return null; }
+    return array( 'root' => $parts[1], 'header' => 'plugins' === $kind ? $key : $key . '/style.css' );
+}
+function brendy_package_candidate_headers( $text, $kind ) {
+    $headers = array();
+    $text = str_replace( "\r", "\n", substr( $text, 0, 8192 ) );
+    foreach ( array( 'name' => 'plugins' === $kind ? 'Plugin Name' : 'Theme Name', 'version' => 'Version', 'php' => 'Requires PHP', 'core' => 'Requires at least', 'template' => 'Template' ) as $key => $label ) {
+        $pattern = '/^(?:[ \t]*<\?(?:php)?)?[ \t\/*#@]*' . preg_quote( $label, '/' ) . ':(.*)$/mi';
+        $headers[$key] = preg_match( $pattern, $text, $m ) ? trim( preg_replace( '/\s*(?:\*\/|\?>).*/', '', $m[1] ) ) : '';
+    }
+    return $headers;
+}
+function brendy_package_candidate_version( $version ) {
+    return is_string( $version ) && (bool) preg_match( '/^[0-9][0-9a-zA-Z._+-]{0,63}$/D', $version );
+}
+function brendy_package_candidate_inspect( $path, $kind, $key, $installed_version, $installed_template = '' ) {
+    $target = brendy_package_candidate_target( $kind, $key );
+    if ( ! $target || ! brendy_package_candidate_version( $installed_version ) ) { throw new RuntimeException( 'Ovaj paket nije podržan za provjeru nadogradnje.' ); }
+    brendy_zip_check( $path );
+    $zip = new ZipArchive();
+    if ( true !== $zip->open( $path, ZipArchive::CHECKCONS ) ) { throw new RuntimeException( 'Neispravna ZIP arhiva.' ); }
+    try {
+        $prefix = $target['root'] . '/';
+        for ( $i = 0; $i < $zip->numFiles; ++$i ) {
+            $name = $zip->getNameIndex( $i );
+            if ( ! is_string( $name ) || ! str_starts_with( $name, $prefix ) ) { throw new RuntimeException( 'ZIP mora sadržavati samo točno odabranu mapu paketa.' ); }
+        }
+        $header = $zip->getFromName( $target['header'], 8192 );
+        if ( false === $header ) { throw new RuntimeException( 'Nedostaje glavna datoteka odabranog paketa.' ); }
+        $data = brendy_package_candidate_headers( $header, $kind );
+        if ( '' === $data['name'] || ! brendy_package_candidate_version( $data['version'] ) || ! version_compare( $data['version'], $installed_version, '>' ) ) { throw new RuntimeException( 'Paket mora imati valjano zaglavlje i noviju verziju.' ); }
+        if ( ! is_php_version_compatible( $data['php'] ) || ! is_wp_version_compatible( $data['core'] ) ) { throw new RuntimeException( 'Zahtjevi PHP-a ili osnovne platforme nisu ispunjeni.' ); }
+        if ( 'themes' === $kind ) {
+            if ( $data['template'] !== $installed_template ) { throw new RuntimeException( 'Promjena nadređene teme nije podržana ovim postupkom.' ); }
+            if ( '' === $data['template'] && false === $zip->locateName( $prefix . 'index.php' ) && false === $zip->locateName( $prefix . 'templates/index.html' ) && false === $zip->locateName( $prefix . 'block-templates/index.html' ) ) { throw new RuntimeException( 'Nedostaje osnovni predložak teme.' ); }
+        }
+        $digest = hash_file( 'sha256', $path );
+        if ( ! is_string( $digest ) ) { throw new RuntimeException( 'Integritet ZIP paketa nije moguće izračunati.' ); }
+        return array( 'version' => $data['version'], 'sha256' => $digest, 'entries' => $zip->numFiles );
+    } finally { $zip->close(); }
+}
+function brendy_package_preflight_render( $kind, $items ) {
+    if ( is_multisite() || ! current_user_can( 'manage_options' ) || ! current_user_can( 'themes' === $kind ? 'update_themes' : 'update_plugins' ) ) { return; }
+    $themes = 'themes' === $kind;
+    $eligible = array();
+    foreach ( $items as $key => $item ) {
+        if ( brendy_package_candidate_target( $kind, $key ) ) { $eligible[$key] = $item; }
+    }
+    $result = null; $error = false;
+    if ( 'POST' === ( $_SERVER['REQUEST_METHOD'] ?? '' ) && isset( $_POST['brendy_package_preflight'] ) ) {
+        check_admin_referer( 'brendy_package_preflight_' . $kind );
+        $key = is_string( $_POST['candidate_target'] ?? null ) ? wp_unslash( $_POST['candidate_target'] ) : '';
+        $upload = $_FILES['candidate_zip'] ?? null;
+        try {
+            if ( ! isset( $eligible[$key] ) || ! is_array( $upload ) || UPLOAD_ERR_OK !== ( $upload['error'] ?? null ) || ! is_string( $upload['tmp_name'] ?? null ) || ! is_uploaded_file( $upload['tmp_name'] ) || ! is_string( $upload['name'] ?? null ) || ! preg_match( '/\.zip$/iD', $upload['name'] ) ) { throw new RuntimeException(); }
+            $item = $eligible[$key];
+            $version = $themes ? $item->get( 'Version' ) : $item['Version'];
+            $template = $themes ? $item->get( 'Template' ) : '';
+            $result = brendy_package_candidate_inspect( $upload['tmp_name'], $kind, $key, $version, $template );
+        } catch ( Throwable $e ) { $error = true; }
+    }
+    if ( ! $eligible && ! $error ) { return; }
+    ?><section class="b-panel" aria-labelledby="brendy-package-preflight"><h2 id="brendy-package-preflight">Provjera kandidata za nadogradnju</h2><p>Provjera ZIP-a ne instalira, ne izvršava i ne sprema novi paket. Podudaranje mape i zaglavlja te SHA-256 nisu dokaz autentičnosti ili sigurnosti koda. Brendy komponente iz distribucije nisu obuhvaćene ovim postupkom.</p><?php if ( $error ) { ?><p class="b-notice b-notice-error" role="alert">Kandidat nije potvrđen. Provjerite odabrani paket, ZIP strukturu, verziju i zahtjeve sustava.</p><?php } elseif ( $result ) { ?><p class="b-notice" role="status">Provjera kandidata dovršena: verzija <?php echo esc_html( $result['version'] ); ?>, <?php echo esc_html( $result['entries'] ); ?> zapisa. Ništa nije instalirano.</p><p>SHA-256: <code><?php echo esc_html( $result['sha256'] ); ?></code></p><?php } ?><?php if ( $eligible ) { ?><form method="post" enctype="multipart/form-data" action="<?php echo esc_url( brendy_workspace_url( $kind ) ); ?>"><?php wp_nonce_field( 'brendy_package_preflight_' . $kind ); ?><input type="hidden" name="brendy_package_preflight" value="1"><label class="b-field">Instalirani paket<select name="candidate_target" required><?php foreach ( $eligible as $key => $item ) { ?><option value="<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $themes ? $item->get( 'Name' ) : $item['Name'] ); ?></option><?php } ?></select></label><label class="b-field">Novi ZIP (do 20 MiB)<input type="file" name="candidate_zip" accept=".zip,application/zip" required></label><button class="b-button b-secondary" type="submit">Provjeri kandidata</button></form><?php } ?></section><?php
 }
