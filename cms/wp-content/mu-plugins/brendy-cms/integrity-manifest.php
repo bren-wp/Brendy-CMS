@@ -5,7 +5,7 @@ return array( 'version' => '2.0.2', 'files' => array(
     'brendy-update.php' => array( 'size' => 8646, 'sha256' => 'a18addce2caf5e7559bf60689390232af12a832f9d06b25b00933a48841a42f4' ),
     'index.php' => array( 'size' => 405, 'sha256' => 'eea9347b1e266ca5407b92633958c148dbfebea307e511a3a226ea61828e2eba' ),
     'license.txt' => array( 'size' => 19903, 'sha256' => '49e97f629ce763abb2f8f1f13da74cb5a8a9a72a0e72a7477d1540c98cef5141' ),
-    'wp-activate.php' => array( 'size' => 119, 'sha256' => 'd86656028f9a10480527acfe393e25678ea8393032f59773af6002d410b62145' ),
+    'wp-activate.php' => array( 'size' => 7799, 'sha256' => 'd874da76d202f9e05ebafdbe8fe5790b02a9996ba7c13fe1798fdca5ffcf09e7' ),
     'wp-admin/about.php' => array( 'size' => 16392, 'sha256' => '67df9f96109ae880afc15f5a5f1862332f0d349e42e5cd659843c837f53f8f29' ),
     'wp-admin/admin-ajax.php' => array( 'size' => 5146, 'sha256' => '146bebb45af3bd7dcc634ae5956dc8d83eda5459632093a5bd52b39954e3e329' ),
     'wp-admin/admin-footer.php' => array( 'size' => 2662, 'sha256' => '985ff214f5d702c2193ef6ef3428c33de1c64efc2b771372c8885ccf779c26a0' ),
@@ -3691,7 +3691,7 @@ return array( 'version' => '2.0.2', 'files' => array(
     'wp-login.php' => array( 'size' => 54215, 'sha256' => '27ebb0a1bb0d1a7ef9733c62e78c4f2a413439d804a8f8c026f03049679142e0' ),
     'wp-mail.php' => array( 'size' => 119, 'sha256' => 'd86656028f9a10480527acfe393e25678ea8393032f59773af6002d410b62145' ),
     'wp-settings.php' => array( 'size' => 34697, 'sha256' => 'a565ea20dc3a6725978f8be65546d39d5ab1b544de2c442c54b8dd3dcbe3dfbc' ),
-    'wp-signup.php' => array( 'size' => 119, 'sha256' => 'd86656028f9a10480527acfe393e25678ea8393032f59773af6002d410b62145' ),
+    'wp-signup.php' => array( 'size' => 35164, 'sha256' => 'fdbc6a1d0aba8bae1f12e5fee8e717184ee833b8a673bc5d6630d19999c8c260' ),
     'wp-trackback.php' => array( 'size' => 119, 'sha256' => 'd86656028f9a10480527acfe393e25678ea8393032f59773af6002d410b62145' ),
     'xmlrpc.php' => array( 'size' => 2567, 'sha256' => 'edf874d43425e34a6377b7659142980af2b06a237ec92d55b2db93ab5fcc7b8f' ),
 ) );
