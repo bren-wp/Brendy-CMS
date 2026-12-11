@@ -89,6 +89,51 @@ def run():
             require(state['session_cookie'] and state['admin_cookie'],'successful native login issues both session and admin cookies')
             require(state['route']=='admin' and not state['login_form'],'successful login navigates to administration')
             page.locator('.b-app').wait_for(timeout=20000)
+        def reset_with_exact_password(reset_page, password):
+            # Core initializes its generated password asynchronously (zxcvbn).
+            # Wait for the native generator and the strength indicator before typing;
+            # never bypass the actual browser form or disable strength validation.
+            reset_page.wait_for_load_state('load')
+            reset_page.wait_for_function("""() => {
+                const input = document.querySelector('#resetpassform #pass1');
+                const meter = document.querySelector('#pass-strength-result');
+                return typeof window.zxcvbn === 'function' && input &&
+                    input.value.length > 0 && meter &&
+                    ['strong','good','bad','short'].some(c => meter.classList.contains(c));
+            }""",timeout=20000)
+            # Drain the core's 50 ms deferred generator callbacks, not a network retry.
+            reset_page.wait_for_timeout(200)
+            form=reset_page.locator('#resetpassform')
+            require(form.count()==1,'native reset form present after password generator initialization')
+            target=urlsplit(urljoin(reset_page.url,form.get_attribute('action')))
+            require(target.netloc==u.netloc and target.path in ('/login','/wp-login.php') and parse_qs(target.query).get('action')==['resetpass'],'reset form posts to original same-origin controller')
+            form.locator('#pass1').fill(password)
+            if form.locator('#pass2').is_visible(): form.locator('#pass2').fill(password)
+            reset_page.wait_for_timeout(350)
+            require(form.locator('#pass1').input_value()==password,'entered reset password survives native initialization')
+            require(form.locator('#wp-submit').is_enabled(),'native password validation allows generated strong test password')
+            with reset_page.expect_request(lambda r:r.method=='POST' and urlsplit(r.url).netloc==u.netloc and urlsplit(r.url).path in ('/login','/wp-login.php') and parse_qs(urlsplit(r.url).query).get('action')==['resetpass']) as submitted:
+                form.locator('#wp-submit').click()
+            fields=parse_qs(submitted.value.post_data or '',keep_blank_values=True)
+            require(fields.get('pass1')==[password] and fields.get('pass2')==[password] and bool(fields.get('rp_key',[''])[0]),'native reset submits both exact password fields and key')
+            del fields
+            reset_page.wait_for_load_state('domcontentloaded')
+            require(reset_page.locator('#resetpassform').count()==0 and reset_page.locator('#lostpasswordform').count()==0,'reset completed without returning to recovery request')
+            require(reset_page.locator('.brendy-access-title').inner_text()=='Lozinka je promijenjena','native password reset success confirmed')
+        def submit_exact_login(login_page,login_context,login_name,password):
+            form=login_page.locator('#loginform')
+            require(form.count()==1,'native login form available')
+            form.locator('#user_login').fill(login_name)
+            form.locator('#user_pass').fill(password)
+            login_page.wait_for_timeout(350)
+            require(form.locator('#user_pass').input_value()==password,'login retains the selected password')
+            require(any(c['name']=='brendy_test_cookie' for c in login_context.cookies()),'native login test cookie available')
+            with login_page.expect_request(lambda r:r.method=='POST' and urlsplit(r.url).netloc==u.netloc and urlsplit(r.url).path in ('/login','/wp-login.php')) as submitted:
+                form.locator('#brendy-submit, #wp-submit').click()
+            fields=parse_qs(submitted.value.post_data or '',keep_blank_values=True)
+            require(fields.get('log')==[login_name] and fields.get('pwd')==[password] and fields.get('testcookie')==['1'],'native login submits exact credentials')
+            del fields
+            login_page.wait_for_load_state('domcontentloaded')
         def workspace(module):
             go('admin/admin.php?page=brendy-'+module);page.locator('.b-app').wait_for()
             require(page.locator('.b-main h1').count()==1,'workspace '+module)
@@ -340,18 +385,17 @@ def run():
             require(signup_page.locator('#resetpassform').count()==1,'registration key accepted by core')
             require('key=' not in urlsplit(signup_page.url).query,'registration key removed from browser URL')
             member_password=secrets.token_urlsafe(27)+'Aa9!'
-            signup_page.locator('#pass1').fill(member_password)
-            if signup_page.locator('#pass2').is_visible(): signup_page.locator('#pass2').fill(member_password)
-            signup_page.locator('#resetpassform :is(button,input)[type=submit]').click();signup_page.wait_for_load_state('domcontentloaded')
+            reset_with_exact_password(signup_page,member_password)
             require(signup_page.locator('#resetpassform').count()==0,'subscriber password setup completed')
             signup_page.goto(signup_link,wait_until='domcontentloaded')
             require(signup_page.locator('#lostpasswordform').count()==1 and signup_page.locator('#resetpassform').count()==0,'subscriber setup key cannot be reused')
             stage='registered subscriber authentication and capability boundaries'
             signup_page.goto(urljoin(base,'login'),wait_until='domcontentloaded')
-            signup_page.locator('#user_login').fill(signup_login)
-            signup_page.locator('#user_pass').fill(member_password)
-            signup_page.locator('#brendy-submit, #wp-submit').click();signup_page.wait_for_load_state('domcontentloaded')
+            submit_exact_login(signup_page,signup,signup_login,member_password)
+            stage='registered subscriber session'
+            print('SUBSCRIBER login state:',json.dumps({'login_form':signup_page.locator('#loginform').count()==1,'login_error':signup_page.locator('#login_error').count()>0,'session_cookie':any(c['name'].startswith('brendy_session_') for c in signup.cookies()),'admin_cookie':any(c['name'].startswith(('brendy_auth_','brendy_secure_')) for c in signup.cookies())},sort_keys=True),flush=True)
             require(any(c['name'].startswith('brendy_session_') for c in signup.cookies()),'registered subscriber creates authenticated session')
+            stage='registered subscriber profile and permissions'
             response=signup_page.goto(urljoin(base,'admin/profile.php'),wait_until='domcontentloaded')
             require(response.status==200 and signup_page.locator('#your-profile').count()==1,'subscriber can access own standard profile')
             for protected in ('admin/admin.php?page=brendy-overview','admin/admin.php?page=brendy-notifications','admin/edit.php','admin/users.php'):
@@ -708,12 +752,11 @@ def run():
             rejected=ctx.request.post(reset_url,form={'pass1':new_password,'pass2':new_password+'mismatch','rp_key':reset_key})
             require(rejected.status==200 and 'id="resetpassform"' in rejected.text() and 'password_reset_mismatch' not in rejected.url,'mismatched reset password denied')
             require(page.locator('#resetpassform').count()==1,'reset form remains available after mismatch')
-            stage='password change';page.locator('#pass1').fill(new_password)
-            if page.locator('#pass2').is_visible(): page.locator('#pass2').fill(new_password)
-            page.locator('#resetpassform :is(button,input)[type=submit]').click();page.wait_for_load_state('domcontentloaded');require(page.locator('#resetpassform').count()==0,'reset form closed after password change')
+            stage='password change';reset_with_exact_password(page,new_password)
+            require(page.locator('#resetpassform').count()==0,'reset form closed after password change')
             stage='reset replay';go(link);require(page.locator('#lostpasswordform').count()==1 and page.locator('#resetpassform').count()==0,'used recovery key rejected')
             stage='old password rejected';go('login');page.locator('#user_login').fill(user);page.locator('#user_pass').fill(password);page.locator('#brendy-submit, #wp-submit').click();page.wait_for_load_state('domcontentloaded');require(page.locator('#loginform').count()==1,'previous password denied')
-            stage='new password authentication';page.locator('#user_login').fill(user);page.locator('#user_pass').fill(new_password);page.locator('#brendy-submit, #wp-submit').click();authenticated_admin_landing();require(any(c['name'].startswith('brendy_session_') for c in ctx.cookies()),'new password creates real administrator session');page.locator('.b-sidefoot a').first.click();page.wait_for_load_state('domcontentloaded');go('admin/');require(page.locator('#loginform').count()==1,'final logout invalidates administrator session')
+            stage='new password authentication';submit_exact_login(page,ctx,user,new_password);authenticated_admin_landing();require(any(c['name'].startswith('brendy_session_') for c in ctx.cookies()),'new password creates real administrator session');page.locator('.b-sidefoot a').first.click();page.wait_for_load_state('domcontentloaded');go('admin/');require(page.locator('#loginform').count()==1,'final logout invalidates administrator session')
             stage='email identity';require(sender_branded(raw),'clean installation uses branded default sender')
             print('FUNCTIONAL STAGING SCENARIOS PASSED (not full security acceptance).',flush=True)
             return 0
