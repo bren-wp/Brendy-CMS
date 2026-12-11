@@ -65,4 +65,19 @@ with tempfile.TemporaryDirectory() as tmp:
  check(m.checked_core_asset(base+'admin/css/missing.css',base,'',source) is False,'missing native resource rejected')
  check(m.checked_core_asset('https://other.test/admin/css/login.css',base,'.wp-core-ui{}',source) is None,'foreign resource not exempt')
  check(m.checked_core_asset(base+'admin/css/../login.css',base,'.wp-core-ui{}',source) is None,'traversal not exempt')
+brand_gate=SourceFileLoader('brand_gate',str(Path(__file__).resolve().parents[1]/'brand-check.py')).load_module()
+site_name='native-install-site.html'
+site_html='<style id="brendy-site-install-style">body{color:#12243a;--wp-admin-theme-color:#087c80}</style><body class="wp-core-ui admin-color-modern"><p>Brendy:CMS</p></body>'
+def brand_hits(name,html):
+ cleaned,retained=brand_gate.installer_compatibility_markers(name,html)
+ return bool(brand_gate.MARKERS.search(cleaned)),retained
+check(brand_hits(site_name,site_html)==(False,['--wp-admin-theme-color','wp-core-ui']),'exact native installer technical markers recognized and reported')
+check(brand_hits('native-install-database.html',site_html)[0],'database bootstrap retains strict raw marker gate')
+check(brand_hits(site_name,site_html+'<p>WordPress</p>')[0],'visible stock product name still rejected')
+check(brand_hits(site_name,site_html+'<p>wp-admin</p>')[0],'visible technical path still rejected')
+check(brand_hits(site_name,site_html.replace(':#087c80}',':#ffffff}'))[0],'different CSS declaration not exempt')
+check(brand_hits(site_name,site_html.replace('brendy-site-install-style','other-style'))[0],'other style scope not exempt')
+check(brand_hits(site_name,site_html+'<style>body{color:red;--wp-admin-theme-color:#087c80}</style>')[0],'duplicate declaration in another style not exempt')
+check(brand_hits(site_name,site_html+'<a href="/wp-admin/">Admin</a>')[0],'unrelated core URL still rejected')
+check(brand_hits(site_name,site_html.replace('</style>',';--wp-admin-theme-color:#087c80}</style>'))[0],'ambiguous repeated declaration not exempt')
 print('TOTAL',n)
