@@ -255,6 +255,39 @@ def run():
             for endpoint in ('comments/submit','wp-comments-post.php'):
                 response=ctx.request.get(urljoin(base,endpoint))
                 require(response.status==405 and response.headers.get('allow','').upper()=='POST','core comment endpoint rejects GET '+endpoint)
+            stage='enable moderation and comments on disposable page'
+            go('admin/options-discussion.php')
+            page.locator('input[name=comment_moderation]').check()
+            page.locator('input[name=comment_registration]').uncheck()
+            page.locator('#submit').click();page.wait_for_load_state('domcontentloaded')
+            go('admin/edit.php?post_type=page&brendy_advanced=1&s='+marker)
+            row=page.locator('#post-'+qid);require(row.count()==1,'disposable page available for discussion')
+            row.hover();row.locator('.editinline').click()
+            inline=page.locator('#edit-'+qid);inline.locator('[name=comment_status]').check();inline.locator('.save').click()
+            inline.wait_for(state='detached')
+            stage='native discussion form and moderation'
+            comment_text='Brendy QA komentar '+secrets.token_hex(5)
+            visitor=browser.new_context()
+            try:
+                visitor.route('**/*',lambda route: route.continue_() if urlsplit(route.request.url).netloc==u.netloc else route.abort())
+                discussion=visitor.new_page();discussion.goto(urljoin(base,'?page_id='+qid),wait_until='domcontentloaded')
+                require(discussion.locator('#comments #commentform').count()==1,'Brendy discussion form rendered')
+                require(urlsplit(discussion.locator('#commentform').get_attribute('action')).path=='/comments/submit','neutral comment form submission route')
+                discussion.locator('#comment').fill(comment_text);discussion.locator('#author').fill('Brendy QA');discussion.locator('#email').fill('comment@example.invalid')
+                discussion.locator('#submit').click();discussion.wait_for_load_state('domcontentloaded')
+                go('admin/edit-comments.php?comment_status=moderated')
+                comment_row=page.locator('#the-comment-list tr').filter(has_text=comment_text)
+                require(comment_row.count()==1,'submitted comment persists in moderation queue')
+                public=browser.new_context()
+                try:
+                    public_page=public.new_page();public_page.goto(urljoin(base,'?page_id='+qid),wait_until='domcontentloaded')
+                    require(comment_text not in public_page.locator('#content').inner_text(),'pending comment not visible to independent visitor')
+                    comment_row.hover();comment_row.locator('.approve a').click();comment_row.wait_for(state='detached')
+                    public_page.reload(wait_until='domcontentloaded');require(comment_text in public_page.locator('#comments').inner_text(),'approved comment visible to independent visitor')
+                finally:
+                    public.close()
+            finally:
+                visitor.close()
             stage='native admin fallback identity'
             go('admin/index.php?brendy_advanced=1')
             require(page.locator('head link[rel="icon"][href*="/brendy-cms/mark.svg"]').count()==1,'native compatibility dashboard has Brendy fallback favicon')

@@ -18,6 +18,9 @@ function brendy_starter_enqueue_styles() {
     }
 }
 add_action( 'wp_enqueue_scripts', 'brendy_starter_enqueue_styles' );
+add_action( 'wp_enqueue_scripts', static function () {
+    if ( is_singular() && comments_open() && ! post_password_required() && get_option( 'thread_comments' ) ) { wp_enqueue_script( 'comment-reply' ); }
+} );
 /** The theme also runs independently of the Brendy administration plugin. */
 function brendy_starter_layout() {
     return function_exists( 'brendy_layout' ) ? brendy_layout() : array( 'header_title' => '', 'footer_text' => '', 'header_color' => '#14263a', 'accent_color' => '#087c80', 'show_navigation' => 1 );
