@@ -75,6 +75,27 @@ add_filter( 'themes_api', static function ( $result, $action ) {
     global $pagenow;
     return brendy_catalog_ui_result( $result, $action, 'themes', $pagenow );
 }, 99, 2 );
+/** Keep core ZIP upload forms and their nonce/capability checks. Remove only
+ * known stock catalogue tabs, not third-party registered tabs or details APIs. */
+function brendy_local_plugin_tabs( $tabs ) {
+    if ( ! isset( $tabs['upload'] ) ) { return $tabs; }
+    $upload = $tabs['upload'];
+    foreach ( array( 'search', 'beta', 'featured', 'popular', 'recommended', 'favorites', 'new', 'upload' ) as $key ) { unset( $tabs[$key] ); }
+    return array( 'upload' => $upload ) + $tabs;
+}
+add_filter( 'install_plugins_tabs', 'brendy_local_plugin_tabs', 99 );
+add_action( 'admin_head-plugin-install.php', static function () {
+    // The upload tab already renders its own native form; the stock Browse
+    // Plugins toggle would switch back to the intentionally unavailable catalogue.
+    echo '<style id="brendy-plugin-upload-ui">.plugin-install-tab-upload > .upload-view-toggle{display:none!important}</style>';
+} );
+add_action( 'admin_head-theme-install.php', static function () {
+    // Keep the native form accessible even without catalogue JavaScript. The
+    // server-side catalogue restrictions and upload handlers are unchanged.
+    $upload = current_user_can( 'upload_themes' ) ? 'block' : 'none';
+    echo '<style id="brendy-theme-upload-ui">.wrap > .upload-theme{display:' . $upload . '!important}.wrap > .wp-filter,.wrap > .theme-browser,.wrap > .theme-install-overlay,.wrap > .no-themes,.wrap > .spinner,.wrap > .upload-view-toggle{display:none!important}</style>';
+} );
+
 // Keep native help tabs and contextual documentation, including extension help.
 add_action( 'wp_dashboard_setup', static function () { remove_meta_box( 'dashboard_secondary', 'dashboard', 'side' ); }, 10000 );
 add_action( 'wp_network_dashboard_setup', static function () { remove_meta_box( 'dashboard_primary', 'dashboard-network', 'side' ); remove_meta_box( 'dashboard_secondary', 'dashboard-network', 'side' ); }, 10000 );

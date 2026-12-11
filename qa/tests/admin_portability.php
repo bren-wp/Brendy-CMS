@@ -71,6 +71,13 @@ $caps=['erase_others_personal_data'];$links=brendy_workspace_links();
 check(!isset($links['writing'])&&!isset($links['connectors']),'advanced settings navigation requires manage_options');
 check(!isset($links['comments'])&&!isset($links['discussion']),'comment navigation requires standard capabilities');
 check(!isset($links['import'],$links['export'],$links['privacy-export'],$links['privacy-erase'])&&!array_intersect(['import','export','privacy-export','privacy-erase'],array_keys($links)),'tools not linked without all required capabilities');
+$stock=['featured'=>'Featured','popular'=>'Popular','search'=>'Search','upload'=>'Upload','qa-extension'=>'Extension'];
+check(brendy_local_plugin_tabs($stock)===['upload'=>'Upload','qa-extension'=>'Extension'],'local ZIP tab default, stock catalogue hidden, extension tab preserved');
+check(brendy_local_plugin_tabs(['featured'=>'Featured'])===['featured'=>'Featured'],'never fabricate upload capability');
+check($hooks['install_plugins_tabs'][0]==='brendy_local_plugin_tabs','native plugin tab filter registered');
+ob_start();$hooks['admin_head-plugin-install.php'][0]();$css=ob_get_clean();check(str_contains($css,'.plugin-install-tab-upload > .upload-view-toggle'),'native plugin browse toggle hidden only on upload tab');
+$caps=['upload_themes'];ob_start();$hooks['admin_head-theme-install.php'][0]();$css=ob_get_clean();check(str_contains($css,'.upload-theme{display:block')&&str_contains($css,'.theme-browser'),'native theme ZIP form remains visible, catalogue hidden');
+$caps=[];ob_start();$hooks['admin_head-theme-install.php'][0]();$css=ob_get_clean();check(str_contains($css,'.upload-theme{display:none'),'theme upload presentation respects capability');
 class WP_Error { public function __construct( public $code, public $message ) {} }
 foreach (['plugins'=>['plugin-install.php','query_plugins','plugin_information'],'themes'=>['theme-install.php','query_themes','theme_information']] as $kind=>$contract) {
     [$screen,$query,$detail]=$contract;

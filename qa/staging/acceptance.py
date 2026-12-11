@@ -114,6 +114,17 @@ def run():
             require(page.locator('.form-table').count()>0,'standard settings controls retained')
             stage='clean starter public toolbar';go('');require(page.locator('#wpadminbar').count()==0,'clean starter keeps original public shell for administrator')
             stage='installed importer only';go('admin/import.php');require('Nema aktivnih alata za uvoz sadržaja.' in page.locator('.wrap').inner_text(),'clean importer screen has honest empty state');require(page.locator('.wrap .install-now,.wrap a[href*="tab=search"]').count()==0,'no blocked remote catalog links');require(page.locator('.wrap a[href*="tab=upload"]').count()==1,'local ZIP upload link available')
+            stage='native ZIP upload compatibility'
+            go('admin/plugin-install.php?tab=upload')
+            require(page.locator('form.wp-upload-form input#pluginzip').is_visible(),'native plugin ZIP file field visible')
+            require(page.locator('form.wp-upload-form input[name="_wpnonce"]').count()==1,'native plugin ZIP nonce retained')
+            require('action=upload-plugin' in page.locator('form.wp-upload-form').get_attribute('action'),'native plugin ZIP action retained')
+            require(page.locator('.plugin-install-tab-upload > .upload-view-toggle:visible').count()==0,'stock plugin browse toggle hidden')
+            go('admin/theme-install.php?upload=')
+            require(page.locator('form.wp-upload-form input#themezip').is_visible(),'native theme ZIP file field visible')
+            require(page.locator('form.wp-upload-form input[name="_wpnonce"]').count()==1,'native theme ZIP nonce retained')
+            require('action=upload-theme' in page.locator('form.wp-upload-form').get_attribute('action'),'native theme ZIP action retained')
+            require(page.locator('.wrap > .theme-browser:visible,.wrap > .wp-filter:visible').count()==0,'stock theme catalogue hidden')
             stage='optional shop absence';workspace('shop');require('Trgovina nije instalirana.' in page.locator('.b-main').inner_text(),'missing optional commerce engine reported honestly');require(page.locator('.b-main form:has(input[name=operation])').count()==0,'no activation action for missing engine')
             stage='workspace views'
             for mod in ('overview','notifications','studio','create','pages','posts','categories','tags','accounts','media','themes','plugins','shop','settings','reading','permalinks','navigation','seo','security','updates'):
