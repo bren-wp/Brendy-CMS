@@ -137,4 +137,10 @@ foreach(['update_core','update_plugins','update_themes','update_languages'] as $
 foreach ([null,false,(object)[],(object)['response'=>'unexpected']] as $core_update){check(brendy_core_update_state()==='unknown','missing or unexpected core metadata stays unknown');}
 $core_update=(object)['response'=>'latest'];check(brendy_core_update_state()==='latest','known latest cache recognized');
 $core_update=(object)['response'=>'upgrade'];check(brendy_core_update_state()==='upgrade','known upgrade cache recognized');
+$sample=['overview'=>['Pregled','/overview'],'posts'=>['Objave','/posts'],'plugins'=>['Dodaci','/plugins'],'compatibility'=>['Napredno','/advanced'],'custom'=>['Vanjski alat','/external']];
+$groups=brendy_workspace_navigation_groups($sample);$flat=[];
+foreach($groups as $group){check(!array_intersect_key($flat,$group),'navigation group does not duplicate links');$flat+=$group;}
+check($flat===$sample,'presentation groups preserve all example destinations and unknown links');
+check(array_keys($groups)===['Radni prostor','Sadržaj','Proširenja','Održavanje i alati','Ostalo'],'navigation groups present only available categories');
+check(brendy_workspace_navigation_groups([])===[],'empty navigation adds no links');
 echo "TOTAL $n\n";

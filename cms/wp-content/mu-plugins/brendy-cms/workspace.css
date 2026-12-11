@@ -56,3 +56,17 @@ body.b-app .b-panel code {overflow-wrap:anywhere}
     body.b-app .b-panel > h2 {font-size:19px;margin-bottom:16px}
     body.b-app .b-footer {padding-inline:16px}
 }
+
+/* Semantic navigation groups: all existing links remain visible and keyboard reachable. */
+body.b-app .b-nav-group {display:grid;gap:3px;min-width:0}
+body.b-app .b-nav-group + .b-nav-group {margin-top:11px;padding-top:10px;border-top:1px solid #ffffff20}
+body.b-app .b-nav-heading {padding:4px 13px 3px;color:#a8c1d3;font-size:10px;font-weight:650;letter-spacing:.085em;text-transform:uppercase;line-height:1.4}
+body.b-app .b-sidebar nav a span {min-width:0;overflow-wrap:anywhere}
+body.b-app .b-top-context {display:block;min-width:0;line-height:1.35}
+body.b-app .b-top-context strong {color:var(--ink);font-weight:750;letter-spacing:-.03em}
+@media(max-width:760px){
+    body.b-app .b-top {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px 12px}
+    body.b-app .b-top > .b-top-context {display:block;font-size:13px;overflow-wrap:anywhere}
+    body.b-app .b-top > .b-top-context > span {display:block;color:var(--muted)}
+    body.b-app .b-top > .b-button {grid-column:1/-1;justify-self:start}
+}
