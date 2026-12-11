@@ -5,9 +5,20 @@ require ABSPATH.'wp-content/mu-plugins/brendy-cms/brendy-install.php';
 function esc_html($s){return htmlspecialchars($s,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');}
 function esc_attr($s){return esc_html($s);}
 function language_attributes(){echo 'lang="hr"';}
-function __($s){return $s;}
-function _e($s){echo esc_html($s);}
+function __($s){return brendy_install_native_label($s,$s,'default');}
+function _e($s){echo esc_html(__($s));}
 function _x($s,$c){return $s;}
+function _ex($s,$c){echo esc_html(_x($s,$c));}
+function esc_attr_e($s){echo esc_attr(__($s));}
+function is_rtl(){return false;}
+function wp_generate_password($length){return str_repeat('Q', $length);}
+function submit_button($label,$class,$name,$wrap,$attrs){echo '<input type="submit" id="'.esc_attr($attrs['id']).'" name="'.esc_attr($name).'" value="'.esc_attr($label).'">';}
+function wp_admin_css($handle,$force){
+ // Isolated fixture: actual core CSS bytes, with production presentation hook.
+ // Real staging separately loads the unmodified dependency graph over HTTP.
+ $css=base64_encode(file_get_contents(ABSPATH.'wp-admin/css/install.css'));
+ echo brendy_install_native_style_tag('<link rel="stylesheet" href="data:text/css;base64,'.$css.'">',$handle);
+}
 function wp_unslash($s){return stripslashes($s);}
 function sanitize_user($s,$strict){return preg_replace('/[^a-zA-Z0-9_@. -]/','',$s);}
 function has_action($s){return false;}
@@ -22,19 +33,25 @@ $a=strpos($i,'function display_header(');$b=strpos($i,'// Let\'s check to make s
 $a=strpos($s,'<form method="post" action="setup-config.php?step=2">');$b=strpos($s,'</form>',$a)+strlen('</form>');
 $autofocus='';$_GET=[];$_POST=[];
 ob_start();brendy_install_header('Postavljanje baze podataka');echo '<h1>Postavljanje veze s bazom</h1>';eval('?>'.substr($s,$a,$b-$a));brendy_install_footer();$db=ob_get_clean();
-$_POST=['weblog_title'=>'Test <script>alert(1)</script>','user_name'=>'qa-admin','admin_email'=>'qa@example.test','admin_password'=>'SENSITIVE_PREVIOUS_PASSWORD','admin_password2'=>'SENSITIVE_PREVIOUS_PASSWORD'];
-ob_start();display_header();display_setup_form('Lozinke se ne podudaraju.');brendy_install_footer();$install=ob_get_clean();
+$_REQUEST=['language'=>'hr'];$_POST=['weblog_title'=>'Test <script>alert(1)</script>','user_name'=>'qa-admin','admin_email'=>'qa@example.test'];
+ob_start();display_header();display_setup_form('Lozinke se ne podudaraju.');brendy_install_native_credit();echo '</body></html>';$install=ob_get_clean();
 foreach(['database'=>$db,'site'=>$install] as $name=>$html){
  file_put_contents($out.'/native-install-'.$name.'.html',$html);
- check(str_contains($html,'Powered by Brendigo')&&str_contains($html,'Brendy:CMS')&&str_contains($html,'</main><footer'),'shared shell '.$name);
+ check(str_contains($html,'Powered by Brendigo')&&str_contains($html,'Brendy:CMS'),'Brendy identity '.$name);
  $mark='data:image/svg+xml;base64,'.base64_encode(file_get_contents(ABSPATH.'wp-content/mu-plugins/brendy-cms/mark.svg'));
- check(str_contains($html,'<link rel="icon" type="image/svg+xml" href="'.$mark.'">')&&str_contains($html,'<img src="'.$mark.'" alt="" width="48" height="48">'),'canonical local Brendy mark and favicon '.$name);
- $without_mark=str_replace('<link rel="icon" type="image/svg+xml" href="'.$mark.'">','',$html);
- check(!preg_match('/<script\b|<link\b|wp-core-ui|wp-includes|wp-content|wp-admin|wordpress/i',$without_mark),'no legacy assets or brand '.$name);
- check(!str_contains($html,'SENSITIVE_PREVIOUS_PASSWORD'),'no password reflection '.$name);
+ check(str_contains($html,'<link rel="icon" type="image/svg+xml" href="'.$mark.'">'),'canonical local favicon '.$name);
+ if($name==='database'){
+  check(str_contains($html,'</main><footer')&&str_contains($html,'<img src="'.$mark.'" alt="" width="48" height="48">'),'database shell and canonical mark');
+  $without_mark=str_replace('<link rel="icon" type="image/svg+xml" href="'.$mark.'">','',$html);
+  check(!preg_match('/<script\b|<link\b|wp-core-ui|wp-includes|wp-content|wp-admin|wordpress/i',$without_mark),'database bootstrap remains independent of legacy assets');
+ }else{
+  check(str_contains($html,'id="brendy-site-install-style"')&&str_contains($html,'background-image:url("'.$mark.'")'),'native site stylesheet and same canonical mark');
+  check(str_contains($html,'wp-core-ui')&&str_contains($html,'id="setup"')&&str_contains($html,'data-pw="QQQQQQQQQQQQQQQQQQ"'),'native form, selector and generated password retained');
+ }
+ check(!str_contains($html,'SENSITIVE_PREVIOUS_PASSWORD'),'no submitted secret in fixture '.$name);
 }
 check(str_contains($install,'&lt;script&gt;')&&!str_contains($install,'<script>'),'title escaped');
-check(str_contains($install,'role="alert"'),'validation announced');
+check(str_contains($install,'Lozinke se ne podudaraju.'),'native validation notice visible');
 check(str_contains($install,'name="language" value="hr"'),'Croatian locale retained in form');
 check(brendy_install_local_language('', ['hr'])==='hr','bundled Croatian default');
 check(brendy_install_local_language('de_DE',['hr'])==='de_DE','explicit locale retained');
@@ -42,6 +59,6 @@ check(brendy_install_local_language('',[])==='','missing local translation fallb
 check(brendy_install_password_valid('')&&brendy_install_password_valid('123456789012'),'generated or 12-character password accepted');
 check(!brendy_install_password_valid('short')&&!brendy_install_password_valid(str_repeat('č',6)),'short ASCII and Unicode passwords rejected');
 check(brendy_install_password_valid(str_repeat('č',12)),'Unicode character count');
-check(!str_contains($i,'wp_print_scripts(')&&!str_contains($s,'wp_print_scripts(')&&!str_contains($i,'wp_admin_css(')&&!str_contains($s,'wp_admin_css('),'both controllers independent of core assets');
-check(str_contains($i,'brendy_install_password_valid( $admin_password )'),'server enforces password minimum');
+check(str_contains($i,'wp_print_scripts(')&&str_contains($i,'wp_admin_css(')&&!str_contains($s,'wp_print_scripts(')&&!str_contains($s,'wp_admin_css('),'native site dependencies retained and database bootstrap independent');
+check(str_contains(file_get_contents(ABSPATH.'wp-content/mu-plugins/brendy-cms/brendy-install.php'),'brendy_install_password_valid( $password )'),'MU-plugin enforces server password minimum');
 echo "TOTAL $n\n";

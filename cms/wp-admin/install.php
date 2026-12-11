@@ -13,11 +13,11 @@ if ( false ) {
 <html lang="en-US">
 <head>
 	<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
-	<title>PHP nije aktivan</title>
+	<title>Error: PHP is not running</title>
 </head>
-<body>
-	<h1>PHP nije aktivan</h1>
-	<p>Brendy:CMS zahtijeva aktivan PHP na web-poslužitelju.</p>
+<body class="wp-core-ui admin-color-modern">
+	<h1>Error: PHP is not running</h1>
+	<p>WordPress requires that your web server is running PHP. Your server does not have PHP installed, or PHP is turned off.</p>
 </body>
 </html>
 	<?php
@@ -39,17 +39,13 @@ require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 
 /** Load WordPress Translation Install API */
 require_once ABSPATH . 'wp-admin/includes/translation-install.php';
-require_once ABSPATH . 'wp-content/mu-plugins/brendy-cms/brendy-install.php';
 
 /** Load wpdb */
 require_once ABSPATH . WPINC . '/class-wpdb.php';
 
 nocache_headers();
-header( 'Referrer-Policy: no-referrer' );
-if ( isset( $_GET['step'] ) && ( ! is_string( $_GET['step'] ) || ! in_array( $_GET['step'], array( '0', '1', '2' ), true ) ) ) { wp_die( 'Neispravan korak instalacije.', 'Brendy:CMS', array( 'response' => 400 ) ); }
+
 $step = isset( $_GET['step'] ) ? (int) $_GET['step'] : 0;
-if ( isset( $_REQUEST['language'] ) && ! is_string( $_REQUEST['language'] ) ) { wp_die( 'Neispravan jezik instalacije.', 'Brendy:CMS', array( 'response' => 400 ) ); }
-if ( 2 === $step && ! brendy_install_fields_valid( $_SERVER['REQUEST_METHOD'] ?? '', $_POST, array( 'weblog_title', 'user_name', 'admin_email' ), array( 'admin_password', 'admin_password2', 'blog_public', 'language' ) ) ) { wp_die( 'Neispravan zahtjev za instalaciju.', 'Brendy:CMS', array( 'response' => 'POST' === ( $_SERVER['REQUEST_METHOD'] ?? '' ) ? 400 : 405 ) ); }
 
 /**
  * Display installation header.
@@ -59,7 +55,27 @@ if ( 2 === $step && ! brendy_install_fields_valid( $_SERVER['REQUEST_METHOD'] ??
  * @param string $body_classes Class attribute values for the body tag.
  */
 function display_header( $body_classes = '' ) {
-	brendy_install_header( 'Instalacija web-stranice' );
+	header( 'Content-Type: text/html; charset=utf-8' );
+	if ( is_rtl() ) {
+		$body_classes .= 'rtl';
+	}
+	if ( $body_classes ) {
+		$body_classes = ' ' . $body_classes;
+	}
+	?>
+<!DOCTYPE html>
+<html <?php language_attributes(); ?>>
+<head>
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+	<meta name="robots" content="noindex,nofollow" />
+	<title><?php _e( 'WordPress &rsaquo; Installation' ); ?></title>
+	<?php wp_admin_css( 'install', true ); ?>
+</head>
+<body class="wp-core-ui admin-color-modern<?php echo $body_classes; ?>">
+<p id="logo"><?php _e( 'WordPress' ); ?></p>
+
+	<?php
 } // End display_header().
 
 /**
@@ -72,65 +88,102 @@ function display_header( $body_classes = '' ) {
  * @param string|null $error Error message to display, if any.
  */
 function display_setup_form( $error = null ) {
-	global $wpdb, $language;
+	global $wpdb;
 
 	$user_table = ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $wpdb->users ) ) ) !== null );
 
 	// Ensure that sites appear in search engines by default.
 	$blog_public = 1;
 	if ( isset( $_POST['weblog_title'] ) ) {
-		$blog_public = ( isset( $_POST['blog_public'] ) && '0' === $_POST['blog_public'] ) ? 0 : 1;
+		$blog_public = isset( $_POST['blog_public'] ) ? (int) $_POST['blog_public'] : $blog_public;
 	}
 
-	$weblog_title = is_string( $_POST['weblog_title'] ?? null ) ? trim( wp_unslash( $_POST['weblog_title'] ) ) : '';
-	$user_name    = is_string( $_POST['user_name'] ?? null ) ? trim( wp_unslash( $_POST['user_name'] ) ) : '';
-	$admin_email  = is_string( $_POST['admin_email'] ?? null ) ? trim( wp_unslash( $_POST['admin_email'] ) ) : '';
+	$weblog_title = isset( $_POST['weblog_title'] ) ? trim( wp_unslash( $_POST['weblog_title'] ) ) : '';
+	$user_name    = isset( $_POST['user_name'] ) ? trim( wp_unslash( $_POST['user_name'] ) ) : '';
+	$admin_email  = isset( $_POST['admin_email'] ) ? trim( wp_unslash( $_POST['admin_email'] ) ) : '';
 
 	if ( ! is_null( $error ) ) {
 		?>
-<h1><?php echo 'Dobro došli'; ?></h1>
-<p class="message" role="alert"><?php echo wp_kses( $error, array( 'code' => array() ) ); ?></p>
+<h1><?php _ex( 'Welcome', 'Howdy' ); ?></h1>
+<p class="message"><?php echo $error; ?></p>
 <?php } ?>
 <form id="setup" method="post" action="install.php?step=2" novalidate="novalidate">
 	<table class="form-table" role="presentation">
 		<tr>
-			<th scope="row"><label for="weblog_title"><?php echo 'Naziv web-stranice'; ?></label></th>
+			<th scope="row"><label for="weblog_title"><?php _e( 'Site Title' ); ?></label></th>
 			<td><input name="weblog_title" type="text" id="weblog_title" size="25" value="<?php echo esc_attr( $weblog_title ); ?>" /></td>
 		</tr>
 		<tr>
 			<?php if ( $user_table ) : ?>
-				<th scope="row"><?php echo 'Korisničko ime'; ?></th>
+				<th scope="row"><?php _e( 'Username' ); ?></th>
 				<td>
-					<?php echo 'Korisnički računi već postoje.'; ?>
+					<?php _e( 'User(s) already exists.' ); ?>
 					<input name="user_name" type="hidden" value="admin" />
 				</td>
 			<?php else : ?>
-				<th scope="row"><label for="user_login"><?php echo 'Korisničko ime'; ?></label></th>
+				<th scope="row"><label for="user_login"><?php _e( 'Username' ); ?></label></th>
 				<td>
 					<input name="user_name" type="text" id="user_login" size="25" aria-describedby="user-name-desc" value="<?php echo esc_attr( sanitize_user( $user_name, true ) ); ?>" />
-					<p id="user-name-desc"><?php echo 'Dopušteni su alfanumerički znakovi, razmaci, podvlake, crtice, točke i znak @.'; ?></p>
+					<p id="user-name-desc"><?php _e( 'Usernames can have only alphanumeric characters, spaces, underscores, hyphens, periods, and the @ symbol.' ); ?></p>
 				</td>
 			<?php endif; ?>
 		</tr>
 		<?php if ( ! $user_table ) : ?>
-        <tr>
-            <th scope="row"><label for="pass1">Lozinka administratora</label></th>
-            <td><input type="password" name="admin_password" id="pass1" autocomplete="new-password" spellcheck="false" aria-describedby="admin-password-desc" />
-                <p id="admin-password-desc">Odaberite dugu, jedinstvenu lozinku (najmanje 12 znakova) ili ostavite oba polja prazna za automatsko generiranje sigurne lozinke.</p></td>
-        </tr>
-        <tr>
-            <th scope="row"><label for="pass2">Ponovite lozinku</label></th>
-            <td><input type="password" name="admin_password2" id="pass2" autocomplete="new-password" spellcheck="false" /></td>
-        </tr>
+		<tr class="form-field form-required user-pass1-wrap">
+			<th scope="row">
+				<label for="pass1">
+					<?php _e( 'Password' ); ?>
+				</label>
+			</th>
+			<td>
+				<div class="wp-pwd">
+					<?php $initial_password = isset( $_POST['admin_password'] ) ? stripslashes( $_POST['admin_password'] ) : wp_generate_password( 18 ); ?>
+					<div class="password-input-wrapper">
+						<input type="password" name="admin_password" id="pass1" class="regular-text" autocomplete="new-password" spellcheck="false" data-reveal="1" data-pw="<?php echo esc_attr( $initial_password ); ?>" aria-describedby="pass-strength-result admin-password-desc" />
+						<div id="pass-strength-result" aria-live="polite"></div>
+					</div>
+					<button type="button" class="button wp-hide-pw user-new-password-toggle hide-if-no-js" data-start-masked="<?php echo (int) isset( $_POST['admin_password'] ); ?>" data-toggle="0" aria-label="<?php esc_attr_e( 'Hide password' ); ?>">
+						<span class="dashicons dashicons-hidden"></span>
+						<span class="text"><?php _e( 'Hide' ); ?></span>
+					</button>
+				</div>
+				<p id="admin-password-desc"><span class="description important">
+				<strong><?php _e( 'Important:' ); ?></strong>
+				<?php /* translators: The non-breaking space prevents 1Password from thinking the text "log in" should trigger a password save prompt. */ ?>
+				<?php _e( 'You will need this password to log&nbsp;in. Please store it in a secure location.' ); ?></span></p>
+			</td>
+		</tr>
+		<tr class="form-field form-required user-pass2-wrap hide-if-js">
+			<th scope="row">
+				<label for="pass2"><?php _e( 'Repeat Password' ); ?></label>
+			</th>
+			<td>
+				<input type="password" name="admin_password2" id="pass2" autocomplete="new-password" spellcheck="false" aria-describedby="admin-repeat-password-desc" />
+				<p id="admin-repeat-password-desc">
+					<span class="description important hide-if-js">
+					<?php _e( 'You can leave both password fields empty and one will be auto-generated for you.' ); ?>
+					</span>
+				</p>
+			</td>
+		</tr>
+		<tr class="pw-weak">
+			<th scope="row"><?php _e( 'Confirm Password' ); ?></th>
+			<td>
+				<label>
+					<input type="checkbox" name="pw_weak" class="pw-checkbox" />
+					<?php _e( 'Confirm use of weak password' ); ?>
+				</label>
+			</td>
+		</tr>
 		<?php endif; ?>
 		<tr>
-			<th scope="row"><label for="admin_email"><?php echo 'Administratorska e-adresa'; ?></label></th>
+			<th scope="row"><label for="admin_email"><?php _e( 'Your Email' ); ?></label></th>
 			<td><input name="admin_email" type="email" id="admin_email" size="25" aria-describedby="admin-email-desc" value="<?php echo esc_attr( $admin_email ); ?>" />
-			<p id="admin-email-desc"><?php echo 'Provjerite točnost e-adrese prije nastavka.'; ?></p></td>
+			<p id="admin-email-desc"><?php _e( 'Double-check your email address before continuing.' ); ?></p></td>
 		</tr>
 		<?php
 			$has_action_blog_privacy_selector = has_action( 'blog_privacy_selector' );
-			$blog_privacy_selector_title      = $has_action_blog_privacy_selector ? 'Vidljivost stranice' : 'Vidljivost u tražilicama';
+			$blog_privacy_selector_title      = $has_action_blog_privacy_selector ? __( 'Site visibility' ) : __( 'Search engine visibility' );
 			$fieldset_aria_describedby        = $has_action_blog_privacy_selector ? ' aria-describedby="options-site-visibility-description"' : '';
 		?>
 		<tr>
@@ -142,25 +195,25 @@ function display_setup_form( $error = null ) {
 					if ( $has_action_blog_privacy_selector ) {
 						?>
 						<input id="blog-public" type="radio" name="blog_public" value="1" <?php checked( 1, $blog_public ); ?> />
-						<label for="blog-public"><?php echo 'Dopusti indeksiranje stranice'; ?></label><br />
+						<label for="blog-public"><?php _e( 'Allow search engines to index this site' ); ?></label><br />
 						<input id="blog-norobots" type="radio" name="blog_public" value="0" <?php checked( 0, $blog_public ); ?> />
-						<label for="blog-norobots"><?php echo 'Zatraži od tražilica da ne indeksiraju ovu stranicu'; ?></label>
-						<p id="options-site-visibility-description" class="description"><?php echo 'Ovaj zahtjev ne sprječava javni pristup sadržaju.'; ?></p>
+						<label for="blog-norobots"><?php _e( 'Discourage search engines from indexing this site' ); ?></label>
+						<p id="options-site-visibility-description" class="description"><?php _e( 'Note: Discouraging search engines does not block access to your site &mdash; it is up to search engines to honor your request.' ); ?></p>
 						<?php
 						/** This action is documented in wp-admin/options-reading.php */
 						do_action( 'blog_privacy_selector' );
 					} else {
 						?>
 						<input name="blog_public" type="checkbox" id="blog_public" aria-describedby="options-site-visibility-description" value="0" <?php checked( 0, $blog_public ); ?> />
-						<label for="blog_public"><?php echo 'Zatraži od tražilica da ne indeksiraju ovu stranicu'; ?></label>
-						<p id="options-site-visibility-description" class="description"><?php echo 'Ovaj zahtjev ne sprječava javni pristup sadržaju.'; ?></p>
+						<label for="blog_public"><?php _e( 'Discourage search engines from indexing this site' ); ?></label>
+						<p id="options-site-visibility-description" class="description"><?php _e( 'It is up to search engines to honor this request.' ); ?></p>
 					<?php } ?>
 				</fieldset>
 			</td>
 		</tr>
 	</table>
-	<p class="step"><button type="submit" id="submit" name="Submit" value="1">Instaliraj Brendy:CMS</button></p>
-	<input type="hidden" name="language" value="<?php echo esc_attr( $language ?? 'hr' ); ?>" />
+	<p class="step"><?php submit_button( __( 'Install WordPress' ), 'large', 'Submit', false, array( 'id' => 'submit' ) ); ?></p>
+	<input type="hidden" name="language" value="<?php echo isset( $_REQUEST['language'] ) ? esc_attr( $_REQUEST['language'] ) : ''; ?>" />
 </form>
 	<?php
 } // End display_setup_form().
@@ -168,11 +221,11 @@ function display_setup_form( $error = null ) {
 // Let's check to make sure WP isn't already installed.
 if ( is_blog_installed() ) {
 	display_header();
-	brendy_install_finish(
-		'<h1>' . 'Sustav je već instaliran' . '</h1>' .
-		'<p>' . __( 'Brendy:CMS već je instaliran. Nemojte brisati postojeće podatke bez potpune sigurnosne kopije. Za novu instalaciju koristite zasebnu bazu.' ) . '</p>' .
-		'<p class="step"><a href="' . esc_url( wp_login_url() ) . '">' . 'Prijava administratora' . '</a></p>' .
-		''
+	die(
+		'<h1>' . __( 'Already Installed' ) . '</h1>' .
+		'<p>' . __( 'You appear to have already installed WordPress. To reinstall please clear your old database tables first.' ) . '</p>' .
+		'<p class="step"><a href="' . esc_url( wp_login_url() ) . '">' . __( 'Log In' ) . '</a></p>' .
+		'</body></html>'
 	);
 }
 
@@ -190,14 +243,58 @@ $mysql_version = $wpdb->db_version();
 $php_compat    = version_compare( $php_version, $required_php_version, '>=' );
 $mysql_compat  = version_compare( $mysql_version, $required_mysql_version, '>=' ) || file_exists( WP_CONTENT_DIR . '/db.php' );
 
-$requirements = array();
-if ( ! $php_compat ) { $requirements[] = sprintf( 'Potreban je PHP %s ili noviji. Trenutačna verzija: %s.', esc_html( $required_php_version ), esc_html( $php_version ) ); }
-if ( ! $mysql_compat ) { $requirements[] = sprintf( 'Potreban je MySQL %s ili kompatibilna baza. Trenutačna verzija: %s.', esc_html( $required_mysql_version ), esc_html( $mysql_version ) ); }
-$compat = implode( '</p><p>', $requirements );
+$version_url = sprintf(
+	/* translators: %s: WordPress version. */
+	esc_url( __( 'https://wordpress.org/documentation/wordpress-version/version-%s/' ) ),
+	sanitize_title( $wp_version )
+);
+
+$php_update_message = '</p><p>' . sprintf(
+	/* translators: %s: URL to Update PHP page. */
+	__( '<a href="%s">Learn more about updating PHP</a>.' ),
+	esc_url( wp_get_update_php_url() )
+);
+
+$annotation = wp_get_update_php_annotation();
+
+if ( $annotation ) {
+	$php_update_message .= '</p><p><em>' . $annotation . '</em>';
+}
+
+if ( ! $mysql_compat && ! $php_compat ) {
+	$compat = sprintf(
+		/* translators: 1: URL to WordPress release notes, 2: WordPress version number, 3: Minimum required PHP version number, 4: Minimum required MySQL version number, 5: Current PHP version number, 6: Current MySQL version number. */
+		__( 'You cannot install because <a href="%1$s">WordPress %2$s</a> requires PHP version %3$s or higher and MySQL version %4$s or higher. You are running PHP version %5$s and MySQL version %6$s.' ),
+		$version_url,
+		$wp_version,
+		$required_php_version,
+		$required_mysql_version,
+		$php_version,
+		$mysql_version
+	) . $php_update_message;
+} elseif ( ! $php_compat ) {
+	$compat = sprintf(
+		/* translators: 1: URL to WordPress release notes, 2: WordPress version number, 3: Minimum required PHP version number, 4: Current PHP version number. */
+		__( 'You cannot install because <a href="%1$s">WordPress %2$s</a> requires PHP version %3$s or higher. You are running version %4$s.' ),
+		$version_url,
+		$wp_version,
+		$required_php_version,
+		$php_version
+	) . $php_update_message;
+} elseif ( ! $mysql_compat ) {
+	$compat = sprintf(
+		/* translators: 1: URL to WordPress release notes, 2: WordPress version number, 3: Minimum required MySQL version number, 4: Current MySQL version number. */
+		__( 'You cannot install because <a href="%1$s">WordPress %2$s</a> requires MySQL version %3$s or higher. You are running version %4$s.' ),
+		$version_url,
+		$wp_version,
+		$required_mysql_version,
+		$mysql_version
+	);
+}
 
 if ( ! $mysql_compat || ! $php_compat ) {
 	display_header();
-	brendy_install_finish( '<h1>Zahtjevi sustava nisu ispunjeni</h1><p>' . $compat . '</p>' );
+	die( '<h1>' . __( 'Requirements Not Met' ) . '</h1><p>' . $compat . '</p></body></html>' );
 }
 
 if ( isset( $required_php_extensions ) && is_array( $required_php_extensions ) ) {
@@ -208,37 +305,43 @@ if ( isset( $required_php_extensions ) && is_array( $required_php_extensions ) )
 			continue;
 		}
 
-		$missing_extensions[] = sprintf( 'Nedostaje obvezna PHP ekstenzija: %s.', esc_html( $extension ) );
+		$missing_extensions[] = sprintf(
+			/* translators: 1: URL to WordPress release notes, 2: WordPress version number, 3: The PHP extension name needed. */
+			__( 'You cannot install because <a href="%1$s">WordPress %2$s</a> requires the %3$s PHP extension.' ),
+			$version_url,
+			$wp_version,
+			$extension
+		);
 	}
 
 	if ( count( $missing_extensions ) > 0 ) {
 		display_header();
-		brendy_install_finish( '<h1>Zahtjevi sustava nisu ispunjeni</h1><p>' . implode( '</p><p>', $missing_extensions ) . '</p>' );
+		die( '<h1>' . __( 'Requirements Not Met' ) . '</h1><p>' . implode( '</p><p>', $missing_extensions ) . '</p></body></html>' );
 	}
 }
 
 if ( ! is_string( $wpdb->base_prefix ) || '' === $wpdb->base_prefix ) {
 	display_header();
-	brendy_install_finish(
-		'<h1>' . 'Pogreška konfiguracije' . '</h1>' .
+	die(
+		'<h1>' . __( 'Configuration Error' ) . '</h1>' .
 		'<p>' . sprintf(
 			/* translators: %s: wp-config.php */
 			__( 'Your %s file has an empty database table prefix, which is not supported.' ),
 			'<code>wp-config.php</code>'
-		) . '</p>'
+		) . '</p></body></html>'
 	);
 }
 
 // Set error message if DO_NOT_UPGRADE_GLOBAL_TABLES isn't set as it will break install.
 if ( defined( 'DO_NOT_UPGRADE_GLOBAL_TABLES' ) ) {
 	display_header();
-	brendy_install_finish(
-		'<h1>' . 'Pogreška konfiguracije' . '</h1>' .
+	die(
+		'<h1>' . __( 'Configuration Error' ) . '</h1>' .
 		'<p>' . sprintf(
 			/* translators: %s: DO_NOT_UPGRADE_GLOBAL_TABLES */
-			__( 'The constant %s cannot be defined when installing Brendy:CMS.' ),
+			__( 'The constant %s cannot be defined when installing WordPress.' ),
 			'<code>DO_NOT_UPGRADE_GLOBAL_TABLES</code>'
-		) . '</p>'
+		) . '</p></body></html>'
 	);
 }
 
@@ -254,14 +357,14 @@ if ( ! empty( $_REQUEST['language'] ) ) {
 	$language = $GLOBALS['wp_local_package'];
 }
 
-$language = brendy_install_local_language( $language, get_available_languages() );
-if ( '' !== $language && load_default_textdomain( $language ) ) { $GLOBALS['wp_locale'] = new WP_Locale(); }
+$scripts_to_print = array( 'jquery' );
 
 switch ( $step ) {
 	case 0: // Step 0.
 		if ( wp_can_install_language_pack() && empty( $language ) ) {
 			$languages = wp_get_available_translations();
 			if ( $languages ) {
+				$scripts_to_print[] = 'language-chooser';
 				display_header( 'language-chooser' );
 				echo '<form id="setup" method="post" action="?step=1">';
 				wp_install_language_form( $languages );
@@ -281,14 +384,15 @@ switch ( $step ) {
 			}
 		}
 
+		$scripts_to_print[] = 'user-profile';
 
 		display_header();
 		?>
-<h1><?php echo 'Dobro došli'; ?></h1>
-<p><?php _e( 'Dobro došli u Brendy:CMS. Unesite podatke za postavljanje web-stranice.' ); ?></p>
+<h1><?php _ex( 'Welcome', 'Howdy' ); ?></h1>
+<p><?php _e( 'Welcome to the famous five-minute WordPress installation process! Just fill in the information below and you&#8217;ll be on your way to using the most extendable and powerful personal publishing platform in the world.' ); ?></p>
 
-<h2><?php echo 'Podaci za instalaciju'; ?></h2>
-<p><?php echo 'Unesite podatke web-stranice. Postavke možete naknadno promijeniti.'; ?></p>
+<h2><?php _e( 'Information needed' ); ?></h2>
+<p><?php _e( 'Please provide the following information. Do not worry, you can always change these settings later.' ); ?></p>
 
 		<?php
 		display_setup_form();
@@ -302,10 +406,10 @@ switch ( $step ) {
 		}
 
 		if ( ! empty( $wpdb->error ) ) {
-			display_header();
-			brendy_install_finish( '<h1>Veza s bazom nije uspostavljena</h1><p>Provjerite postavke baze i pokušajte ponovno.</p>', 503 );
+			wp_die( $wpdb->error->get_error_message() );
 		}
 
+		$scripts_to_print[] = 'user-profile';
 
 		display_header();
 		// Fill in the data we gathered.
@@ -314,50 +418,47 @@ switch ( $step ) {
 		$admin_password       = isset( $_POST['admin_password'] ) ? wp_unslash( $_POST['admin_password'] ) : '';
 		$admin_password_check = isset( $_POST['admin_password2'] ) ? wp_unslash( $_POST['admin_password2'] ) : '';
 		$admin_email          = isset( $_POST['admin_email'] ) ? trim( wp_unslash( $_POST['admin_email'] ) ) : '';
-		$public               = isset( $_POST['blog_public'] ) && '0' === $_POST['blog_public'] ? 0 : 1;
+		$public               = isset( $_POST['blog_public'] ) ? (int) $_POST['blog_public'] : 1;
 
 		// Check email address.
 		$error = false;
 		if ( empty( $user_name ) ) {
 			// TODO: Poka-yoke.
-			display_setup_form( 'Unesite valjano korisničko ime.' );
+			display_setup_form( __( 'Please provide a valid username.' ) );
 			$error = true;
 		} elseif ( sanitize_user( $user_name, true ) !== $user_name ) {
-			display_setup_form( 'Korisničko ime sadrži nedopuštene znakove.' );
+			display_setup_form( __( 'The username you provided has invalid characters.' ) );
 			$error = true;
 		} elseif ( $admin_password !== $admin_password_check ) {
 			// TODO: Poka-yoke.
-			display_setup_form( 'Lozinke se ne podudaraju. Unesite ih ponovno.' );
-			$error = true;
-		} elseif ( ! brendy_install_password_valid( $admin_password ) ) {
-			display_setup_form( 'Lozinka mora sadržavati najmanje 12 znakova. Preporučujemo dugu jedinstvenu zaporku.' );
+			display_setup_form( __( 'Your passwords do not match. Please try again.' ) );
 			$error = true;
 		} elseif ( empty( $admin_email ) ) {
 			// TODO: Poka-yoke.
-			display_setup_form( 'Unesite e-adresu administratora.' );
+			display_setup_form( __( 'You must provide an email address.' ) );
 			$error = true;
 		} elseif ( ! is_email( $admin_email ) ) {
 			// TODO: Poka-yoke.
-			display_setup_form( 'E-adresa nije valjana. Primjer: <code>ime@example.com</code>.' );
+			display_setup_form( __( 'Sorry, that is not a valid email address. Email addresses look like <code>username@example.com</code>.' ) );
 			$error = true;
 		}
 
 		if ( false === $error ) {
 			$wpdb->show_errors();
-			$result = brendy_with_install_core_request( static fn() => brendy_install_with_defaults( static fn() => wp_install( $weblog_title, $user_name, $admin_email, $public, '', wp_slash( $admin_password ), $loaded_language ) ) );
+			$result = wp_install( $weblog_title, $user_name, $admin_email, $public, '', wp_slash( $admin_password ), $loaded_language );
 			?>
 
-<h1><?php echo 'Instalacija je dovršena'; ?></h1>
+<h1><?php _e( 'Success!' ); ?></h1>
 
-<p><?php _e( 'Brendy:CMS je uspješno instaliran.' ); ?></p>
+<p><?php _e( 'WordPress has been installed. Thank you, and enjoy!' ); ?></p>
 
 <table class="form-table install-success">
 	<tr>
-		<th><?php echo 'Korisničko ime'; ?></th>
+		<th><?php _e( 'Username' ); ?></th>
 		<td><?php echo esc_html( sanitize_user( $user_name, true ) ); ?></td>
 	</tr>
 	<tr>
-		<th><?php echo 'Lozinka'; ?></th>
+		<th><?php _e( 'Password' ); ?></th>
 		<td>
 			<?php if ( ! empty( $result['password'] ) && empty( $admin_password_check ) ) : ?>
 				<code><?php echo esc_html( $result['password'] ); ?></code><br />
@@ -367,11 +468,38 @@ switch ( $step ) {
 	</tr>
 </table>
 
-<p class="step"><a class="button" href="<?php echo esc_url( wp_login_url() ); ?>"><?php echo 'Prijava administratora'; ?></a></p>
+<p class="step"><a href="<?php echo esc_url( wp_login_url() ); ?>"><?php _e( 'Log In' ); ?></a></p>
 
 			<?php
 		}
 		break;
 }
 
-brendy_install_footer();
+if ( ! wp_is_mobile() ) {
+	wp_print_inline_script_tag(
+		<<<'JS'
+		const t = document.getElementById( 'weblog_title' );
+		if ( t ) {
+			t.focus();
+		}
+		JS
+	);
+}
+
+wp_print_scripts( $scripts_to_print );
+
+wp_print_inline_script_tag(
+	<<<'JS'
+	/**
+	 * Shows the content intended only for browsers with JS enabled.
+	 *
+	 * @param {JQueryStatic} $ The jQuery object.
+	 */
+	jQuery( function ( $ ) {
+		$( '.hide-if-no-js' ).removeClass( 'hide-if-no-js' );
+	} );
+	JS
+);
+?>
+</body>
+</html>

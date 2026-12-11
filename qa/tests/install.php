@@ -53,11 +53,11 @@ $bad=$fields;$bad['language']=['hr'];check(!brendy_install_fields_valid('POST',$
 $bad=$fields;$bad['pwd']='';check(brendy_install_fields_valid('POST',$bad,$required),'empty database password retained as valid input shape');
 check(brendy_install_database_password(addslashes("  a'b\\c  "))==="  a'b\\c  ",'database password exact spaces and escaped characters preserved');
 $installer=file_get_contents(ABSPATH.'wp-admin/install.php');
-check(str_contains($installer,'brendy_install_fields_valid(')&&str_contains($setup,'brendy_install_fields_valid('),'validation integrated in both controllers');
+check(str_contains($install_helper,'brendy_install_site_request_status(')&&str_contains($setup,'brendy_install_fields_valid('),'native site guard and database controller enforce request shapes');
 check(str_contains($setup,"brendy_install_database_password( \$_POST['pwd'] )")&&!str_contains($setup,"trim( wp_unslash( \$_POST['pwd'] ) )"),'setup no longer trims DB password');
-check(!str_contains($installer,'data-pw=')&&str_contains($installer,'name="admin_password" id="pass1"')&&!str_contains($installer,"stripslashes( \$_POST['admin_password'] )"),'failed form does not reflect submitted password');
+check(str_contains($installer,'data-pw=')&&str_contains($install_helper,'brendy_install_site_input_error( $_POST )')&&str_contains($install_helper,"'response' => 400, 'back_link' => true"),'native generated password UI retained and invalid submitted passwords rejected before rendering');
 check(str_contains($setup,'Postojeće datoteke i podatke nemojte brisati.')&&!str_contains($setup,'please delete it first'),'configuration warning preserves existing data');
-check(str_contains($installer,'Referrer-Policy: no-referrer')&&str_contains($setup,'Referrer-Policy: no-referrer'),'installer referrer protection');
+check(str_contains($install_helper,'Referrer-Policy: no-referrer')&&str_contains($setup,'Referrer-Policy: no-referrer'),'installer referrer protection');
 check(brendy_install_core_request('/admin/install.php?step=2',ABSPATH.'wp-admin/install.php')==='/wp-admin/install.php?step=2','root installer alias canonicalized');
 check(brendy_install_core_request('/admin/site/admin/install.php?step=2',ABSPATH.'wp-admin/install.php')==='/admin/site/wp-admin/install.php?step=2','nested installation path preserved');
 check(brendy_install_core_request('/admin/install.php',ABSPATH.'index.php')==='/admin/install.php','unrelated script untouched');
@@ -65,7 +65,7 @@ check(brendy_install_core_request('/wp-admin/install.php',ABSPATH.'wp-admin/inst
 $_SERVER['REQUEST_URI']='/site/admin/install.php?step=2';$_SERVER['SCRIPT_FILENAME']=ABSPATH.'wp-admin/install.php';
 check(brendy_with_install_core_request(fn()=>$_SERVER['REQUEST_URI'])==='/site/wp-admin/install.php?step=2'&&$_SERVER['REQUEST_URI']==='/site/admin/install.php?step=2','request context restored after install');
 try { brendy_with_install_core_request(fn()=>throw new RuntimeException('fixture')); } catch (RuntimeException $e) { check($e->getMessage()==='fixture'&&$_SERVER['REQUEST_URI']==='/site/admin/install.php?step=2','request context restored on failure'); }
-check(str_contains($installer,'brendy_with_install_core_request(')&&str_contains($installer,'brendy_install_with_defaults('),'installer uses scoped canonical request and fresh-site defaults');
+check(str_contains($install_helper,'brendy_install_native_prepare();')&&str_contains($install_helper,"add_action( 'wp_install', 'brendy_install_starter_defaults', 10, 1 )")&&!str_contains($installer,'brendy_install_with_defaults('),'native installer uses request-scoped hooks and fresh-site defaults');
 check(brendy_install_site_script(ABSPATH.'wp-admin/install.php',ABSPATH),'exact site installer recognized');
 check(!brendy_install_site_script(ABSPATH.'wp-admin/setup-config.php',ABSPATH),'database installer not affected');
 check(!brendy_install_site_script(ABSPATH.'wp-admin/network/install.php',ABSPATH),'network installer not affected');
@@ -83,4 +83,16 @@ $bad=$site;unset($bad['admin_email']);check(brendy_install_site_request_status('
 $bad=$site;$bad['blog_public']='2';check(brendy_install_site_request_status('POST',['step'=>'2'],[],$bad)===400,'invalid visibility value rejected');
 $bad=$site;$bad['pw_weak']=['1'];check(brendy_install_site_request_status('POST',['step'=>'2'],[],$bad)===400,'array weak-password flag rejected');
 check(str_contains($loader,"add_action( 'wp_loaded', 'brendy_install_site_request_guard', -PHP_INT_MAX )"),'early installer guard registered on native bootstrap hook');
+function sanitize_user($s,$strict){return preg_replace('/[^a-zA-Z0-9_@. -]/','',$s);}
+function is_email($s){return filter_var($s,FILTER_VALIDATE_EMAIL);}
+check(brendy_install_site_input_error($site)==='','valid installer credentials accepted');
+$bad=$site;$bad['admin_password']='short';$bad['admin_password2']='short';check(brendy_install_site_input_error($bad)!=='','short password rejected before native form');
+$bad=$site;$bad['admin_password2']='different password';check(brendy_install_site_input_error($bad)!=='','mismatch rejected before native form');
+$bad=$site;$bad['admin_email']='invalid';check(brendy_install_site_input_error($bad)!=='','invalid email rejected before native form');
+$bad=$site;$bad['user_name']='<bad>';check(brendy_install_site_input_error($bad)!=='','invalid username rejected before native form');
+$bad=$site;$bad['admin_password']=$bad['admin_password2']='  strong password  ';check(brendy_install_site_input_error($bad)!=='','password truncation prevented');
+$bad=$site;$bad['admin_password']=$bad['admin_password2']='';check(brendy_install_site_input_error($bad)==='','native generated password retained');
+check(brendy_install_native_label('WordPress','WordPress','default')==='Brendy:CMS','native installer brand');
+check(brendy_install_native_label('WordPress','WordPress','external')==='WordPress','external text domains untouched');
+check(str_contains(brendy_install_native_label('','You appear to have already installed WordPress. To reinstall please clear your old database tables first.','default'),'Nemojte brisati'),'existing data warning retained');
 echo "TOTAL $n\n";

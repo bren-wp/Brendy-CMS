@@ -217,9 +217,95 @@ function brendy_install_site_request_guard() {
     nocache_headers();
     header( 'Referrer-Policy: no-referrer' );
     $status = brendy_install_site_request_status( $_SERVER['REQUEST_METHOD'] ?? '', $_GET, $_REQUEST, $_POST );
-    if ( 200 === $status ) { return; }
+    if ( 200 === $status ) {
+        // Reject semantic errors before the native error form can reflect its
+        // submitted password into data-pw. Never bypass core's own validation.
+        if ( '2' === ( $_GET['step'] ?? '0' ) ) {
+            $error = brendy_install_site_input_error( $_POST );
+            if ( '' !== $error ) {
+                header( 'X-Brendy-Install-Validation: rejected' );
+                wp_die( esc_html( $error ), 'Brendy:CMS', array( 'response' => 400, 'back_link' => true ) );
+            }
+        }
+        brendy_install_native_prepare();
+        return;
+    }
     if ( 405 === $status ) { header( 'Allow: POST' ); }
     // A fixed response header identifies this early guard in staging; no user input.
     header( 'X-Brendy-Install-Validation: rejected' );
     wp_die( 'Neispravan zahtjev za instalaciju. Vratite se na obrazac i pokušajte ponovno.', 'Brendy:CMS', array( 'response' => $status, 'back_link' => true ) );
+}
+
+
+/** Keep the pre-existing minimum password policy and protect submitted secrets. */
+function brendy_install_site_input_error( array $post ) {
+    $username = trim( wp_unslash( $post['user_name'] ?? '' ) );
+    $email = trim( wp_unslash( $post['admin_email'] ?? '' ) );
+    $password = wp_unslash( $post['admin_password'] ?? '' );
+    $confirmation = wp_unslash( $post['admin_password2'] ?? '' );
+    if ( '' === $username || sanitize_user( $username, true ) !== $username ) { return 'Unesite valjano korisničko ime.'; }
+    if ( $password !== $confirmation ) { return 'Lozinke se ne podudaraju. Unesite ih ponovno.'; }
+    if ( ! brendy_install_password_valid( $password ) ) { return 'Lozinka mora sadržavati najmanje 12 znakova.'; }
+    // wp_install() trims its password argument; reject boundary whitespace rather
+    // than silently saving a different password from the one the user selected.
+    if ( trim( $password ) !== $password ) { return 'Lozinka ne smije započinjati ili završavati prazninom.'; }
+    if ( '' === $email || ! is_email( $email ) ) { return 'Unesite valjanu e-adresu administratora.'; }
+    return '';
+}
+function brendy_install_native_label( $translated, $original, $domain ) {
+    if ( 'default' !== $domain ) { return $translated; }
+    $labels = array(
+        'WordPress' => 'Brendy:CMS',
+        'WordPress &rsaquo; Installation' => 'Brendy:CMS · Instalacija web-stranice',
+        'Welcome to the famous five-minute WordPress installation process! Just fill in the information below and you&#8217;ll be on your way to using the most extendable and powerful personal publishing platform in the world.' => 'Dobro došli u Brendy:CMS. Unesite podatke za postavljanje web-stranice.',
+        'Information needed' => 'Podaci za instalaciju',
+        'Please provide the following information. Do not worry, you can always change these settings later.' => 'Unesite podatke web-stranice. Postavke možete naknadno promijeniti.',
+        'Site Title' => 'Naziv web-stranice',
+        'Username' => 'Korisničko ime',
+        'Password' => 'Lozinka administratora',
+        'Repeat Password' => 'Ponovite lozinku',
+        'Your Email' => 'E-adresa administratora',
+        'Install WordPress' => 'Instaliraj Brendy:CMS',
+        'Already Installed' => 'Instalacija već postoji',
+        'You appear to have already installed WordPress. To reinstall please clear your old database tables first.' => 'Brendy:CMS je već instaliran. Nemojte brisati postojeće podatke. Prije promjena izradite sigurnosnu kopiju i provjerite konfiguraciju s administratorom hostinga.',
+        'Success!' => 'Instalacija je dovršena',
+        'WordPress has been installed. Thank you, and enjoy!' => 'Brendy:CMS je uspješno instaliran.',
+    );
+    return $labels[$original] ?? $translated;
+}
+/** Add the existing mark and Brendy appearance, retaining all native styles. */
+function brendy_install_native_head() {
+    $mark = brendy_install_mark_uri();
+    $icon = $mark ? '<link rel="icon" type="image/svg+xml" href="' . esc_attr( $mark ) . '">' : '';
+    $logo = $mark ? 'background-image:url("' . $mark . '")!important;' : 'background-image:none!important;';
+    return $icon . '<style id="brendy-site-install-style">html{background:#f3f6f9;margin:0}body{box-sizing:border-box;width:min(780px,calc(100% - 32px));max-width:none;margin:32px auto;padding:clamp(16px,4vw,36px);border:1px solid #cbd8e2;border-radius:16px;box-shadow:none;background:white;color:#12243a;font:16px/1.6 system-ui,sans-serif;overflow-wrap:anywhere;--wp-admin-theme-color:#087c80}#logo{display:flex;align-items:center;width:auto;height:auto;min-height:48px;margin:0 0 24px;padding:0 0 0 60px;' . $logo . 'background-repeat:no-repeat;background-size:48px 48px;background-position:left center;text-indent:0;text-align:left;overflow:visible;font-size:25px;font-weight:750;color:#12243a}h1,h2{color:#12243a;font-weight:650}p,li,th,td{font-size:15px}.form-table{width:100%;table-layout:fixed}.form-table th{width:33%}.form-table td{min-width:0}.form-table input{box-sizing:border-box;max-width:100%;border-radius:7px}.wp-pwd{flex-wrap:wrap}.form-table .password-input-wrapper{min-width:0}#pass-strength-result{box-sizing:border-box;max-width:100%}.brendy-install-credit{margin-top:24px;padding-top:16px;border-top:1px solid #cbd8e2;color:#526477;font-size:13px}@media(max-width:600px){body{width:calc(100% - 24px);margin:16px auto}table,tbody,tr,th,td{display:block;width:100%!important;box-sizing:border-box}.form-table th,.form-table td{padding:6px 0}.form-table .hide-if-js{display:none}.no-js .form-table .hide-if-js{display:block}}</style>';
+}
+function brendy_install_native_style_tag( $tag, $handle ) {
+    return 'install' === $handle ? $tag . brendy_install_native_head() : $tag;
+}
+function brendy_install_native_credit() {
+    echo '<footer class="brendy-install-credit"><a href="https://brendigo.com/">Powered by Brendigo</a> · Brendy:CMS</footer>';
+}
+/** Exact site installer only; native controller continues normally. */
+function brendy_install_native_prepare() {
+    global $wpdb;
+    if ( isset( $_SERVER['REQUEST_URI'] ) ) {
+        $original = $_SERVER['REQUEST_URI'];
+        $_SERVER['REQUEST_URI'] = brendy_install_core_request( $original, $_SERVER['SCRIPT_FILENAME'] ?? '' );
+        register_shutdown_function( static function () use ( $original ) { $_SERVER['REQUEST_URI'] = $original; } );
+    }
+    $language = $_REQUEST['language'] ?? '';
+    if ( '' === $language ) {
+        $language = brendy_install_local_language( $language, get_available_languages() );
+        if ( '' !== $language ) { $_REQUEST['language'] = $language; }
+    }
+    add_filter( 'gettext', 'brendy_install_native_label', PHP_INT_MAX, 3 );
+    add_filter( 'style_loader_tag', 'brendy_install_native_style_tag', PHP_INT_MAX, 2 );
+    // Retain the native fallback if the install style is not registered.
+    add_filter( 'wp_admin_css', 'brendy_install_native_style_tag', PHP_INT_MAX, 2 );
+    add_action( 'wp_print_scripts', 'brendy_install_native_credit', 10 );
+    if ( '2' === ( $_GET['step'] ?? '0' ) && ! is_multisite() && ! is_blog_installed()
+        && empty( $wpdb->error ) && brendy_install_new_posts_table( $wpdb ) ) {
+        add_action( 'wp_install', 'brendy_install_starter_defaults', 10, 1 );
+    }
 }
