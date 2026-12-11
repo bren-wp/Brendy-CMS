@@ -138,11 +138,24 @@ def run():
             go('admin/admin.php?page=brendy-'+module);page.locator('.b-app').wait_for()
             require(page.locator('.b-main h1').count()==1,'workspace '+module)
         try:
+            stage='database request guard'
+            for path,method,data,status in (
+                ('admin/setup-config.php?step=2','GET',None,405),
+                ('admin/setup-config.php?step%5B%5D=2','GET',None,400),
+                ('admin/setup-config.php?step=2','POST',{'dbname':'QA'},400),
+            ):
+                response=ctx.request.fetch(urljoin(base,path),method=method,form=data,max_redirects=0)
+                require(response.status==status and response.headers.get('x-brendy-database-validation')=='rejected','database bootstrap hook rejects invalid request before controller')
+                require(response.headers.get('referrer-policy')=='no-referrer','database bootstrap referrer protection')
             stage='database configuration';go('admin/setup-config.php?step=1');require(page.locator('.b-install-main').count()==1 and page.locator('script,link[rel=stylesheet]').count()==0,'native setup view without legacy assets')
             mark=page.locator('.b-install-mark img');require(mark.count()==1 and mark.evaluate('(e)=>e.complete && e.naturalWidth>0') and page.locator('head link[rel=icon]').get_attribute('href')==mark.get_attribute('src'),'real installer canonical Brendy icon')
             for k,v in {'dbname':'brendy_qa','uname':'brendy_qa','pwd':os.environ['BRENDY_QA_DB_PASSWORD'],'dbhost':'db','prefix':'brendy_'}.items(): page.locator('#'+k).fill(v)
-            page.locator('form:has(#dbname) input[type=submit], form:has(#dbname) button[type=submit]').first.click();page.wait_for_load_state('domcontentloaded',timeout=90000)
+            with page.expect_response(lambda r:r.request.method=='POST' and urlsplit(r.url).netloc==u.netloc and urlsplit(r.url).path.endswith('/setup-config.php')) as configured:
+                page.locator('form:has(#dbname) input[type=submit], form:has(#dbname) button[type=submit]').first.click()
+            page.wait_for_load_state('domcontentloaded',timeout=90000)
+            require(configured.value.status==200 and configured.value.headers.get('x-brendy-database-validation')=='service','database provisioned by early MU-plugin service')
             require(page.locator('a[href*="install.php"]').count()>0,'database credentials accepted')
+            require(os.environ['BRENDY_QA_DB_PASSWORD'] not in page.content(),'successful configuration does not reflect database password')
             stage='native installation request guard'
             # These requests must be rejected before the existing controller runs.
             for path,method,data,status in (

@@ -25,8 +25,8 @@ try {
  check(!brendy_install_write_config($dir.'/link.php',['replacement'])&&file_get_contents($path)==="<?php /* QA */\n",'symlink target preserved');
 } finally {foreach(glob($dir.'/*') as $f)unlink($f);rmdir($dir);}
 $setup=file_get_contents(ABSPATH.'wp-admin/setup-config.php');$upgrade=file_get_contents(ABSPATH.'wp-admin/includes/upgrade.php');
-check(str_contains($setup,'brendy_install_secrets()')&&!str_contains($setup,'https://api.wordpress.org/secret-key/'),'setup uses local-only secrets');
-check(str_contains($setup,'brendy_install_write_config( $path_to_wp_config, $config_file )')&&!str_contains($setup,"fopen( \$path_to_wp_config, 'w' )"),'setup exclusive writer integrated');
+check(str_contains($setup,'brendy_install_configure_database( $language )')&&str_contains(file_get_contents(ABSPATH.'wp-content/mu-plugins/brendy-cms/brendy-install.php'),'$keys = brendy_install_secrets();'),'setup uses local-only secrets through shared service');
+check(str_contains(file_get_contents(ABSPATH.'wp-content/mu-plugins/brendy-cms/brendy-install.php'),"brendy_install_write_config( \$directory . '/wp-config.php', \$config )")&&!str_contains($setup,"fopen( \$path_to_wp_config, 'w' )"),'setup exclusive writer integrated');
 $install_helper=file_get_contents(ABSPATH.'wp-content/mu-plugins/brendy-cms/brendy-install.php');
 $loader=file_get_contents(ABSPATH.'wp-content/mu-plugins/brendy-cms.php');
 check(str_contains($install_helper,"'post_title' => 'Dobro došli'")&&str_contains($install_helper,'brendy_install_permalink_verified(')&&str_contains($install_helper,"add_action( 'wp_install', 'brendy_install_starter_defaults'"),'starter content and URL probe integrated through installation hook');
@@ -53,8 +53,8 @@ $bad=$fields;$bad['language']=['hr'];check(!brendy_install_fields_valid('POST',$
 $bad=$fields;$bad['pwd']='';check(brendy_install_fields_valid('POST',$bad,$required),'empty database password retained as valid input shape');
 check(brendy_install_database_password(addslashes("  a'b\\c  "))==="  a'b\\c  ",'database password exact spaces and escaped characters preserved');
 $installer=file_get_contents(ABSPATH.'wp-admin/install.php');
-check(str_contains($install_helper,'brendy_install_site_request_status(')&&str_contains($setup,'brendy_install_fields_valid('),'native site guard and database controller enforce request shapes');
-check(str_contains($setup,"brendy_install_database_password( \$_POST['pwd'] )")&&!str_contains($setup,"trim( wp_unslash( \$_POST['pwd'] ) )"),'setup no longer trims DB password');
+check(str_contains($install_helper,'brendy_install_site_request_status(')&&str_contains($install_helper,'brendy_install_database_request_status('),'native site guard and database controller enforce request shapes');
+check(str_contains($install_helper,"brendy_install_database_password( \$_POST['pwd'] )")&&!str_contains($setup,"trim( wp_unslash( \$_POST['pwd'] ) )"),'setup service does not trim DB password');
 check(str_contains($installer,'data-pw=')&&str_contains($install_helper,'brendy_install_site_input_error( $_POST )')&&str_contains($install_helper,"'response' => 400, 'back_link' => true"),'native generated password UI retained and invalid submitted passwords rejected before rendering');
 check(str_contains($setup,'Postojeće datoteke i podatke nemojte brisati.')&&!str_contains($setup,'please delete it first'),'configuration warning preserves existing data');
 check(str_contains($install_helper,'Referrer-Policy: no-referrer')&&str_contains($setup,'Referrer-Policy: no-referrer'),'installer referrer protection');
@@ -95,4 +95,20 @@ $bad=$site;$bad['admin_password']=$bad['admin_password2']='';check(brendy_instal
 check(brendy_install_native_label('WordPress','WordPress','default')==='Brendy:CMS','native installer brand');
 check(brendy_install_native_label('WordPress','WordPress','external')==='WordPress','external text domains untouched');
 check(str_contains(brendy_install_native_label('','You appear to have already installed WordPress. To reinstall please clear your old database tables first.','default'),'Nemojte brisati'),'existing data warning retained');
+check(brendy_install_database_script(ABSPATH.'wp-admin/setup-config.php',ABSPATH),'exact database controller detected');
+check(!brendy_install_database_script(ABSPATH.'wp-admin/install.php',ABSPATH),'database service does not affect site installer');
+check(brendy_install_database_request_status('GET',['step'=>'2'],[],[])===405,'database GET submission rejected');
+check(brendy_install_database_request_status('POST',['step'=>['2']],[],$fields)===400,'array database step rejected');
+check(brendy_install_database_request_status('POST',['step'=>'2'],[],$fields)===200,'exact database POST accepted');
+$bad=$fields;$bad['pwd']=['secret'];check(brendy_install_database_request_status('POST',['step'=>'2'],[],$bad)===400,'malformed database password rejected');
+$sample=file(ABSPATH.'wp-config-sample.php');
+$creds=['DB_NAME'=>'qa','DB_USER'=>'qa','DB_PASSWORD'=>"  a'b\\c  ",'DB_HOST'=>'localhost'];
+$lines=brendy_install_config_lines($sample,$creds,'brendy_',$a,'utf8mb4');
+check(is_array($lines)&&str_contains(implode('',$lines),var_export($creds['DB_PASSWORD'],true)),'sample preserves exact password escaping and spaces');
+check(!str_contains(implode('',$lines),'put your unique phrase here'),'all salt placeholders replaced');
+check(brendy_install_config_lines(array_merge($sample,["define( 'DB_PASSWORD', 'duplicate' );\n"]),$creds,'brendy_',$a,'utf8mb4')===false,'duplicate credential definition rejected');
+check(brendy_install_config_lines(array_filter($sample,fn($line)=>!str_starts_with($line,'$table_prefix =')),$creds,'brendy_',$a,'utf8mb4')===false,'missing prefix rejected');
+check(brendy_install_config_lines($sample,$creds,'bad-prefix',$a,'utf8mb4')===false,'invalid table prefix rejected');
+check(brendy_install_config_lines($sample,$creds,'brendy_',array_fill(0,8,$a[0]),'utf8mb4')===false,'duplicate secrets rejected');
+check(str_contains($loader,"add_action( 'wp_loaded', 'brendy_install_database_request_guard', -PHP_INT_MAX )"),'early database service hook registered');
 echo "TOTAL $n\n";

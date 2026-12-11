@@ -21,7 +21,7 @@ def main():
     # prepare() validates the exact original RC3 archive SHA-256 and every final file.
     with socket.socket() as sock:
         sock.bind(('127.0.0.1',0));port=sock.getsockname()[1]
-    project='brendyqa'+secrets.token_hex(7);env=dict(os.environ,BRENDY_QA_PORT=str(port),BRENDY_QA_DB_PASSWORD=secrets.token_hex(24),BRENDY_QA_ROOT_PASSWORD=secrets.token_hex(24),BRENDY_QA_URL=f'http://127.0.0.1:{port}/',BRENDY_QA_DISPOSABLE='1')
+    project='brendyqa'+secrets.token_hex(7);env=dict(os.environ,BRENDY_QA_PORT=str(port),BRENDY_QA_DB_PASSWORD='  '+secrets.token_hex(24)+'  ',BRENDY_QA_ROOT_PASSWORD=secrets.token_hex(24),BRENDY_QA_URL=f'http://127.0.0.1:{port}/',BRENDY_QA_DISPOSABLE='1')
     with tempfile.TemporaryDirectory(prefix='brendy-real-') as tmp:
         root=pathlib.Path(tmp);site=root/'site'
         for f in ('Dockerfile','compose.yaml','start.sh','mail-capture.php'):shutil.copy2(HERE/'staging'/f,root/f)
@@ -49,6 +49,8 @@ def main():
             if functional==0:
                 # Dedicated test container only; no commands target the user's hosting.
                 cli=cmd+['exec','-T','-u','www-data','web']
+                # Verify private mode and exact credential preservation without printing secrets.
+                subprocess.run(cli+['php','-r','require "/var/www/html/wp-config.php"; if ((fileperms("/var/www/html/wp-config.php") & 0777) !== 0600 || !hash_equals(DB_PASSWORD,$argv[1])) exit(1); echo "PASS private configuration and exact database password\\n";',env['BRENDY_QA_DB_PASSWORD']],cwd=root,env=env,check=True,timeout=30)
                 subprocess.run(cli+['sh','-c','mkdir -p /var/www/html/wp-content/uploads && printf "Brendy QA binary\\000\\377" > /var/www/html/wp-content/uploads/brendy-qa-backup.bin'],cwd=root,env=env,check=True,timeout=30)
                 base=cli+['php','/var/www/html/brendy-update.php']; args=['/var/lib/brendy-qa-backups','/var/www/html']
                 result=subprocess.run(base+['backup-create']+args+['--maintenance'],cwd=root,env=env,check=True,capture_output=True,text=True,timeout=120)

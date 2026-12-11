@@ -309,3 +309,123 @@ function brendy_install_native_prepare() {
         add_action( 'wp_install', 'brendy_install_starter_defaults', 10, 1 );
     }
 }
+
+
+/** Configuration bootstrap: independent of the upstream controller's writer. */
+function brendy_install_database_script( $script, $root ) {
+    if ( ! is_string( $script ) || ! is_string( $root ) || '' === $script || '' === $root ) { return false; }
+    $actual = realpath( $script );
+    $expected = realpath( rtrim( $root, '/\\' ) . '/wp-admin/setup-config.php' );
+    return false !== $actual && false !== $expected && $actual === $expected;
+}
+function brendy_install_database_request_status( $method, array $get, array $request, array $post ) {
+    if ( array_key_exists( 'step', $get ) && ( ! is_string( $get['step'] ) || ! in_array( $get['step'], array( '-1', '0', '1', '2' ), true ) ) ) { return 400; }
+    if ( array_key_exists( 'language', $request ) && ! is_string( $request['language'] ) ) { return 400; }
+    if ( '2' !== ( $get['step'] ?? '-1' ) ) { return 200; }
+    if ( 'POST' !== $method ) { return 405; }
+    if ( ! brendy_install_fields_valid( $method, $post, array( 'dbname', 'uname', 'pwd', 'dbhost', 'prefix' ), array( 'language', 'noapi' ) ) ) { return 400; }
+    return 200;
+}
+/** The official configuration sample is retained; replace its required values once. */
+function brendy_install_config_lines( array $lines, array $credentials, $prefix, array $secrets, $charset ) {
+    $names = array( 'AUTH_KEY', 'SECURE_AUTH_KEY', 'LOGGED_IN_KEY', 'NONCE_KEY', 'AUTH_SALT', 'SECURE_AUTH_SALT', 'LOGGED_IN_SALT', 'NONCE_SALT' );
+    if ( ! is_string( $prefix ) || ! preg_match( '/^[a-z0-9_]+$/iD', $prefix ) || count( $secrets ) !== 8 || count( array_unique( $secrets ) ) !== 8 ) { return false; }
+    $values = array();
+    foreach ( array( 'DB_NAME', 'DB_USER', 'DB_PASSWORD', 'DB_HOST' ) as $name ) {
+        if ( ! isset( $credentials[$name] ) || ! is_string( $credentials[$name] ) || str_contains( $credentials[$name], chr( 0 ) ) ) { return false; }
+        $values[$name] = $credentials[$name];
+    }
+    foreach ( $names as $index => $name ) {
+        if ( ! isset( $secrets[$index] ) || ! is_string( $secrets[$index] ) || ! preg_match( '/^[a-f0-9]{64}$/D', $secrets[$index] ) ) { return false; }
+        $values[$name] = $secrets[$index];
+    }
+    if ( 'utf8mb4' === $charset || ! $charset ) { $values['DB_CHARSET'] = 'utf8mb4'; }
+    $seen = array();
+    foreach ( $lines as &$line ) {
+        if ( str_starts_with( $line, '$table_prefix =' ) ) {
+            if ( isset( $seen['prefix'] ) ) { return false; }
+            $seen['prefix'] = true;
+            $line = '$table_prefix = ' . var_export( $prefix, true ) . ";\r\n";
+        } elseif ( preg_match( "/^define\\(\\s*'([A-Z_]+)',([ ]+)/", $line, $match ) && array_key_exists( $match[1], $values ) ) {
+            $name = $match[1];
+            if ( isset( $seen[$name] ) ) { return false; }
+            $seen[$name] = true;
+            $line = "define( '" . $name . "'," . $match[2] . var_export( $values[$name], true ) . " );\r\n";
+        }
+    }
+    unset( $line );
+    return count( $seen ) === count( $values ) + 1 ? $lines : false;
+}
+/** Match wp-load.php's root/parent lookup, including existing symlinks. */
+function brendy_install_config_exists( $root ) {
+    $root = rtrim( $root, '/\\' );
+    $parent = dirname( $root );
+    clearstatcache( true );
+    return file_exists( $root . '/wp-config.php' ) || is_link( $root . '/wp-config.php' )
+        || ( ! file_exists( $parent . '/wp-settings.php' ) && ( file_exists( $parent . '/wp-config.php' ) || is_link( $parent . '/wp-config.php' ) ) );
+}
+/** Provision only an unconfigured installation; no database mutations. */
+function brendy_install_configure_database( $language ) {
+    nocache_headers();
+    header( 'Referrer-Policy: no-referrer' );
+    $status = brendy_install_database_request_status( $_SERVER['REQUEST_METHOD'] ?? '', $_GET, $_REQUEST, $_POST );
+    if ( 200 !== $status || '2' !== ( $_GET['step'] ?? '' ) ) { wp_die( 'Neispravan zahtjev za postavljanje baze.', 'Brendy:CMS', array( 'response' => 200 === $status ? 400 : $status ) ); }
+    if ( brendy_install_config_exists( ABSPATH ) ) { wp_die( 'Konfiguracija baze već postoji. Postojeće datoteke i podatke nemojte brisati.', 'Brendy:CMS', array( 'response' => 409 ) ); }
+    $language = brendy_install_local_language( preg_replace( '/[^a-zA-Z0-9_]/', '', $language ), get_available_languages() );
+    if ( '' !== $language ) { load_default_textdomain( $language ); $GLOBALS['wp_locale'] = new WP_Locale(); }
+    $credentials = array(
+        'DB_NAME' => trim( wp_unslash( $_POST['dbname'] ) ),
+        'DB_USER' => trim( wp_unslash( $_POST['uname'] ) ),
+        'DB_PASSWORD' => brendy_install_database_password( $_POST['pwd'] ),
+        'DB_HOST' => trim( wp_unslash( $_POST['dbhost'] ) ),
+    );
+    $prefix = trim( wp_unslash( $_POST['prefix'] ) );
+    if ( ! preg_match( '/^[a-z0-9_]+$/iD', $prefix ) || '' === $credentials['DB_NAME'] || '' === $credentials['DB_USER'] || '' === $credentials['DB_HOST'] ) {
+        wp_die( 'Provjerite podatke i prefiks tablica.', 'Brendy:CMS', array( 'response' => 400, 'back_link' => true ) );
+    }
+    foreach ( $credentials as $value ) { if ( str_contains( $value, chr( 0 ) ) ) { wp_die( 'Neispravan podatak baze.', 'Brendy:CMS', array( 'response' => 400 ) ); } }
+    // Use the official wpdb connection and host parsing, without replacing the
+    // bootstrap's global database object or changing any existing database rows.
+    $probe = new wpdb( $credentials['DB_USER'], $credentials['DB_PASSWORD'], $credentials['DB_NAME'], $credentials['DB_HOST'] );
+    $probe->suppress_errors( true );
+    $probe->hide_errors();
+    if ( ! $probe->db_connect( false ) || $probe->get_var( 'SELECT DATABASE()' ) !== $credentials['DB_NAME'] ) {
+        wp_die( 'Veza s bazom nije uspostavljena. Provjerite podatke i dozvole korisnika baze.', 'Brendy:CMS', array( 'response' => 503, 'back_link' => true ) );
+    }
+    // Keep the native prefix check after restricting it to alphanumeric identifiers.
+    $probe->query( "SELECT $prefix" );
+    if ( ! $probe->last_error ) { wp_die( 'Prefiks tablica nije valjan.', 'Brendy:CMS', array( 'response' => 400, 'back_link' => true ) ); }
+    $charset = $probe->charset;
+    $probe->close();
+    $directory = file_exists( ABSPATH . 'wp-config-sample.php' ) ? rtrim( ABSPATH, '/\\' ) : dirname( rtrim( ABSPATH, '/\\' ) );
+    $sample = @file( $directory . '/wp-config-sample.php' );
+    try { $keys = brendy_install_secrets(); } catch ( Throwable $error ) { wp_die( 'Sigurnosni ključevi nisu generirani.', 'Brendy:CMS', array( 'response' => 500 ) ); }
+    $config = is_array( $sample ) ? brendy_install_config_lines( $sample, $credentials, $prefix, $keys, $charset ) : false;
+    if ( false === $config ) { wp_die( 'Konfiguracijski predložak nije valjan. Provjerite izvornu distribuciju.', 'Brendy:CMS', array( 'response' => 500 ) ); }
+    if ( brendy_install_config_exists( ABSPATH ) ) { wp_die( 'Konfiguracija je već stvorena. Postojeći podaci nisu izmijenjeni.', 'Brendy:CMS', array( 'response' => 409 ) ); }
+    $install = 'install.php?language=' . rawurlencode( '' === $language ? 'en_US' : $language );
+    if ( ! is_writable( $directory ) ) {
+        brendy_install_header( 'Postavljanje baze podataka' );
+        brendy_install_finish( '<h1>Ručno spremanje konfiguracije</h1><p>Spremite sljedeći sadržaj u konfiguracijsku datoteku na poslužitelju. Nemojte ga dijeliti.</p><label for="configuration-text">Konfiguracija baze</label><textarea autocomplete="off" spellcheck="false" id="configuration-text" readonly rows="15">' . esc_html( implode( '', $config ) ) . '</textarea><p class="step"><a class="button" href="' . esc_attr( $install ) . '">Pokreni instalaciju</a></p>' );
+    }
+    $written = brendy_install_write_config( $directory . '/wp-config.php', $config );
+    brendy_install_header( 'Postavljanje baze podataka' );
+    if ( ! $written ) { brendy_install_finish( '<h1>Konfiguracija nije spremljena</h1><p>Provjerite dozvole mape i postoji li već konfiguracija. Postojeća datoteka nije prepisana.</p>', 409 ); }
+    brendy_install_finish( '<h1>Veza s bazom uspostavljena</h1><p>Konfiguracija je sigurno spremljena.</p><p class="step"><a class="button" href="' . esc_attr( $install ) . '">Pokreni instalaciju</a></p>' );
+}
+/** Prove the hook before restoring the final upstream controller. */
+function brendy_install_database_request_guard() {
+    if ( ! defined( 'WP_SETUP_CONFIG' ) || ! WP_SETUP_CONFIG || ! brendy_install_database_script( $_SERVER['SCRIPT_FILENAME'] ?? '', ABSPATH ) ) { return; }
+    nocache_headers();
+    header( 'Referrer-Policy: no-referrer' );
+    $status = brendy_install_database_request_status( $_SERVER['REQUEST_METHOD'] ?? '', $_GET, $_REQUEST, $_POST );
+    if ( 200 !== $status ) {
+        if ( 405 === $status ) { header( 'Allow: POST' ); }
+        header( 'X-Brendy-Database-Validation: rejected' );
+        wp_die( 'Neispravan zahtjev za postavljanje baze.', 'Brendy:CMS', array( 'response' => $status, 'back_link' => true ) );
+    }
+    if ( '2' === ( $_GET['step'] ?? '' ) ) {
+        header( 'X-Brendy-Database-Validation: service' );
+        brendy_install_configure_database( $_REQUEST['language'] ?? '' );
+    }
+}
