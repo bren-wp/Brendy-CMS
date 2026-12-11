@@ -282,7 +282,25 @@ def run():
                 try:
                     public_page=public.new_page();public_page.goto(urljoin(base,'?page_id='+qid),wait_until='domcontentloaded')
                     require(comment_text not in public_page.locator('#content').inner_text(),'pending comment not visible to independent visitor')
-                    comment_row.hover();comment_row.locator('.approve a').click();comment_row.wait_for(state='detached')
+                    stage='core comment approval via nonce-protected action'
+                    approve=comment_row.locator('.approve a')
+                    require(approve.count()==1,'pending comment exposes core approval action')
+                    approval_href=approve.get_attribute('href')
+                    require(bool(approval_href),'core approval action has URL')
+                    approval_url=urljoin(page.url,approval_href)
+                    approval_parts=urlsplit(approval_url)
+                    approval_query=parse_qs(approval_parts.query)
+                    require(approval_parts.netloc==u.netloc and approval_parts.scheme==u.scheme and approval_parts.path in ('/admin/comment.php','/wp-admin/comment.php') and approval_query.get('action')==['approvecomment'] and bool(approval_query.get('_wpnonce')) and len(approval_query.get('c',[]))==1,'same-origin nonce-protected approval action')
+                    # Core AJAX list transitions can hide rather than detach the row.
+                    # Exercise the actual core non-JavaScript action exposed by the UI,
+                    # then independently verify persisted moderation state.
+                    page.goto(approval_url,wait_until='domcontentloaded')
+                    stage='persisted approved comment'
+                    go('admin/edit-comments.php?comment_status=approved')
+                    require(page.locator('#the-comment-list tr').filter(has_text=comment_text).count()==1,'approved comment persists in approved queue')
+                    go('admin/edit-comments.php?comment_status=moderated')
+                    require(page.locator('#the-comment-list tr').filter(has_text=comment_text).count()==0,'approved comment no longer pending')
+                    stage='public approved comment visibility'
                     public_page.reload(wait_until='domcontentloaded');require(comment_text in public_page.locator('#comments').inner_text(),'approved comment visible to independent visitor')
                 finally:
                     public.close()
