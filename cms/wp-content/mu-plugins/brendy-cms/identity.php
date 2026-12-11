@@ -11,6 +11,8 @@ function brendy_identity_translation( $translated, $domain ) {
     return 'default' === $domain ? brendy_identity_text( $translated ) : $translated;
 }
 add_filter( 'gettext', static function ( $translated, $original, $domain ) {
+    // Preserve the branded error title without editing the upstream core renderer.
+    if ( 'default' === $domain && 'WordPress &rsaquo; Error' === $original ) { return 'Brendy:CMS — pogreška'; }
     return brendy_identity_translation( $translated, $domain );
 }, 99, 3 );
 add_filter( 'gettext_with_context', static function ( $translated, $original, $context, $domain ) {

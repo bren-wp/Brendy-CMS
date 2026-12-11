@@ -27,6 +27,8 @@ $removed=[];$theme='brendy-starter';$discovery();$assets();check(in_array('wp_he
 // Exercise all registered translation hook signatures, not just the singular path.
 foreach ( [
  ['gettext', ['WordPress post','original','default'], 'Brendy:CMS post'],
+ ['gettext', ['WordPress &rsaquo; Error','WordPress &rsaquo; Error','default'], 'Brendy:CMS — pogreška'],
+ ['gettext', ['WordPress &rsaquo; Error','WordPress &rsaquo; Error','third-party'], 'WordPress &rsaquo; Error'],
  ['gettext', ['WordPress connector','original','third-party'], 'WordPress connector'],
  ['gettext_with_context',['WordPress','original','label','default'],'Brendy:CMS'],
  ['gettext_with_context',['WordPress','original','technical','external'],'WordPress'],

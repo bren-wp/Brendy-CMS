@@ -302,7 +302,7 @@ class WP_Sitemaps_Renderer {
 					esc_xml( __( 'Could not generate XML sitemap due to missing %s extension' ) ),
 					'SimpleXML'
 				),
-				esc_xml( __( 'Brendy:CMS — pogreška' ) ),
+				esc_xml( __( 'WordPress &rsaquo; Error' ) ),
 				array(
 					'response' => 501, // "Not implemented".
 				)
