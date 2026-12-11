@@ -89,7 +89,7 @@ fieldset {
 	height: 84px;
 	overflow: hidden;
 	background-image: url(../images/w-logo-gray.png?ver=20260303);
-	background-image: none, url(../images/brendy-brand.svg?ver=20260303);
+	background-image: none, url(../images/wordpress-logo-gray.svg?ver=20260303);
 	background-size: 84px;
 	background-position: center top;
 	background-repeat: no-repeat;
@@ -412,5 +412,3 @@ body.language-chooser {
 		background-image: url(../images/spinner-2x.gif);
 	}
 }
-
-#logo{background-size:260px auto!important;background-position:center top;height:92px}body{background:#f3f6f9;color:#12243a}.button-primary{background:#087c80!important;border-color:#087c80!important}a{color:#087c80}
