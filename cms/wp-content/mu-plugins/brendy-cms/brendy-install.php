@@ -413,11 +413,93 @@ function brendy_install_configure_database( $language ) {
     if ( ! $written ) { brendy_install_finish( '<h1>Konfiguracija nije spremljena</h1><p>Provjerite dozvole mape i postoji li već konfiguracija. Postojeća datoteka nije prepisana.</p>', 409 ); }
     brendy_install_finish( '<h1>Veza s bazom uspostavljena</h1><p>Konfiguracija je sigurno spremljena.</p><p class="step"><a class="button" href="' . esc_attr( $install ) . '">Pokreni instalaciju</a></p>' );
 }
-/** Prove the hook before restoring the final upstream controller. */
+/** Brendy database setup presentation, separate from the byte-identical upstream controller. */
+function brendy_install_database_form( $language, $autofocus = '' ) {
+    brendy_install_header( 'Postavljanje baze podataka' );
+    echo '<h1>Postavljanje veze s bazom</h1>';
+    ?>
+<form method="post" action="setup-config.php?step=2">
+	<p><?php echo 'Unesite podatke baze podataka koje ste dobili od pružatelja hostinga.'; ?></p>
+	<table class="form-table" role="presentation">
+		<tr>
+			<th scope="row"><label for="dbname"><?php echo 'Naziv baze podataka'; ?></label></th>
+			<td><input name="dbname" id="dbname" type="text" aria-describedby="dbname-desc" size="25" placeholder="brendy_cms"<?php echo $autofocus; ?> />
+			<p id="dbname-desc"><?php _e( 'Naziv baze podataka za Brendy:CMS.' ); ?></p></td>
+		</tr>
+		<tr>
+			<th scope="row"><label for="uname"><?php echo 'Korisničko ime baze'; ?></label></th>
+			<td><input name="uname" id="uname" type="text" aria-describedby="uname-desc" size="25" placeholder="korisnik_baze" />
+			<p id="uname-desc"><?php echo 'Korisnik baze podataka.'; ?></p></td>
+		</tr>
+		<tr>
+			<th scope="row"><label for="pwd"><?php echo 'Lozinka baze'; ?></label></th>
+			<td>
+                <input name="pwd" id="pwd" type="password" aria-describedby="pwd-desc" autocomplete="off" spellcheck="false" />
+				<p id="pwd-desc"><?php echo 'Unesite točnu lozinku baze podataka.'; ?></p>
+			</td>
+		</tr>
+		<tr>
+			<th scope="row"><label for="dbhost"><?php echo 'Poslužitelj baze'; ?></label></th>
+			<td><input name="dbhost" id="dbhost" type="text" aria-describedby="dbhost-desc" size="25" value="localhost" />
+			<p id="dbhost-desc">
+			<?php
+				/* translators: %s: localhost */
+				echo 'Ako <code>localhost</code> ne radi, zatražite točnu adresu od pružatelja hostinga.';
+			?>
+			</p></td>
+		</tr>
+		<tr>
+			<th scope="row"><label for="prefix"><?php echo 'Prefiks tablica'; ?></label></th>
+			<td><input name="prefix" id="prefix" type="text" aria-describedby="prefix-desc" value="brendy_" size="25" />
+			<p id="prefix-desc"><?php _e( 'Za više instalacija u istoj bazi odaberite različite prefikse tablica.' ); ?></p></td>
+		</tr>
+	</table>
+		<?php
+		if ( isset( $_GET['noapi'] ) ) {
+			?>
+<input name="noapi" type="hidden" value="1" /><?php } ?>
+	<input type="hidden" name="language" value="<?php echo esc_attr( $language ); ?>" />
+	<p class="step"><input name="submit" type="submit" value="<?php echo htmlspecialchars( 'Poveži bazu', ENT_QUOTES ); ?>" class="button button-large" /></p>
+</form>
+    <?php
+    brendy_install_footer();
+}
+
+/** Respond only to the initial database setup steps; credentials use the dedicated service. */
+function brendy_install_database_view( $step, $language ) {
+    $language = brendy_install_local_language( preg_replace( '/[^a-zA-Z0-9_]/', '', $language ), get_available_languages() );
+    if ( '' !== $language ) {
+        load_default_textdomain( $language );
+        $GLOBALS['wp_locale'] = new WP_Locale();
+    }
+    if ( '1' === $step ) {
+        brendy_install_database_form( $language, wp_is_mobile() ? ' ' . 'autofocus' : '' );
+        exit;
+    }
+    $step_1 = 'setup-config.php?step=1';
+    if ( isset( $_REQUEST['noapi'] ) ) { $step_1 .= '&noapi'; }
+    if ( '' !== $language ) { $step_1 .= '&language=' . rawurlencode( $language ); }
+    brendy_install_header( 'Postavljanje baze podataka' );
+    ?>
+<h1>Postavljanje baze podataka</h1>
+<p>Dobro došli u Brendy:CMS. Prije početka pripremite podatke za povezivanje:</p>
+<ol><li>Naziv baze podataka</li><li>Korisničko ime baze</li><li>Lozinku baze</li><li>Adresu poslužitelja baze</li><li>Prefiks tablica</li></ol>
+<p>Sustav će pokušati sigurno stvoriti lokalnu konfiguraciju bez prepisivanja postojeće datoteke. Ako nemate podatke, obratite se pružatelju hostinga.</p>
+<p class="step"><a href="<?php echo esc_attr( $step_1 ); ?>" class="button button-large"><?php echo 'Nastavi'; ?></a></p>
+    <?php
+    brendy_install_footer();
+    exit;
+}
+
+/** Intercept the exact database installer before the official controller handles its request. */
 function brendy_install_database_request_guard() {
-    if ( ! defined( 'WP_SETUP_CONFIG' ) || ! WP_SETUP_CONFIG || ! brendy_install_database_script( $_SERVER['SCRIPT_FILENAME'] ?? '', ABSPATH ) ) { return; }
+    if ( ! brendy_install_database_script( $_SERVER['SCRIPT_FILENAME'] ?? '', ABSPATH ) ) { return; }
     nocache_headers();
     header( 'Referrer-Policy: no-referrer' );
+    if ( brendy_install_config_exists( ABSPATH ) ) {
+        wp_die( 'Konfiguracija baze već postoji. Postojeće datoteke i podatke nemojte brisati. Prije izmjena izradite sigurnosnu kopiju. <a href="install.php">Provjerite stanje instalacije</a>.', 'Brendy:CMS', array( 'response' => 409 ) );
+    }
+    if ( ! defined( 'WP_SETUP_CONFIG' ) || ! WP_SETUP_CONFIG ) { return; }
     $status = brendy_install_database_request_status( $_SERVER['REQUEST_METHOD'] ?? '', $_GET, $_REQUEST, $_POST );
     if ( 200 !== $status ) {
         if ( 405 === $status ) { header( 'Allow: POST' ); }
@@ -428,4 +510,5 @@ function brendy_install_database_request_guard() {
         header( 'X-Brendy-Database-Validation: service' );
         brendy_install_configure_database( $_REQUEST['language'] ?? '' );
     }
+    brendy_install_database_view( $_GET['step'] ?? '-1', $_REQUEST['language'] ?? ( $GLOBALS['wp_local_package'] ?? '' ) );
 }

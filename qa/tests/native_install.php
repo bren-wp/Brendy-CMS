@@ -30,9 +30,8 @@ function check($b,$s){global $n;if(!$b)throw new RuntimeException('FAIL '.$s);ec
 // Exercise actual controller view functions, not a separately recreated mock form. DB and translation functions are isolated stubs.
 $i=file_get_contents(ABSPATH.'wp-admin/install.php');$s=file_get_contents(ABSPATH.'wp-admin/setup-config.php');
 $a=strpos($i,'function display_header(');$b=strpos($i,'// Let\'s check to make sure WP isn\'t already installed.',$a);eval(substr($i,$a,$b-$a));
-$a=strpos($s,'<form method="post" action="setup-config.php?step=2">');$b=strpos($s,'</form>',$a)+strlen('</form>');
-$autofocus='';$_GET=[];$_POST=[];
-ob_start();brendy_install_header('Postavljanje baze podataka');echo '<h1>Postavljanje veze s bazom</h1>';eval('?>'.substr($s,$a,$b-$a));brendy_install_footer();$db=ob_get_clean();
+$_GET=[];$_POST=[];
+ob_start();brendy_install_database_form($language);$db=ob_get_clean();
 $_REQUEST=['language'=>'hr'];$_POST=['weblog_title'=>'Test <script>alert(1)</script>','user_name'=>'qa-admin','admin_email'=>'qa@example.test'];
 ob_start();display_header();display_setup_form('Lozinke se ne podudaraju.');brendy_install_native_credit();echo '</body></html>';$install=ob_get_clean();
 foreach(['database'=>$db,'site'=>$install] as $name=>$html){
@@ -59,6 +58,6 @@ check(brendy_install_local_language('',[])==='','missing local translation fallb
 check(brendy_install_password_valid('')&&brendy_install_password_valid('123456789012'),'generated or 12-character password accepted');
 check(!brendy_install_password_valid('short')&&!brendy_install_password_valid(str_repeat('č',6)),'short ASCII and Unicode passwords rejected');
 check(brendy_install_password_valid(str_repeat('č',12)),'Unicode character count');
-check(str_contains($i,'wp_print_scripts(')&&str_contains($i,'wp_admin_css(')&&!str_contains($s,'wp_print_scripts(')&&!str_contains($s,'wp_admin_css('),'native site dependencies retained and database bootstrap independent');
+check(str_contains($i,'wp_print_scripts(')&&str_contains($i,'wp_admin_css(')&&str_contains($s,'wp_admin_css(')&&!str_contains($db,'<script')&&!str_contains($db,'rel="stylesheet"'),'native site dependencies retained and database bootstrap independent');
 check(str_contains(file_get_contents(ABSPATH.'wp-content/mu-plugins/brendy-cms/brendy-install.php'),'brendy_install_password_valid( $password )'),'MU-plugin enforces server password minimum');
 echo "TOTAL $n\n";
