@@ -2,6 +2,39 @@
 
 Verzija ostaje 2.0.2 do stvarne produkcijske verifikacije. Nastaviti iz posljednje konsolidirane distribucije, bez prepisivanja korisničkih podataka. Primarni jezik je hrvatski. Izvorni Brendy:CMS by Brendigo identitet 1:1, Powered by Brendigo, https://brendigo.com.
 
+## OBVEZNO PRAVILO — isključivo prezentacijski white-label razvoj
+
+**Ovo je najviši trajni kriterij opsega razvoja. Primjenjuje se na svaki commit, pull request, automatiziranog agenta i izdanje. U slučaju sukoba s ranijim zahtjevom za native zamjenom ili novom funkcionalnošću, ovo pravilo ima prednost.**
+
+Brendy:CMS je originalno brendirano korisničko sučelje nad kompatibilnom WordPress jezgrom, a ne neovisna zamjena njezinih funkcionalnih mehanizama.
+
+### Dopuštene izmjene
+
+- Originalni Brendy:CMS by Brendigo brending: logotip, favicon, naziv, ikone, tipografija, paleta boja, Powered by Brendigo i službena poveznica https://brendigo.com.
+- Poboljšanje dizajna, čitljivosti, pristupačnosti i mobilnog prikaza svih postojećih administracijskih zaslona, stranica, podstranica, izbornika, kartica, tablica, obrazaca, dijaloga i obavijesti.
+- Bolji raspored, grupiranje, hijerarhija i navigacija postojećih opcija; preimenovanje prezentacijskih oznaka, hrvatska lokalizacija korisničkog sučelja i vizualno usklađivanje postojećih postupaka.
+- Originalni dizajn isporučene zadane teme Brendy:Starter, uključujući izgled zaglavlja, podnožja, predložaka, stranica i podstranica. Očuvati standardne ugovore teme, template hierarchy, hookove i podršku za blokove. Ne mijenjati korisnikovu aktivnu vanjsku temu niti njezine datoteke.
+- Uklanjanje nepotrebnih **vizualnih** elemenata, stock promotivnih poveznica, vijesti, događanja i javnog kataloga iz standardne navigacije. Funkcionalne, sigurnosne, pravne i kompatibilne opcije ostaju dostupne; po potrebi ih grupirati u napredni prikaz. Ne uklanjati tehničke API-je kataloga, nadogradnji ili ovisnosti koje koriste integracije.
+- Isključivo potrebne prezentacijske prilagodbe PHP predložaka, CSS-a, JavaScripta i lokalizacije, uz očuvanje izvornog izvršavanja funkcionalnih radnji. Dopušteni su testovi, dokumentacija i ažuriranje manifesta integriteta koji prate dopuštene izmjene.
+
+### Zabranjene izmjene bez izričitog novog odobrenja vlasnika
+
+- Zamjena, prepisivanje ili fork funkcionalnih mehanizama jezgre radi brendiranja; uvođenje novih alternativnih instalacijskih, autentikacijskih, podatkovnih, uređivačkih, paketnih, sinkronizacijskih, update ili rollback mehanizama. Postojeće funkcionalne mehanizme ne uklanjati.
+- Mijenjanje javnih ili internih WordPress ugovora, naziva funkcija, klasa, hookova, REST ruta, XML-RPC metoda, AJAX akcija, nonceova, ovlasti, identifikatora, tablica baze, formata pohrane, strukture datoteka ili selektora potrebnih integracijama.
+- Mijenjanje poslovne logike, sigurnosnih ograničenja, registracije, autentikacije, dozvola, obrade podataka, ažuriranja i standardnih postupaka tema/dodataka samo radi drugačijeg izgleda.
+- Izmjena izvornog koda vanjskih tema i dodataka, njihovih postavki, vlastitih zaslona ili korisničkih podataka. Prezentacijski okvir administracije smije se vizualno uskladiti, ali ne smije narušiti njihov sadržaj, kontrole ili izvršavanje.
+- Uklanjanje funkcionalne opcije samo zato što je nepotrebna u čistoj instalaciji. Prije skrivanja provjeriti ovisnosti, ovlasti, pristupačnost i mogućnost korištenja s vanjskim temama/dodacima. Kod nejasne namjene opciju zadržati.
+- Skrivanje licencnih napomena, autorskih prava, sigurnosnih upozorenja, grešaka, oporavka ili tehnički potrebne atribucije. Ne tvrditi da tehničko podrijetlo sustava nije moguće detektirati.
+
+### Obvezna kontrola prije svakog commita i spajanja
+
+1. Provjeriti da svaka izmijenjena datoteka i svaka promjena pripada dopuštenom opsegu. Posebno provjeriti da prezentacijska izmjena ne mijenja izvršavanje postojećih radnji.
+2. Usporediti ponašanje prije i poslije izmjene: ovlasti, nonce, podaci, standardni obrasci, akcije, hookovi, REST/API i učitavanje resursa.
+3. Testirati čistu instalaciju te originalne ZIP pakete klasičnih, blokovskih i child tema, dodatke s vlastitim administracijskim zaslonima i WooCommerce. Ostale kompatibilnosti navoditi samo uz stvarnu provjeru.
+4. Testirati raspored svih izmijenjenih zaslona na desktopu, tabletu i mobitelu te tipkovnicu, fokus i pristupačnost.
+5. U opisu PR-a navesti promjene dizajna, skrivene elemente, očuvane funkcionalnosti, dokaze testiranja i preostala ograničenja. Ne spajati promjenu koja izlazi iz ovog opsega; ranije nezavršene funkcionalne izmjene u otvorenom PR-u zasebno pregledati prije spajanja.
+6. CI mora uspješno završiti na aktualnom head commitu. Svih 24 trajna produkcijska kriterija ostaju obvezne provjere, ali nisu dopuštenje za funkcionalni redizajn jezgre. Kriteriji s nazivom Native ili Complete ostvaruju se očuvanjem standardnih mehanizama i njihovim prezentacijskim usklađivanjem. Ako kriterij zahtijeva funkcionalnu izmjenu izvan dopuštenog opsega, evidentirati blokadu i ne implementirati bez posebnog odobrenja.
+
 ## Arhitektura i kompatibilnost
 
 Zadržati izvornu WordPress jezgru i njezine javne PHP API-je, hookove, REST ugovore, shemu baze, predloške, učitavanje resursa, sigurnosne nadogradnje i GPL/autorske obavijesti. Brendy:Starter mora biti stvarna kompatibilna tema; šest Brendy dodataka moraju biti stvarni kompatibilni dodaci. Uvoz klasičnih, blokovskih i child tema te vlastitih i vanjskih ZIP dodataka bez prepravljanja izvornog koda. Brendy:Shop je opcionalna integracija WooCommerce mehanizma; deaktivacija ne smije brisati podatke. Očuvati sigurnosne kontrole, a sukobe s kompatibilnošću jasno dokumentirati. Ne jamčiti univerzalnu kompatibilnost niti tehničku neprepoznatljivost bez dokaza. Ne skrivati obvezne licencne obavijesti.
@@ -11,7 +44,7 @@ Zadržati izvornu WordPress jezgru i njezine javne PHP API-je, hookove, REST ugo
 Funkcionalna kompatibilnost s WordPress temama i dodacima ima prednost nad uklanjanjem svakog vizualnog ili tehničkog traga WordPressa. Zadržati originalni Brendy identitet i poboljšavati dizajn svih zaslona bez uklanjanja standardnih funkcija, kontekstualne pomoći, opcija, ovisnosti ili radnih tokova samo radi brendiranja. Dopušteni su prepoznatljivi standardni elementi i izvorni nazivi gdje olakšavaju kompatibilnost, razumijevanje ili održavanje. Ne zamjenjivati jezgru vlastitom imitacijom niti uvoditi nestandardne zahtjeve za razvoj tema/dodataka.
 
 - Originalni Brendy:CMS by Brendigo dizajn na instalaciji, prijavi, oporavku lozinke, svim administracijskim zaslonima, navigaciji, izbornicima, kategorijama, postavkama, dijalozima, obavijestima, alatima, sistemskoj e-pošti i javnoj zadanoj temi.
-- Uklanjati nepotrebne identifikatore platforme iz javnog HTML-a, CSS-a, JavaScripta, URL-ova, HTTP zaglavlja i discovery metapodataka pomoću usko ograničenih, reverzibilnih kompatibilnih adaptera. Ne mijenjati korisnički sadržaj, API ugovore, CSS/JS selektore o kojima ovise integracije, sigurnosne kontrole, licencne obavijesti ili autorska prava.
+- Uklanjati samo nepotrebne vizualne identifikatore platforme iz korisničkog sučelja, bez novih izmjena tehničkih URL-ova, HTTP zaglavlja, discovery mehanizama i API-ja radi brendiranja. Ne mijenjati korisnički sadržaj, API ugovore, CSS/JS selektore o kojima ovise integracije, sigurnosne kontrole, licencne obavijesti ili autorska prava.
 - Izvorni WP hookovi, predlošci, REST rute, autentikacija, standardi razvoja, struktura direktorija i baza ostaju dostupni gdje su tehnički potrebni. Uvezene klasične, blokovske i child teme te dodaci instaliraju se iz originalnog ZIP-a, bez prerade. Njihovi vlastiti izbornici, postavke, ovisnosti i ažuriranja moraju biti funkcionalni.
 - Brendy:Starter i šest Brendy dodataka moraju biti standardna kompatibilna tema i dodaci. Brendy:Shop ostaje opcionalna kompatibilna integracija, ne zamjena jezgre trgovine.
 - Za svaku izmjenu brendiranja testirati čistu instalaciju i instalaciju s vanjskom temom/dodatkom. Testirati javni izvor, stvarno učitavanje resursa, autorizaciju i funkcionalne tokove. Kada se brendiranje i kompatibilnost sukobe, očuvati sigurnost, podatke i funkcionalnost te dokumentirati preostali identifikator. Ne proglašavati nemogućnost tehničke detekcije ili univerzalnu kompatibilnost bez dokaza.
@@ -25,7 +58,7 @@ Funkcionalna kompatibilnost s WordPress temama i dodacima ima prednost nad uklan
 
 ## Standardna funkcionalna kompatibilnost
 
-Brendy:CMS mora raditi nakon instalacije bez posebnih razvojnih adaptera za standardne WordPress teme i dodatke. White-label identitet ne smije ograničavati standardne korisničke uloge, autentifikaciju, provjere ovlasti ni javne razvojne API-je. Administratorske funkcije i dalje zahtijevaju odgovarajuće ovlasti. Postojeće račune i podatke ne mijenjati pri usklađivanju. Preostala ograničenja registracije, komentara, XML-RPC i trgovine dokumentirati i uklanjati kroz stvarne kompatibilne testove, bez zaobilaženja sigurnosnih provjera.
+Brendy:CMS mora raditi nakon instalacije bez posebnih razvojnih adaptera za standardne WordPress teme i dodatke. White-label identitet ne smije ograničavati standardne korisničke uloge, autentifikaciju, provjere ovlasti ni javne razvojne API-je. Administratorske funkcije i dalje zahtijevaju odgovarajuće ovlasti. Postojeće račune i podatke ne mijenjati pri usklađivanju. Preostala funkcionalna ograničenja registracije, komentara, XML-RPC i trgovine dokumentirati i testirati. Ispravke izvan prezentacijskog opsega zahtijevaju posebno odobrenje vlasnika.
 
 ## 24 trajna produkcijska kriterija
 
@@ -56,4 +89,4 @@ Brendy:CMS mora raditi nakon instalacije bez posebnih razvojnih adaptera za stan
 
 ## Verifikacija
 
-Obvezno stvarno testirati novu instalaciju, autentikaciju, MariaDB/MySQL, Apache, PHP, uvoz i aktivaciju tema i dodataka, Brendy:Shop, vizualni editor, backup/restore, sigurnost, javni HTML/CSS/JS/API i distribucijski integritet. Sačuvati kompatibilne operacije dok native zamjena nije funkcionalna. Ne uklanjati sigurnosne kontrole, ne simulirati prolaz testova, ne objavljivati stabilno izdanje uz otvorene kriterije. Razvoj kroz jedan aktivni razvojni PR nakon početnog uvoza; CI mora potvrditi aktualni head. Ne uvoditi automatske dependency PR-ove. README za korisnike mora sadržavati samo stvarne funkcionalnosti i stvarne snimke zaslona na hrvatskom.
+Obvezno stvarno testirati novu instalaciju, autentikaciju, MariaDB/MySQL, Apache, PHP, uvoz i aktivaciju tema i dodataka, Brendy:Shop, vizualni editor, backup/restore, sigurnost, javni HTML/CSS/JS/API i distribucijski integritet. Trajno sačuvati kompatibilne operacije i standardne funkcionalne mehanizme; native označava originalni izgled i raspored, ne zamjenu izvršavanja. Ne uklanjati sigurnosne kontrole, ne simulirati prolaz testova, ne objavljivati stabilno izdanje uz otvorene kriterije. Razvoj kroz jedan aktivni razvojni PR nakon početnog uvoza; CI mora potvrditi aktualni head. Ne uvoditi automatske dependency PR-ove. README za korisnike mora sadržavati samo stvarne funkcionalnosti i stvarne snimke zaslona na hrvatskom.
