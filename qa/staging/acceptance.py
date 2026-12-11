@@ -340,6 +340,18 @@ def run():
                     require(page.locator('#comment-'+comment_id).count()==1,'AJAX reapproval persisted in approved queue')
                     public_page.reload(wait_until='domcontentloaded')
                     require(comment_text in public_page.locator('#comments').inner_text(),'AJAX reapproval restored public visibility')
+                    stage='responsive discussion acceptance'
+                    for width,height in ((320,700),(390,844),(768,1024),(1280,800)):
+                        public_page.set_viewport_size({'width':width,'height':height})
+                        public_page.locator('#comments').wait_for(state='visible')
+                        require(public_page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"),'discussion page has no horizontal overflow '+str(width))
+                        for selector in ('#comments','#commentform','#comment','#author','#email','#submit'):
+                            field=public_page.locator(selector)
+                            require(field.count()==1 and field.is_visible(),'discussion control visible '+selector+' '+str(width))
+                            rect=field.bounding_box()
+                            require(rect is not None and rect['x']>=-1 and rect['x']+rect['width']<=width+1,'discussion control fits viewport '+selector+' '+str(width))
+                        require(public_page.locator('#comment').evaluate("(e)=>!!e.labels && e.labels.length>0"),'comment input has accessible label '+str(width))
+                    public_page.set_viewport_size({'width':1280,'height':800})
                     stage='native REST access preference and core permission boundaries'
                     endpoint='wp/v2/comments/'+comment_id
                     response=public.request.get(urljoin(base,'api/'+endpoint))
@@ -397,6 +409,38 @@ def run():
                     except Fault as fault:
                         denied=fault.faultCode==403
                     require(denied,'XML-RPC rejects incorrect credentials')
+                    stage='XML-RPC remote draft and subscriber capability boundaries'
+                    remote_title='Brendy QA remote '+secrets.token_hex(5)
+                    response=rpc_call('remote-api','wp.newPost',(0,signup_login,member_password,{'post_type':'post','post_status':'draft','post_title':remote_title}))
+                    denied=False
+                    try:
+                        rpc_loads(response.text())
+                    except Fault as fault:
+                        denied=fault.faultCode in (401,403)
+                    require(denied,'XML-RPC subscriber cannot create posts')
+                    response=rpc_call('remote-api','wp.newPost',(0,user,password,{'post_type':'post','post_status':'draft','post_title':remote_title,'post_content':'Brendy QA remote draft'}))
+                    require(response.status==200,'XML-RPC draft creation transport succeeds')
+                    remote_id=str(rpc_loads(response.text())[0][0])
+                    require(remote_id.isdigit() and int(remote_id)>0,'XML-RPC creates real draft ID')
+                    response=rpc_call('xmlrpc.php','wp.getPost',(0,user,password,int(remote_id)))
+                    record=rpc_loads(response.text())[0][0]
+                    require(record.get('post_status')=='draft' and record.get('post_title')==remote_title,'XML-RPC draft persisted through alternate endpoint')
+                    response=rpc_call('remote-api','wp.editPost',(0,user,password,int(remote_id),{'post_title':remote_title+' updated','post_content':'Brendy QA remote updated'}))
+                    require(rpc_loads(response.text())[0][0] is True,'XML-RPC draft edit accepted')
+                    response=rpc_call('xmlrpc.php','wp.getPost',(0,user,password,int(remote_id)))
+                    record=rpc_loads(response.text())[0][0]
+                    require(record.get('post_status')=='draft' and record.get('post_title')==remote_title+' updated' and record.get('post_content')=='Brendy QA remote updated','XML-RPC draft update persisted without publication')
+                    response=public.request.get(urljoin(base,'?p='+remote_id))
+                    require(response.status==404,'remote draft remains private to anonymous visitor')
+                    response=rpc_call('remote-api','wp.editPost',(0,signup_login,member_password,int(remote_id),{'post_title':'Unauthorized change'}))
+                    denied=False
+                    try:
+                        rpc_loads(response.text())
+                    except Fault as fault:
+                        denied=fault.faultCode in (401,403)
+                    require(denied,'XML-RPC subscriber cannot edit administrator draft')
+                    response=rpc_call('remote-api','wp.getPost',(0,user,password,int(remote_id)))
+                    require(rpc_loads(response.text())[0][0].get('post_title')==remote_title+' updated','denied XML-RPC edit leaves draft intact')
                     workspace('settings')
                     rpc_form=page.locator('form:has(input[name=group][value=rpc])')
                     require(rpc_form.locator('select[name=brendy_xmlrpc_enabled]').input_value()=='1','XML-RPC preference persisted')
