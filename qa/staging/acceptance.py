@@ -66,6 +66,29 @@ def run():
             response=page.goto(urljoin(base,path),wait_until='domcontentloaded',timeout=90000)
             if not response or response.status>=400: raise AssertionError('Unexpected HTTP status')
         def form(action): return page.locator(f'form:has(input[name="action"][value="{action}"])')
+        def login_state():
+            # Only fixed categories and boolean flags. No URLs, query strings,
+            # cookie values, form data, error text or account identifiers.
+            path=urlsplit(page.url).path
+            action=parse_qs(urlsplit(page.url).query).get('action',[])
+            return {'route':'login' if path in ('/login','/wp-login.php') else 'admin' if path.startswith(('/admin/','/wp-admin/')) else 'other',
+                    'email_confirmation':action==['confirm_admin_email'],
+                    'login_form':page.locator('#loginform').count()==1,
+                    'login_error':page.locator('#login_error').count()>0,
+                    'workspace':page.locator('.b-app').count()>0,
+                    'session_cookie':any(c['name'].startswith('brendy_session_') for c in ctx.cookies()),
+                    'admin_cookie':any(c['name'].startswith(('brendy_auth_','brendy_secure_')) for c in ctx.cookies())}
+        def authenticated_admin_landing():
+            page.wait_for_load_state('domcontentloaded')
+            state=login_state();print('LOGIN state:',json.dumps(state,sort_keys=True),flush=True)
+            if state['email_confirmation']:
+                require(state['session_cookie'],'admin email confirmation follows authenticated session')
+                require(page.locator('.admin-email-confirm-form .admin-email__details strong').filter(has_text='qa@example.invalid').count()==1,'correct disposable administrator email displayed')
+                page.locator('#correct-admin-email').click();page.wait_for_load_state('domcontentloaded')
+                state=login_state();print('LOGIN confirmed state:',json.dumps(state,sort_keys=True),flush=True)
+            require(state['session_cookie'] and state['admin_cookie'],'successful native login issues both session and admin cookies')
+            require(state['route']=='admin' and not state['login_form'],'successful login navigates to administration')
+            page.locator('.b-app').wait_for(timeout=20000)
         def workspace(module):
             go('admin/admin.php?page=brendy-'+module);page.locator('.b-app').wait_for()
             require(page.locator('.b-main h1').count()==1,'workspace '+module)
@@ -88,7 +111,11 @@ def run():
             go('admin/admin.php?page=brendy-notifications');require(page.locator('#loginform').count()==1 and page.locator('.b-app').count()==0,'anonymous notification center requires login')
             stage='recovery public views';go('login?action=lostpassword');require(page.locator('#lostpasswordform').count()==1,'native recovery request');go('login?action=resetpass');require(page.locator('#lostpasswordform').count()==1,'missing recovery token rejected');go('login?checkemail=confirm');require('Provjerite e-poštu' in page.locator('.brendy-access-title').inner_text(),'native recovery confirmation');go('login');
             stage='invalid credentials';page.locator('#user_login').fill(user);page.locator('#user_pass').fill('wrong-'+secrets.token_hex(8));page.locator('#brendy-submit, #wp-submit').click();page.wait_for_load_state('domcontentloaded');require(page.locator('#loginform').count()==1,'incorrect password denied')
-            stage='valid credentials';page.locator('#user_login').fill(user);page.locator('#user_pass').fill(password);page.locator('#brendy-submit, #wp-submit').click();page.locator('.b-app').wait_for(timeout=60000);require(any(c['name'].startswith('brendy_session_') for c in ctx.cookies()),'real administrator session cookie')
+            stage='valid credentials';page.locator('#user_login').fill(user);page.locator('#user_pass').fill(password)
+            require(page.locator('#loginform [name=log]').count()==1 and page.locator('#loginform [name=pwd]').count()==1,'native credential fields retained')
+            require(urlsplit(urljoin(page.url,page.locator('#loginform').get_attribute('action'))).netloc==u.netloc,'native login posts to disposable origin')
+            page.locator('#brendy-submit, #wp-submit').click();authenticated_admin_landing()
+            require(any(c['name'].startswith('brendy_session_') for c in ctx.cookies()),'real administrator session cookie')
             stage='canonical workspace branding'
             mark=page.locator('.b-brand .b-mark img')
             page.wait_for_function("() => { const e=document.querySelector('.b-brand .b-mark img'); return e && e.complete && e.naturalWidth>0; }")
@@ -663,7 +690,7 @@ def run():
             page.locator('#resetpassform :is(button,input)[type=submit]').click();page.wait_for_load_state('domcontentloaded');require(page.locator('#resetpassform').count()==0,'reset form closed after password change')
             stage='reset replay';go(link);require(page.locator('#lostpasswordform').count()==1 and page.locator('#resetpassform').count()==0,'used recovery key rejected')
             stage='old password rejected';go('login');page.locator('#user_login').fill(user);page.locator('#user_pass').fill(password);page.locator('#brendy-submit, #wp-submit').click();page.wait_for_load_state('domcontentloaded');require(page.locator('#loginform').count()==1,'previous password denied')
-            stage='new password authentication';page.locator('#user_login').fill(user);page.locator('#user_pass').fill(new_password);page.locator('#brendy-submit, #wp-submit').click();page.locator('.b-app').wait_for(timeout=60000);require(any(c['name'].startswith('brendy_session_') for c in ctx.cookies()),'new password creates real administrator session');page.locator('.b-sidefoot a').first.click();page.wait_for_load_state('domcontentloaded');go('admin/');require(page.locator('#loginform').count()==1,'final logout invalidates administrator session')
+            stage='new password authentication';page.locator('#user_login').fill(user);page.locator('#user_pass').fill(new_password);page.locator('#brendy-submit, #wp-submit').click();authenticated_admin_landing();require(any(c['name'].startswith('brendy_session_') for c in ctx.cookies()),'new password creates real administrator session');page.locator('.b-sidefoot a').first.click();page.wait_for_load_state('domcontentloaded');go('admin/');require(page.locator('#loginform').count()==1,'final logout invalidates administrator session')
             stage='email identity';require(sender_branded(raw),'clean installation uses branded default sender')
             print('FUNCTIONAL STAGING SCENARIOS PASSED (not full security acceptance).',flush=True)
             return 0

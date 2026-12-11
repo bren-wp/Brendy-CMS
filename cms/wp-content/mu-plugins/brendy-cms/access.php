@@ -269,3 +269,21 @@ function brendy_secure_login_alias( $redirect, $site_url, $secure ) {
 add_filter( 'login_redirect', static function ( $redirect, $requested, $user ) {
     return $user instanceof WP_User ? brendy_secure_login_alias( $redirect, get_option( 'siteurl' ), force_ssl_admin() || get_user_option( 'use_ssl', $user->ID ) ) : $redirect;
 }, 20, 3 );
+
+
+// The existing dashboard presentation already directs plain administrator visits
+// to the Brendy workspace. Resolve that exact destination on successful login,
+// before core's admin-email confirmation and safe redirect. Preserve deep links,
+// network/site selection, interim login, reauthentication and other user roles.
+function brendy_plain_login_destination( $redirect, $requested, $admin, $workspace, $eligible ) {
+    if ( ! $eligible || ! is_string( $redirect ) || ! is_string( $requested ) ) { return $redirect; }
+    $defaults = array( '', 'wp-admin/', $admin, rtrim( $admin, '/' ) );
+    return in_array( $redirect, $defaults, true ) && in_array( $requested, $defaults, true ) ? $workspace : $redirect;
+}
+add_filter( 'login_redirect', static function ( $redirect, $requested, $user ) {
+    if ( ! $user instanceof WP_User || ! user_can( $user->ID, 'manage_options' ) || is_multisite()
+        || isset( $_REQUEST['interim-login'] ) || isset( $_REQUEST['customize-login'] )
+        || ! empty( $_REQUEST['reauth'] ) || wp_is_recovery_mode()
+        || ! function_exists( 'brendy_workspace_url' ) ) { return $redirect; }
+    return brendy_plain_login_destination( $redirect, $requested, admin_url(), brendy_workspace_url(), true );
+}, 15, 3 );

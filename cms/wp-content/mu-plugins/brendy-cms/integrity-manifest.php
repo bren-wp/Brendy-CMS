@@ -712,7 +712,7 @@ return array( 'version' => '2.0.2', 'files' => array(
     'wp-content/languages/themes/twentytwentythree-hr.mo' => array( 'size' => 7600, 'sha256' => '7f441d0fda78bd8598e94f09423e2cd5d9fac0a0efe001bf714754d3aa4355f5' ),
     'wp-content/languages/themes/twentytwentythree-hr.po' => array( 'size' => 11944, 'sha256' => '0c9cd178ca56d9534d646e342e8c44abaa003197996608a9a9ee2512d90aa066' ),
     'wp-content/mu-plugins/brendy-cms.php' => array( 'size' => 1552, 'sha256' => '020f2eb9dc311adc860e575223542264dd7b9ee22e5242626ece6548c8030e0f' ),
-    'wp-content/mu-plugins/brendy-cms/access.php' => array( 'size' => 15589, 'sha256' => 'b54068307fb42159f5ab8355fec7aa7daea6bc300ac7b63450dfe542eae9bf2b' ),
+    'wp-content/mu-plugins/brendy-cms/access.php' => array( 'size' => 16846, 'sha256' => '5c2905e26ca00643ed69802eaefd043d344bf949047d1909a7c3d967861521ce' ),
     'wp-content/mu-plugins/brendy-cms/administration.php' => array( 'size' => 17295, 'sha256' => 'd1407dce2546757aa913bf3e2a7ae2ce224607257e85dbeee428dd4496963ccf' ),
     'wp-content/mu-plugins/brendy-cms/backup-encryption.php' => array( 'size' => 22551, 'sha256' => '95a8d6b7564cc6310ec3c28eb8f3d1777148aa4e56e88dd886160cf86781174f' ),
     'wp-content/mu-plugins/brendy-cms/backup-engine.php' => array( 'size' => 27480, 'sha256' => '9b6da1e3fa291e3d442d9a234698b2d71c3ab00a70add621398072375700ce76' ),

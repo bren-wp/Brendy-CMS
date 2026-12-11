@@ -48,4 +48,11 @@ check(brendy_secure_login_alias('http://other.test/site/admin/','https://example
 check(brendy_secure_login_alias('http://example.test/site/admin/','https://example.test/site',false)==='http://example.test/site/admin/','nonsecure policy unchanged');
 check(brendy_secure_login_alias('/site/admin/?x=1','https://example.test/site',true)==='https://example.test/site/admin/?x=1','same-site relative admin upgraded');
 check(brendy_secure_login_alias('http://example.test/site/admin-other/','https://example.test/site',true)==='http://example.test/site/admin-other/','unrelated paths untouched');
+$admin_url='https://example.test/site/admin/';$workspace_url=$admin_url.'admin.php?page=brendy-overview';
+check(brendy_plain_login_destination($admin_url,'',$admin_url,$workspace_url,true)===$workspace_url,'default successful administrator login targets existing workspace');
+check(brendy_plain_login_destination($admin_url,$admin_url,$admin_url,$workspace_url,true)===$workspace_url,'explicit plain dashboard login targets workspace');
+check(brendy_plain_login_destination($admin_url,$admin_url,$admin_url,$workspace_url,false)===$admin_url,'ineligible account keeps native destination');
+check(brendy_plain_login_destination($admin_url.'profile.php',$admin_url.'profile.php',$admin_url,$workspace_url,true)===$admin_url.'profile.php','deep link preserved');
+check(brendy_plain_login_destination($admin_url,$admin_url.'?action=example',$admin_url,$workspace_url,true)===$admin_url,'explicit requested query not discarded');
+check(brendy_plain_login_destination('https://other.test/admin/','',$admin_url,$workspace_url,true)==='https://other.test/admin/','third-party destination not rewritten');
 echo "TOTAL $n\n";

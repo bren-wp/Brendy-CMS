@@ -49,4 +49,20 @@ check(m.compatibility_marker_hits('api/','{}','<https://other.test/api/>; rel="h
 check(m.compatibility_marker_hits('','',native_link,'text/html',base),'REST exception restricted to REST responses')
 check(m.compatibility_marker_hits('api/','{"text":"WordPress"}',native_link,'application/json',base),'REST body branding still checked')
 
+check(m.expected_response('login?checkemail=confirm',200,'<h2>Brendy:CMS Provjerite e-poštu</h2><form id="language-switcher"></form>','text/html'),'native language switcher retained on confirmation')
+check(not m.expected_response('login?checkemail=confirm',200,'<h2>Brendy:CMS Provjerite e-poštu</h2><form id="loginform"></form>','text/html'),'credential form still rejected on confirmation')
+native_login='<body class="login wp-core-ui brendy-access"><h2>Brendy:CMS</h2><form id="loginform" action="/wp-login.php"><label>Lozinka</label></form><script>/* wp-admin */</script></body>'
+check(not m.compatibility_marker_hits('login',native_login,'','text/html',base),'native technical selectors allowed on branded login')
+check(m.compatibility_marker_hits('login',native_login.replace('Lozinka','WordPress'),'','text/html',base),'visible stock brand remains rejected')
+check(m.compatibility_marker_hits('login',native_login,'x-pingback','text/html',base),'native login does not exempt security headers')
+check(m.compatibility_marker_hits('login',native_login.replace(' brendy-access',''),'','text/html',base),'unbranded native response remains rejected')
+check(m.compatibility_marker_hits('',native_login,'','text/html',base),'login-only compatibility policy')
+import tempfile
+with tempfile.TemporaryDirectory() as tmp:
+ source=Path(tmp); asset=source/'wp-admin/css/login.css';asset.parent.mkdir(parents=True);asset.write_text('.wp-core-ui{}',encoding='utf-8')
+ check(m.checked_core_asset(base+'admin/css/login.css',base,'.wp-core-ui{}',source) is True,'exact native served bytes verified')
+ check(m.checked_core_asset(base+'admin/css/login.css',base,'.wp-core-ui{bad}',source) is False,'modified native resource rejected')
+ check(m.checked_core_asset(base+'admin/css/missing.css',base,'',source) is False,'missing native resource rejected')
+ check(m.checked_core_asset('https://other.test/admin/css/login.css',base,'.wp-core-ui{}',source) is None,'foreign resource not exempt')
+ check(m.checked_core_asset(base+'admin/css/../login.css',base,'.wp-core-ui{}',source) is None,'traversal not exempt')
 print('TOTAL',n)

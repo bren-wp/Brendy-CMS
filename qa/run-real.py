@@ -99,7 +99,7 @@ def main():
                 if result.stdout.splitlines()!=['1\t00FF0A\tC48DC487','2\tNULL\t']: raise RuntimeError('CLI restored values differ.')
                 print('PASS native database restore CLI, active database guard, maintenance guard, repeat import refusal and exact row values',flush=True)
                 print('REAL BACKUP: export, encrypted round trip, private media stage and transactional import into an empty separate MariaDB schema passed.',flush=True);backup=0
-            branding=subprocess.run([sys.executable,str(HERE/'http-check.py'),env['BRENDY_QA_URL']],env=env,timeout=300).returncode
+            branding=subprocess.run([sys.executable,str(HERE/'http-check.py'),env['BRENDY_QA_URL'],'--source',str(a.source.resolve() if a.source else site)],env=env,timeout=300).returncode
             return int(bool(functional or branding or backup))
         except (subprocess.CalledProcessError,subprocess.TimeoutExpired,RuntimeError):print('FAIL: Docker build, staging ili scenarij nije završio.');return 1
         finally:
