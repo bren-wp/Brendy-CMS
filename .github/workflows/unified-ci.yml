@@ -76,3 +76,15 @@ jobs:
           printf 'BRENDY_QA_COMMERCE_ZIP=%s\nBRENDY_QA_COMMERCE_SHA256=%s\n' "$zip" "$digest" >> "$GITHUB_ENV"
       - name: Real isolated Apache and MariaDB acceptance including commerce
         run: .venv/bin/python qa/run-real.py --source cms --commerce-zip "$BRENDY_QA_COMMERCE_ZIP" --commerce-sha256 "$BRENDY_QA_COMMERCE_SHA256"
+
+  official-core-integrity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test independent comparison engine
+        run: python3 qa/tests/official_core.py
+      - name: Compare against official localized release
+        run: python3 qa/verify-official-core.py cms
