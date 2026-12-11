@@ -30,3 +30,29 @@
 .b-package-state{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-weight:600;white-space:nowrap}
 .b-package-state::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;flex-shrink:0}
 .b-package-state.is-active{color:var(--accent-dark)}
+
+/* Responsive Brendy workspace hierarchy. Keep form controls, action order and DOM identifiers. */
+body.b-app .b-body,body.b-app .b-main,body.b-app .b-top,body.b-app .b-panel {min-width:0}
+body.b-app .b-sidebar {padding-block:20px}
+body.b-app .b-brand {padding-bottom:26px}
+body.b-app .b-sidebar nav {gap:3px}
+body.b-app .b-sidebar nav a {line-height:1.35;min-height:42px}
+body.b-app .b-sidebar nav a[aria-current] {box-shadow:inset 3px 0 #86e3d8}
+body.b-app .b-main {padding-top:clamp(24px,4vw,48px)}
+body.b-app .b-main > h1 {max-width:32ch;overflow-wrap:anywhere}
+body.b-app .b-panel {box-shadow:none;padding:clamp(16px,2.4vw,28px)}
+body.b-app .b-panel > h2 {padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:20px}
+body.b-app .b-field {min-width:0}
+body.b-app .b-field input,body.b-app .b-field select,body.b-app .b-field textarea {min-width:0;max-width:100%}
+body.b-app .b-actions > * {min-width:0;max-width:100%}
+body.b-app .b-tablewrap {max-width:100%}
+body.b-app .b-button {white-space:normal;overflow-wrap:anywhere}
+body.b-app .b-top > *,body.b-app .b-footer > * {min-width:0;overflow-wrap:anywhere}
+body.b-app .b-panel code {overflow-wrap:anywhere}
+@media(max-width:760px){
+    body.b-app .b-main {padding:24px 16px 36px}
+    body.b-app .b-top {min-height:64px;padding:12px 16px}
+    body.b-app .b-sidebar {width:min(252px,calc(100vw - 42px))}
+    body.b-app .b-panel > h2 {font-size:19px;margin-bottom:16px}
+    body.b-app .b-footer {padding-inline:16px}
+}

@@ -91,10 +91,7 @@ add_filter( 'show_admin_bar', 'brendy_frontend_toolbar_preference', 99 );
  * into an imported public theme or change its own form and typography styles. */
 function brendy_frontend_toolbar_style() {
     if ( ! is_admin_bar_showing() ) { return; }
-    // The existing toolbar handle is shared by imported themes. No admin CSS enters the public document.
-    $mark = json_encode( brendy_route_url( WPMU_PLUGIN_URL . '/brendy-cms/mark.svg' ), JSON_UNESCAPED_SLASHES | JSON_HEX_TAG );
-    if ( ! is_string( $mark ) ) { return; }
-    wp_add_inline_style( 'admin-bar', '#wpadminbar{background:#12243a}#wpadminbar #wp-admin-bar-wp-logo>.ab-item{font-weight:750;letter-spacing:-.03em;color:#e3fbfa}#wpadminbar #wp-admin-bar-wp-logo>.ab-item::before{content:"";display:inline-block;width:20px;height:20px;margin:0 6px 0 0;padding:0;vertical-align:middle;background:url(' . $mark . ') center/contain no-repeat}@media(min-width:783px){#wpadminbar #wp-admin-bar-wp-logo>.ab-item{padding:0 15px}}@media(max-width:782px){#wpadminbar #wp-admin-bar-wp-logo>.ab-item{font-size:0;text-align:center}#wpadminbar #wp-admin-bar-wp-logo>.ab-item::before{width:28px;height:28px;margin:0}}' );
+    wp_add_inline_style( 'admin-bar', '#wpadminbar{background:#12243a}#wpadminbar #wp-admin-bar-wp-logo>.ab-item{font-weight:750;letter-spacing:-.03em;color:#e3fbfa}#wpadminbar .brendy-toolbar-mark{display:inline-block;width:20px;height:20px;vertical-align:middle;margin-inline-end:6px;object-fit:contain}@media(min-width:783px){#wpadminbar #wp-admin-bar-wp-logo>.ab-item{padding:0 15px}}@media(max-width:782px){#wpadminbar .brendy-toolbar-mark{width:28px;height:28px;margin:0}#wpadminbar .brendy-toolbar-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}' );
 }
 add_action( 'wp_enqueue_scripts', 'brendy_frontend_toolbar_style', 99 );
 add_action( 'init', static function () {
@@ -123,7 +120,9 @@ add_filter( 'wp_headers', 'brendy_public_identity_headers', 99 );
 function brendy_brand_admin_toolbar( $bar ) {
     $brand = $bar->get_node( 'wp-logo' );
     if ( $brand ) {
-        $bar->add_node( array( 'id' => 'wp-logo', 'title' => 'Brendy:CMS', 'icon' => false, 'href' => admin_url(), 'meta' => array( 'menu_title' => 'Brendy:CMS', 'title' => 'Brendy:CMS' ) ) );
+        $mark = esc_url( brendy_route_url( WPMU_PLUGIN_URL . '/brendy-cms/mark.svg' ) );
+        $title = '<img class="brendy-toolbar-mark" src="' . $mark . '" width="20" height="20" alt="" style="vertical-align:middle;margin-inline-end:6px"> <span class="brendy-toolbar-label">Brendy:CMS</span>';
+        $bar->add_node( array( 'id' => 'wp-logo', 'title' => $title, 'icon' => false, 'href' => admin_url(), 'meta' => array( 'menu_title' => 'Brendy:CMS', 'title' => 'Brendy:CMS' ) ) );
         // Retain the core grouping node and third-party descendants; suppress only stock menu entries.
         $stock = array( 'about' => 'wp-logo', 'contribute' => 'wp-logo', 'wporg' => 'wp-logo-external', 'documentation' => 'wp-logo-external', 'learn' => 'wp-logo-external', 'support-forums' => 'wp-logo-external', 'feedback' => 'wp-logo-external' );
         $removed = array();

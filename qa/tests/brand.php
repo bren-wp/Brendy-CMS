@@ -53,6 +53,8 @@ check(!brendy_clean_public_theme(),'external must-use plugin triggers compatibil
 $removed=[];foreach(array_slice($hooks['init'],0,4) as $callback){$callback();}
 check($removed===[],'must-use integration retains discovery and runtime hooks');
 // Exercise the real node API, including partial updates and preserved extension children.
+define('WPMU_PLUGIN_URL','https://example.test:8443/site/wp-content/mu-plugins');
+function esc_url($url){return htmlspecialchars($url,ENT_QUOTES);}
 function wp_parse_args($args,$defaults=[]){return array_merge($defaults,(array)$args);}
 function admin_url($path=''){return 'https://example.test/admin/'.$path;}
 require ABSPATH.'wp-includes/class-wp-admin-bar.php';
@@ -68,7 +70,7 @@ $bar->add_node(['id'=>'qa-other','title'=>'Other extension']);
 $bar->add_node(['id'=>'comments','title'=>'Comments']);
 $hooks['admin_bar_menu'][0]($bar);
 $brand=$bar->get_node('wp-logo');
-check($brand->title==='Brendy:CMS'&&$brand->href===admin_url()&&$brand->icon===false&&$brand->meta['menu_title']==='Brendy:CMS','toolbar core identifier retained and visible brand replaced');
+check(str_contains($brand->title,'Brendy:CMS')&&str_contains($brand->title,'brendy-toolbar-mark')&&str_contains($brand->title,'/brendy-cms/mark.svg')&&$brand->href===admin_url()&&$brand->icon===false&&$brand->meta['menu_title']==='Brendy:CMS','toolbar core identifier retained and visible brand replaced');
 check(!$bar->get_node('about')&&!$bar->get_node('wporg')&&$bar->get_node('comments'),'stock promotion removed while comment moderation preserved');
 check($bar->get_node('qa-direct')->parent==='wp-logo'&&$bar->get_node('qa-group')->parent==='wp-logo-external','direct and grouped extension children retained');
 check($bar->get_node('qa-nested')->parent==='wp-logo'&&$bar->get_node('qa-nested')->href==='/admin/custom.php','child of removed stock item reparented without changing URL');
@@ -77,7 +79,6 @@ $hooks['admin_bar_menu'][0]($bar);
 check($bar->get_node('qa-direct')->parent==='wp-logo'&&$bar->get_node('qa-nested')->parent==='wp-logo','toolbar branding idempotent');
 // Frontend toolbar and taxonomy discovery must not force-enable disabled preferences.
 $logged_in=true;$toolbar_visible=false;$inline_css=[];
-define('WPMU_PLUGIN_URL','https://example.test:8443/site/wp-content/mu-plugins');
 function is_user_logged_in(){return $GLOBALS['logged_in'];}
 function is_admin_bar_showing(){return $GLOBALS['toolbar_visible'];}
 function wp_add_inline_style($handle,$css){$GLOBALS['inline_css'][]=[$handle,$css];}
@@ -92,7 +93,7 @@ $opts['active_plugins']=[];$theme='imported-block-theme';check($pref(true),'impo
 brendy_frontend_toolbar_style();check($inline_css===[],'hidden toolbar loads no extra styles');
 $toolbar_visible=true;brendy_frontend_toolbar_style();
 check(count($inline_css)===1&&$inline_css[0][0]==='admin-bar'&&str_contains($inline_css[0][1],'#wpadminbar')&&!str_contains($inline_css[0][1],'.wp-core-ui'),'frontend CSS scoped to core toolbar handle');
-check(str_contains($inline_css[0][1],'/brendy-cms/mark.svg')&&str_contains($inline_css[0][1],'max-width:782px')&&str_contains($inline_css[0][1],'::before'),'desktop and mobile toolbar receive original mark without global theme styles');
+check(str_contains($inline_css[0][1],'.brendy-toolbar-mark')&&str_contains($inline_css[0][1],'max-width:782px')&&str_contains($inline_css[0][1],'.brendy-toolbar-label'),'desktop and mobile toolbar receive original mark without global theme styles');
 foreach(['feed_links_extra_show_category_feed','feed_links_extra_show_tag_feed','feed_links_show_comments_feed','feed_links_extra_show_post_comments_feed'] as $hook){
     $cb=$hooks[$hook][0];check($cb(true)&&!$cb(false),'imported theme feed preference '.$hook);
     $theme='brendy-starter';check(!$cb(true),'clean starter suppresses '.$hook);
@@ -121,7 +122,6 @@ ob_start();$hooks['login_footer'][0]();$credit=ob_get_clean();
 check(str_contains($credit,brendy_brand_credit()),'fallback login uses same branded credit');
 // The fallback mark must not override a user-configured icon or extension-owned admin head.
 function has_site_icon(){return $GLOBALS['qa_site_icon'];}
-function esc_url($url){return htmlspecialchars($url,ENT_QUOTES);}
 $opts['siteurl']='https://example.test:8443/site';$theme='brendy-starter';$opts['active_plugins']=[];$qa_site_icon=false;
 ob_start();brendy_fallback_site_icon();$mark=ob_get_clean();
 check(str_contains($mark,'/site/cms-assets/content/mu-plugins/brendy-cms/mark.svg'),'fallback uses neutral Brendy icon URL');
