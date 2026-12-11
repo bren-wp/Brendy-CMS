@@ -26,7 +26,7 @@ brendy_prune_admin_menu();
 $gate=$hooks['admin_init'][0];
 function __return_false(){return false;}
 check($hooks['brendy_import_catalog_enabled'][0](true)===false,'Brendy importer catalogue policy disables remote discovery');
-foreach(['import.php','export.php','export-personal-data.php','erase-personal-data.php'] as $page){
+foreach(['import.php','export.php','export-personal-data.php','erase-personal-data.php','edit-comments.php','options-discussion.php'] as $page){
     $pagenow=$page;$_REQUEST=[];
     check(!in_array($page,$removed,true)&&outcome($gate)==='allowed','core screen preserved '.$page);
 }
@@ -52,7 +52,10 @@ check(($links['compatibility'][1]??null)===admin_url('index.php?brendy_advanced=
 foreach(['import'=>'import.php','export'=>'export.php','privacy-export'=>'export-personal-data.php','privacy-erase'=>'erase-personal-data.php'] as $key=>$path){
     check(($links[$key][1]??null)===admin_url($path),'native navigation '.$key);
 }
+$caps=['edit_posts','manage_options'];$links=brendy_workspace_links();
+check(($links['comments'][1]??null)===admin_url('edit-comments.php')&&($links['discussion'][1]??null)===admin_url('options-discussion.php'),'comment and discussion navigation available with required capabilities');
 $caps=['erase_others_personal_data'];$links=brendy_workspace_links();
+check(!isset($links['comments'])&&!isset($links['discussion']),'comment navigation requires standard capabilities');
 check(!isset($links['import'],$links['export'],$links['privacy-export'],$links['privacy-erase'])&&!array_intersect(['import','export','privacy-export','privacy-erase'],array_keys($links)),'tools not linked without all required capabilities');
 class WP_Error { public function __construct( public $code, public $message ) {} }
 foreach (['plugins'=>['plugin-install.php','query_plugins','plugin_information'],'themes'=>['theme-install.php','query_themes','theme_information']] as $kind=>$contract) {

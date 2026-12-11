@@ -36,7 +36,7 @@ function brendy_route_url( $url ) {
     $path = $parts['path'];
     if ( 0 !== strpos( $path, $root . '/' ) ) { return $url; }
     $relative = substr( $path, strlen( $root ) + 1 );
-    $map = array( 'wp-admin' => 'admin', 'wp-includes' => 'cms-assets/core', 'wp-content' => 'cms-assets/content', 'wp-login.php' => 'login', 'wp-cron.php' => 'scheduler' );
+    $map = array( 'wp-admin' => 'admin', 'wp-includes' => 'cms-assets/core', 'wp-content' => 'cms-assets/content', 'wp-login.php' => 'login', 'wp-cron.php' => 'scheduler', 'wp-comments-post.php' => 'comments/submit' );
     $segments = explode( '/', $relative, 2 );
     if ( ! isset( $map[ $segments[0] ] ) ) { return $url; }
     $new = $root . '/' . $map[ $segments[0] ] . ( isset( $segments[1] ) ? '/' . $segments[1] : '' );
@@ -120,8 +120,7 @@ function brendy_brand_admin_toolbar( $bar ) {
         }
         foreach ( $removed as $id => $parent ) { $bar->remove_node( $id ); }
     }
-    // Existing comments restriction belongs to the access policy, not the logo replacement.
-    $bar->remove_node( 'comments' );
+    // Retain the core comment moderation node and its capability checks.
 }
 add_action( 'admin_bar_menu', 'brendy_brand_admin_toolbar', 999 );
 /** Single platform-owned credit across native administration and fallback authentication. */

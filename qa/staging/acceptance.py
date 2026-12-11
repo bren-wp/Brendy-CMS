@@ -249,6 +249,12 @@ def run():
             stage='permalink settings';workspace('permalinks');original_pattern=page.locator('.b-panel code').inner_text();presets={'(Jednostavna)':'plain','/%postname%/':'name','/%year%/%monthnum%/%postname%/':'month','/%year%/%monthnum%/%day%/%postname%/':'day','/archives/%post_id%':'numeric'};require(original_pattern in presets,'fresh staging uses supported permalink preset');original_choice=presets[original_pattern]
             for choice in ('plain','name',original_choice):
                 workspace('permalinks');f=form('brendy_permalink_save');f.locator('[name=structure]').select_option(choice);f.locator('[name=confirm]').check();f.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded');require('saved=1' in page.url,'native permalink save '+choice);workspace('pages');row=page.locator('tr').filter(has_text=marker).filter(has=page.get_by_role('link',name='Otvori',exact=True));link=row.first.get_by_role('link',name='Otvori',exact=True).get_attribute('href');require(bool(link),'published page URL after permalink change');anon=browser.new_context();pub=anon.new_page();response=pub.goto(link,wait_until='domcontentloaded');require(response.status==200 and marker+' sadržaj' in pub.locator('#entry-content').inner_text(),'public page remains reachable '+choice);anon.close()
+            stage='core comment compatibility routes'
+            go('admin/options-discussion.php');require(page.locator('input[name=default_comment_status]').count()==1,'core discussion settings available')
+            go('admin/edit-comments.php');require(page.locator('#the-comment-list').count()==1 or page.locator('#comments-form').count()==1,'core comment management available')
+            for endpoint in ('comments/submit','wp-comments-post.php'):
+                response=ctx.request.get(urljoin(base,endpoint))
+                require(response.status==405 and response.headers.get('allow','').upper()=='POST','core comment endpoint rejects GET '+endpoint)
             stage='native admin fallback identity'
             go('admin/index.php?brendy_advanced=1')
             require(page.locator('head link[rel="icon"][href*="/brendy-cms/mark.svg"]').count()==1,'native compatibility dashboard has Brendy fallback favicon')

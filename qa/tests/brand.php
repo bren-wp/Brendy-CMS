@@ -59,7 +59,7 @@ $bar->add_node(['id'=>'comments','title'=>'Comments']);
 $hooks['admin_bar_menu'][0]($bar);
 $brand=$bar->get_node('wp-logo');
 check($brand->title==='Brendy:CMS'&&$brand->href===admin_url()&&$brand->icon===false&&$brand->meta['menu_title']==='Brendy:CMS','toolbar core identifier retained and visible brand replaced');
-check(!$bar->get_node('about')&&!$bar->get_node('wporg')&&!$bar->get_node('comments'),'stock promotion and existing comments policy preserved');
+check(!$bar->get_node('about')&&!$bar->get_node('wporg')&&$bar->get_node('comments'),'stock promotion removed while comment moderation preserved');
 check($bar->get_node('qa-direct')->parent==='wp-logo'&&$bar->get_node('qa-group')->parent==='wp-logo-external','direct and grouped extension children retained');
 check($bar->get_node('qa-nested')->parent==='wp-logo'&&$bar->get_node('qa-nested')->href==='/admin/custom.php','child of removed stock item reparented without changing URL');
 check($bar->get_node('qa-other')->title==='Other extension','unrelated extension node unchanged');
