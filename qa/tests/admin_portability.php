@@ -121,4 +121,20 @@ $items=brendy_notification_items();check($items[0]['severity']==='error'&&$items
 $multi=true;check(brendy_notification_items()[0]['target']==='','no site recovery link on multisite');$multi=false;
 $links=brendy_workspace_links();check(($links['notifications'][1]??null)===brendy_workspace_url('notifications'),'native notification center linked');
 ob_start();brendy_notifications_render();$html=ob_get_clean();check(str_contains($html,'role="alert"')&&str_contains($html,'brendy-updates')&&!str_contains($html,'wordpress.org'),'native center renders branded critical status and recovery link');
+check(brendy_update_landing_target('GET',[],false,true,true),'plain privileged update landing routes to Brendy');
+foreach ([
+ ['POST',[],false,true,true],['HEAD',[],false,true,true],['GET',[],true,true,true],
+ ['GET',[],false,false,true],['GET',[],false,true,false],
+ ['GET',['brendy_advanced'=>'1'],false,true,true],['GET',['force-check'=>'1'],false,true,true],
+ ['GET',['action'=>'do-plugin-upgrade','_wpnonce'=>'token'],false,true,true],
+ ['GET',['action'=>'do-core-upgrade'],false,true,true],['GET',['brendy_advanced'=>['1']],false,true,true]
+] as [$method,$query,$network,$manage,$update]) {
+ check(!brendy_update_landing_target($method,$query,$network,$manage,$update),'noncanonical or unauthorized update request preserved '.json_encode([$method,$query,$network,$manage,$update]));
+}
+check(count($hooks['load-update-core.php']??[])===1,'update landing hook registered');
+$caps=['manage_options'];check(!brendy_can_manage_updates(),'management capability alone cannot authorize update access');
+foreach(['update_core','update_plugins','update_themes','update_languages'] as $cap){$caps=[$cap];check(brendy_can_manage_updates(),'standard update capability preserved '.$cap);}
+foreach ([null,false,(object)[],(object)['response'=>'unexpected']] as $core_update){check(brendy_core_update_state()==='unknown','missing or unexpected core metadata stays unknown');}
+$core_update=(object)['response'=>'latest'];check(brendy_core_update_state()==='latest','known latest cache recognized');
+$core_update=(object)['response'=>'upgrade'];check(brendy_core_update_state()==='upgrade','known upgrade cache recognized');
 echo "TOTAL $n\n";

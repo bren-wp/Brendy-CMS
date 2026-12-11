@@ -119,6 +119,15 @@ def run():
             require(page.locator('#brendy-system-notices').count()==1,'native Brendy system notices available in update center')
             require(page.locator('.b-main h2').filter(has_text='Centar oporavka').count()==1,'native recovery center present')
             require(page.locator('button[name=install_release]').count()==0,'web release installation is not enabled without explicit hosting trust configuration')
+            stage='native update landing and compatibility'
+            go('admin/update-core.php')
+            require(parse_qs(urlsplit(page.url).query).get('page')==['brendy-updates'] and page.locator('.b-app').count()==1,'plain update landing opens native Brendy center')
+            require(page.locator('#brendy-compatible-updates').count()==1,'compatible update entry available to administrator')
+            advanced=page.locator('.b-main a[href*="update-core.php?brendy_advanced=1"]')
+            require(advanced.count()==1,'explicit advanced update route retained')
+            advanced.click();page.wait_for_load_state('domcontentloaded')
+            require(page.locator('#adminmenu').count()==1 and page.locator('.b-app').count()==0,'compatible core update screen remains reachable without redirect loop')
+            workspace('updates')
             stage='native notification center'
             workspace('overview')
             link=page.locator('#b-navigation a[href*="page=brendy-notifications"]')
@@ -208,6 +217,8 @@ def run():
             require(response.status==403,'editor cannot access administrator-only Brendy workspace')
             response=editor_page.goto(urljoin(base,'admin/admin.php?page=brendy-notifications'),wait_until='domcontentloaded')
             require(response.status==403,'editor cannot access privileged system notification center')
+            response=editor_page.goto(urljoin(base,'admin/update-core.php'),wait_until='domcontentloaded')
+            require(response.status==403 and editor_page.locator('.b-app').count()==0,'editor cannot bypass standard update permissions')
             editor_ctx.close()
             stage='standard registration settings'
             go('admin/options-general.php?brendy_advanced=1')
