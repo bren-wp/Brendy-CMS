@@ -86,7 +86,7 @@ def run():
             stage='public homepage';go('');require(page.locator('#content').count()==1 and 'Powered by Brendigo' in page.content(),'installed starter renders real homepage')
             stage='unauthenticated admin';go('admin/');require(page.locator('#loginform').count()==1,'anonymous administrator request redirected to login')
             go('admin/admin.php?page=brendy-notifications');require(page.locator('#loginform').count()==1 and page.locator('.b-app').count()==0,'anonymous notification center requires login')
-            stage='recovery public views';go('login?action=lostpassword');require(page.locator('#lostpasswordform').count()==1,'native recovery request');go('login?action=resetpass');require(page.locator('#lostpasswordform').count()==1,'missing recovery token rejected');go('login?checkemail=confirm');require('Provjerite e-poštu' in page.locator('h1').inner_text(),'native recovery confirmation');go('login');
+            stage='recovery public views';go('login?action=lostpassword');require(page.locator('#lostpasswordform').count()==1,'native recovery request');go('login?action=resetpass');require(page.locator('#lostpasswordform').count()==1,'missing recovery token rejected');go('login?checkemail=confirm');require('Provjerite e-poštu' in page.locator('.brendy-access-title').inner_text(),'native recovery confirmation');go('login');
             stage='invalid credentials';page.locator('#user_login').fill(user);page.locator('#user_pass').fill('wrong-'+secrets.token_hex(8));page.locator('#brendy-submit, #wp-submit').click();page.wait_for_load_state('domcontentloaded');require(page.locator('#loginform').count()==1,'incorrect password denied')
             stage='valid credentials';page.locator('#user_login').fill(user);page.locator('#user_pass').fill(password);page.locator('#brendy-submit, #wp-submit').click();page.locator('.b-app').wait_for(timeout=60000);require(any(c['name'].startswith('brendy_session_') for c in ctx.cookies()),'real administrator session cookie')
             stage='canonical workspace branding'
@@ -265,14 +265,14 @@ def run():
             signup_page.get_by_role('link',name='Izradi račun',exact=True).click()
             signup_page.locator('#registerform').wait_for()
             require(signup_page.locator('#registerform').count()==1,'core registration form available')
-            require(signup_page.locator('.access-panel #registerform').count()==1,'Brendy native registration view')
+            require(signup_page.locator('body.brendy-access #registerform').count()==1,'Brendy native registration view')
             require('Izrada računa' in signup_page.title(),'Brendy registration title')
             signup_login='qa-member-'+secrets.token_hex(4)
             signup_page.locator('#user_login').fill(signup_login)
             signup_page.locator('#user_email').fill(signup_login+'@example.invalid')
             signup_page.locator('#registerform #wp-submit').click();signup_page.wait_for_load_state('domcontentloaded')
             require(parse_qs(urlsplit(signup_page.url).query).get('checkemail')==['registered'],'core registration accepted')
-            require(signup_page.locator('.access-panel h1').inner_text()=='Registracija završena','Brendy native registration confirmation')
+            require(signup_page.locator('.brendy-access-title').inner_text()=='Registracija završena','Brendy native registration confirmation')
             stage='registered subscriber onboarding email'
             mail_cmd=json.loads(os.environ['BRENDY_QA_MAIL_COMMAND'])
             signup_mail=subprocess.run(mail_cmd,check=True,capture_output=True,timeout=20).stdout
@@ -291,8 +291,8 @@ def run():
             require('key=' not in urlsplit(signup_page.url).query,'registration key removed from browser URL')
             member_password=secrets.token_urlsafe(27)+'Aa9!'
             signup_page.locator('#pass1').fill(member_password)
-            signup_page.locator('#pass2').fill(member_password)
-            signup_page.locator('#resetpassform button[type=submit]').click();signup_page.wait_for_load_state('domcontentloaded')
+            if signup_page.locator('#pass2').is_visible(): signup_page.locator('#pass2').fill(member_password)
+            signup_page.locator('#resetpassform :is(button,input)[type=submit]').click();signup_page.wait_for_load_state('domcontentloaded')
             require(signup_page.locator('#resetpassform').count()==0,'subscriber password setup completed')
             signup_page.goto(signup_link,wait_until='domcontentloaded')
             require(signup_page.locator('#lostpasswordform').count()==1 and signup_page.locator('#resetpassform').count()==0,'subscriber setup key cannot be reused')
@@ -648,11 +648,19 @@ def run():
                 from commerce_fixture import accept_commerce
                 accept_commerce(browser,page,workspace,require,base,u)
             stage='logout';page.locator('.b-sidefoot a').first.click();page.wait_for_load_state('domcontentloaded');go('admin/');require(page.locator('#loginform').count()==1,'logout invalidates admin session')
-            stage='real password reset request';go('login?action=lostpassword');page.locator('#lostpasswordform #user_login').fill(user);page.locator('#lostpasswordform button[type=submit]').click();page.wait_for_load_state('domcontentloaded');require('Provjerite e-poštu' in page.locator('h1').inner_text(),'real recovery request accepted')
+            stage='real password reset request';go('login?action=lostpassword');page.locator('#lostpasswordform #user_login').fill(user);page.locator('#lostpasswordform :is(button,input)[type=submit]').click();page.wait_for_load_state('domcontentloaded');require('Provjerite e-poštu' in page.locator('.brendy-access-title').inner_text(),'real recovery request accepted')
             stage='captured recovery message';mail_cmd=json.loads(os.environ['BRENDY_QA_MAIL_COMMAND']);raw=subprocess.run(mail_cmd,check=True,capture_output=True,timeout=20).stdout;link=recovery_link(raw,base,user);require(bool(link),'actual test-only email contains neutral same-origin reset link')
             stage='valid recovery key';go(link);require(page.locator('#resetpassform').count()==1,'database-backed key accepted');require('key=' not in urlsplit(page.url).query,'reset key removed from browser URL')
-            new_password=secrets.token_urlsafe(27)+'Aa9!';page.locator('#pass1').fill(new_password);page.locator('#pass2').fill(new_password+'mismatch');page.locator('#resetpassform button[type=submit]').click();page.wait_for_load_state('domcontentloaded');require(page.locator('#resetpassform').count()==1,'mismatched reset password denied')
-            stage='password change';page.locator('#pass1').fill(new_password);page.locator('#pass2').fill(new_password);page.locator('#resetpassform button[type=submit]').click();page.wait_for_load_state('domcontentloaded');require(page.locator('#resetpassform').count()==0,'reset form closed after password change')
+            new_password=secrets.token_urlsafe(27)+'Aa9!'
+            # Core password JS synchronizes the hidden confirmation field. Submit a
+            # deliberate mismatch directly to verify the server, not browser autofill.
+            reset_form=page.locator('#resetpassform');reset_url=urljoin(page.url,reset_form.get_attribute('action'));reset_key=reset_form.locator('[name=rp_key]').input_value()
+            rejected=ctx.request.post(reset_url,form={'pass1':new_password,'pass2':new_password+'mismatch','rp_key':reset_key})
+            require(rejected.status==200 and 'id="resetpassform"' in rejected.text() and 'password_reset_mismatch' not in rejected.url,'mismatched reset password denied')
+            require(page.locator('#resetpassform').count()==1,'reset form remains available after mismatch')
+            stage='password change';page.locator('#pass1').fill(new_password)
+            if page.locator('#pass2').is_visible(): page.locator('#pass2').fill(new_password)
+            page.locator('#resetpassform :is(button,input)[type=submit]').click();page.wait_for_load_state('domcontentloaded');require(page.locator('#resetpassform').count()==0,'reset form closed after password change')
             stage='reset replay';go(link);require(page.locator('#lostpasswordform').count()==1 and page.locator('#resetpassform').count()==0,'used recovery key rejected')
             stage='old password rejected';go('login');page.locator('#user_login').fill(user);page.locator('#user_pass').fill(password);page.locator('#brendy-submit, #wp-submit').click();page.wait_for_load_state('domcontentloaded');require(page.locator('#loginform').count()==1,'previous password denied')
             stage='new password authentication';page.locator('#user_login').fill(user);page.locator('#user_pass').fill(new_password);page.locator('#brendy-submit, #wp-submit').click();page.locator('.b-app').wait_for(timeout=60000);require(any(c['name'].startswith('brendy_session_') for c in ctx.cookies()),'new password creates real administrator session');page.locator('.b-sidefoot a').first.click();page.wait_for_load_state('domcontentloaded');go('admin/');require(page.locator('#loginform').count()==1,'final logout invalidates administrator session')

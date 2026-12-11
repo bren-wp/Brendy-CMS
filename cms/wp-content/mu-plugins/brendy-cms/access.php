@@ -231,3 +231,41 @@ add_action( 'login_init', static function () {
         exit;
     }
 }, 1 );
+
+
+// Keep in-flight reset links usable during the transition to upstream cookie names.
+// The upstream controller still validates the migrated value against the database.
+add_action( 'login_init', static function () {
+    $action = $GLOBALS['action'] ?? '';
+    if ( ! in_array( $action, array( 'resetpass', 'rp' ), true ) || headers_sent() ) { return; }
+    $legacy = 'brendy_reset_' . COOKIEHASH;
+    $native = 'wp-resetpass-' . COOKIEHASH;
+    if ( ! isset( $_COOKIE[$legacy] ) || ! is_string( $_COOKIE[$legacy] ) ) { return; }
+    $uri = $_SERVER['REQUEST_URI'] ?? '';
+    $path = is_string( $uri ) ? explode( '?', $uri, 2 )[0] : '';
+    if ( ! str_starts_with( $path, '/' ) || str_starts_with( $path, '//' ) || preg_match( '/[\x00-\x20\x7f;,]/', $path ) || str_contains( $path, chr(92) ) ) { return; }
+    if ( ! isset( $_COOKIE[$native] ) && ! isset( $_GET['key'], $_GET['login'] ) ) {
+        $_COOKIE[$native] = $_COOKIE[$legacy];
+        setcookie( $native, wp_unslash( $_COOKIE[$legacy] ), 0, $path, COOKIE_DOMAIN, is_ssl(), true );
+    }
+    setcookie( $legacy, '', time() - YEAR_IN_SECONDS, $path, COOKIE_DOMAIN, is_ssl(), true );
+    unset( $_COOKIE[$legacy] );
+}, 2 );
+
+function brendy_secure_login_alias( $redirect, $site_url, $secure ) {
+    if ( ! $secure || ! is_string( $redirect ) ) { return $redirect; }
+    $site = parse_url( $site_url );
+    $dest = parse_url( $redirect );
+    if ( ! is_array( $site ) || ! is_array( $dest ) || empty( $site['host'] ) || isset( $dest['user'] ) || isset( $dest['pass'] ) ) { return $redirect; }
+    if ( isset( $dest['scheme'] ) && ! in_array( $dest['scheme'], array( 'http', 'https' ), true ) ) { return $redirect; }
+    if ( isset( $dest['host'] ) && ( 0 !== strcasecmp( $dest['host'], $site['host'] ) || ( $dest['port'] ?? null ) !== ( $site['port'] ?? null ) ) ) { return $redirect; }
+    $path = $dest['path'] ?? '';
+    $admin = rtrim( $site['path'] ?? '', '/' ) . '/admin';
+    if ( $path !== $admin && ! str_starts_with( $path, $admin . '/' ) ) { return $redirect; }
+    $uri = $path . ( isset( $dest['query'] ) ? '?' . $dest['query'] : '' );
+    $target = brendy_alias_tls_target( $uri, $site_url );
+    return null === $target ? $redirect : $target . ( isset( $dest['fragment'] ) ? '#' . $dest['fragment'] : '' );
+}
+add_filter( 'login_redirect', static function ( $redirect, $requested, $user ) {
+    return $user instanceof WP_User ? brendy_secure_login_alias( $redirect, get_option( 'siteurl' ), force_ssl_admin() || get_user_option( 'use_ssl', $user->ID ) ) : $redirect;
+}, 20, 3 );

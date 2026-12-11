@@ -41,3 +41,4 @@ require_once __DIR__ . '/brendy-cms/integrity.php';
 require_once __DIR__ . '/brendy-cms/create.php';
 
 require_once __DIR__ . '/brendy-cms/login-native.php';
+brendy_register_core_login_presentation();

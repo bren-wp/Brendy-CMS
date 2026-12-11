@@ -43,4 +43,9 @@ check(!brendy_reset_request_shape_valid([],[],[$legacy_reset=>['token']],$core_r
 check(brendy_reset_request_shape_valid([],['pass1'=>'new','pass2'=>'different','rp_key'=>'key'],[$legacy_reset=>'admin:key'],$core_reset,$legacy_reset),'scalar mismatch left to native key and password validation');
 check(brendy_reset_request_shape_valid([],[],[],$core_reset,$legacy_reset),'missing token left to native invalid-key handler');
 check(isset($hooks['login_init'])&&count($hooks['login_init'])>0,'reset guard registered on native login initialization');
+check(brendy_secure_login_alias('http://example.test/site/admin/?x=1','https://example.test/site',true)==='https://example.test/site/admin/?x=1','successful secure login alias upgraded');
+check(brendy_secure_login_alias('http://other.test/site/admin/','https://example.test/site',true)==='http://other.test/site/admin/','external redirect untouched');
+check(brendy_secure_login_alias('http://example.test/site/admin/','https://example.test/site',false)==='http://example.test/site/admin/','nonsecure policy unchanged');
+check(brendy_secure_login_alias('/site/admin/?x=1','https://example.test/site',true)==='https://example.test/site/admin/?x=1','same-site relative admin upgraded');
+check(brendy_secure_login_alias('http://example.test/site/admin-other/','https://example.test/site',true)==='http://example.test/site/admin-other/','unrelated paths untouched');
 echo "TOTAL $n\n";

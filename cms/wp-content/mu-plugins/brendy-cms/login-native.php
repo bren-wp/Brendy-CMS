@@ -56,3 +56,30 @@ function brendy_native_recovery_render( $mode, $errors, $value = '', $redirect =
 <?php } elseif ( 'reset' === $mode ) { ?><form id="resetpassform" method="post" action="<?php echo esc_url( site_url( 'login?action=resetpass', 'login_post' ) ); ?>"><label for="pass1">Nova lozinka</label><input id="pass1" name="pass1" type="password" autocomplete="new-password" required><label for="pass2">Ponovite novu lozinku</label><input id="pass2" name="pass2" type="password" autocomplete="new-password" required><?php do_action( 'resetpass_form', $user ); ?><input type="hidden" name="rp_key" value="<?php echo esc_attr( $key ); ?>"><button type="submit">Spremi novu lozinku</button></form><?php } ?>
 <a class="access-reset" href="<?php echo esc_url( site_url( 'login', 'login' ) ); ?>">Povratak na prijavu</a></section><footer><a href="<?php echo esc_url( home_url( '/' ) ); ?>">Povratak na web-stranicu</a><a href="https://brendigo.com" rel="noopener noreferrer">Powered by Brendigo</a></footer></main></body></html><?php
 }
+
+
+// Production presentation uses upstream login forms and hooks. Keep the existing
+// renderer functions available to integrations but never replace core execution.
+function brendy_core_login_title( $action, $checkemail = '' ) {
+    $titles = array( 'login' => 'Prijava u Brendy:CMS', 'lostpassword' => 'Obnova lozinke', 'retrievepassword' => 'Obnova lozinke', 'resetpass' => 'Nova lozinka', 'rp' => 'Nova lozinka', 'register' => 'Izrada računa', 'checkemail' => 'Provjerite e-poštu' );
+    return 'checkemail' === $action && 'registered' === $checkemail ? 'Registracija završena' : ( $titles[$action] ?? '' );
+}
+function brendy_core_login_presentation_enabled( $action ) {
+    return brendy_native_login_enabled( $action, isset( $_REQUEST['interim-login'] ), isset( $_REQUEST['customize-login'] ) );
+}
+function brendy_core_login_classes( $classes, $action ) {
+    if ( brendy_core_login_presentation_enabled( $action ) ) { $classes[] = 'brendy-access'; }
+    return $classes;
+}
+function brendy_core_login_message( $message ) {
+    $action = $GLOBALS['action'] ?? '';
+    if ( ! brendy_core_login_presentation_enabled( $action ) ) { return $message; }
+    $title = brendy_core_login_title( $action, $_GET['checkemail'] ?? '' );
+    // On the completed reset response the native confirmation notice is authoritative.
+    if ( in_array( $action, array( 'resetpass', 'rp' ), true ) && did_action( 'after_password_reset' ) ) { $title = 'Lozinka je promijenjena'; }
+    return '<h2 class="brendy-access-title">' . esc_html( $title ) . '</h2>' . $message;
+}
+function brendy_register_core_login_presentation() {
+    add_filter( 'login_body_class', 'brendy_core_login_classes', 20, 2 );
+    add_filter( 'login_message', 'brendy_core_login_message', 20 );
+}
