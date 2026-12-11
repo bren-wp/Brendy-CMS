@@ -1,5 +1,25 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) { exit; }
+/** Keep the existing public endpoint policy outside the official core files. */
+function brendy_blocked_legacy_script( $script, $root ) {
+    if ( ! is_string( $script ) || '' === $script || ! is_string( $root ) || '' === $root ) { return false; }
+    $normalize = static function ( $path ) {
+        $resolved = realpath( $path );
+        $path = str_replace( chr( 92 ), '/', false === $resolved ? $path : $resolved );
+        return 'Windows' === PHP_OS_FAMILY ? strtolower( $path ) : $path;
+    };
+    $script = $normalize( $script );
+    $root = rtrim( $normalize( $root ), '/' );
+    foreach ( array( 'wp-mail.php', 'wp-trackback.php', 'wp-links-opml.php' ) as $entry ) {
+        if ( $script === $root . '/' . $entry ) { return true; }
+    }
+    return false;
+}
+if ( brendy_blocked_legacy_script( $_SERVER['SCRIPT_FILENAME'] ?? '', ABSPATH ) ) {
+    http_response_code( 404 );
+    header( 'Cache-Control: no-store' );
+    exit;
+}
 // Registration follows core site/network settings (disabled by default on new installations).
 // Comment visibility, moderation, registration and post-type support follow core settings.
 // Remote publishing is opt-in. Pingbacks remain disabled independently.

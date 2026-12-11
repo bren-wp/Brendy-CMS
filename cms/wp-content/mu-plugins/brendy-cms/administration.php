@@ -55,6 +55,7 @@ add_filter( 'themes_api', static function ( $result, $action ) {
 // Keep native help tabs and contextual documentation, including extension help.
 add_action( 'wp_dashboard_setup', static function () { remove_meta_box( 'dashboard_secondary', 'dashboard', 'side' ); }, 10000 );
 add_action( 'wp_network_dashboard_setup', static function () { remove_meta_box( 'dashboard_primary', 'dashboard-network', 'side' ); remove_meta_box( 'dashboard_secondary', 'dashboard-network', 'side' ); }, 10000 );
+add_action( 'wp_user_dashboard_setup', static function () { remove_meta_box( 'dashboard_primary', 'dashboard-user', 'side' ); remove_meta_box( 'dashboard_secondary', 'dashboard-user', 'side' ); }, 10000 );
 add_action( 'in_admin_header', static function () {
     if ( ! current_user_can( 'manage_options' ) ) { return; }
     $screen = get_current_screen();

@@ -14,6 +14,8 @@ class WP_User{function __construct(public $ID){}}class WP_Error{function __const
 function check($b,$s){global $n;if(!$b)throw new RuntimeException('FAIL '.$s);echo 'PASS '.$s."\n";++$n;}
 function outcome($f){try{$f();return 'allowed';}catch(RuntimeException $e){return $e->getMessage();}}
 $m=ABSPATH.'wp-content/mu-plugins/brendy-cms/';require $m.'access.php';require $m.'administration.php';require $m.'identity.php';require ABSPATH.'wp-includes/default-constants.php';require ABSPATH.'wp-includes/pluggable.php';
+foreach (['wp-mail.php','wp-trackback.php','wp-links-opml.php'] as $entry) { check(brendy_blocked_legacy_script(ABSPATH.$entry,ABSPATH),'legacy endpoint blocked: '.$entry); }
+check(!brendy_blocked_legacy_script(ABSPATH.'wp-admin/index.php',ABSPATH)&&!brendy_blocked_legacy_script(ABSPATH.'wp-content/plugins/example/wp-mail.php',ABSPATH)&&!brendy_blocked_legacy_script('',ABSPATH),'unrelated scripts unaffected');
 check(brendy_account_allowed(1)&&!brendy_account_allowed(2)&&!brendy_account_allowed(0),'admin capability required');check(!brendy_account_allowed(3),'single-site delete-users alone insufficient');$multi=true;check(brendy_account_allowed(3),'network super administrator retained');$multi=false;
 $ordinary=new WP_User(2);$admin_user=new WP_User(1);$failure=new WP_Error('invalid','invalid');
 check(apply_filters('authenticate',$ordinary)===$ordinary,'ordinary account reaches core authentication');check(apply_filters('authenticate',$admin_user)===$admin_user,'administrator allowed');check(apply_filters('authenticate',$failure)===$failure,'authentication failure preserved');

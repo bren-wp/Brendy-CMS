@@ -13,6 +13,7 @@ function brendy_identity_translation( $translated, $domain ) {
 add_filter( 'gettext', static function ( $translated, $original, $domain ) {
     // Preserve the branded error title without editing the upstream core renderer.
     if ( 'default' === $domain && 'WordPress &rsaquo; Error' === $original ) { return 'Brendy:CMS — pogreška'; }
+    if ( 'default' === $domain && '<strong>Error:</strong> The email could not be sent. Your site may not be correctly configured to send emails. <a href="%s">Get support for resetting your password</a>.' === $original ) { return '<strong>Pogreška:</strong> E-poruka nije poslana. Provjerite postavke slanja e-pošte ili se obratite administratoru hostinga.'; }
     return brendy_identity_translation( $translated, $domain );
 }, 99, 3 );
 add_filter( 'gettext_with_context', static function ( $translated, $original, $context, $domain ) {
