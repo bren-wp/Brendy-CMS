@@ -187,15 +187,33 @@ def run():
             signup_page.locator('#user_email').fill(signup_login+'@example.invalid')
             signup_page.locator('#registerform #wp-submit').click();signup_page.wait_for_load_state('domcontentloaded')
             require(parse_qs(urlsplit(signup_page.url).query).get('checkemail')==['registered'],'core registration accepted')
+            stage='standard registration rejects duplicate identity'
+            signup_page.goto(urljoin(base,'login?action=register'),wait_until='domcontentloaded')
+            signup_page.locator('#registerform #user_login').fill(signup_login)
+            signup_page.locator('#registerform #user_email').fill(signup_login+'@example.invalid')
+            signup_page.locator('#registerform #wp-submit').click();signup_page.wait_for_load_state('domcontentloaded')
+            require(parse_qs(urlsplit(signup_page.url).query).get('checkemail')!=['registered'] and signup_page.locator('#registerform').count()==1,'duplicate registration rejected')
             signup.close()
             go('admin/users.php?brendy_advanced=1&s='+signup_login)
-            require(page.locator('#the-list tr').filter(has_text=signup_login).count()==1,'registered account persisted')
+            require(page.locator('#the-list tr').filter(has_text=signup_login).count()==1,'registered account persisted exactly once')
+            go('admin/users.php?brendy_advanced=1&role=subscriber&s='+signup_login)
+            require(page.locator('#the-list tr').filter(has_text=signup_login).count()==1,'public registration receives configured subscriber role')
             stage='standard registration restore'
             go('admin/options-general.php?brendy_advanced=1')
             page.locator('#users_can_register').uncheck()
             page.locator('#submit').click();page.wait_for_load_state('domcontentloaded')
             go('admin/options-general.php?brendy_advanced=1')
             require(not page.locator('#users_can_register').is_checked(),'registration disabled again')
+            stage='disabled registration rejects direct POST'
+            disabled_login='qa-disabled-'+secrets.token_hex(4)
+            blocked=browser.new_context()
+            try:
+                response=blocked.request.post(urljoin(base,'login?action=register'),form={'user_login':disabled_login,'user_email':disabled_login+'@example.invalid'},max_redirects=0)
+                require(response.status in (302,303) and parse_qs(urlsplit(response.headers.get('location','')).query).get('registration')==['disabled'],'disabled registration rejects direct POST')
+            finally:
+                blocked.close()
+            go('admin/users.php?brendy_advanced=1&s='+disabled_login)
+            require(page.locator('#the-list tr').filter(has_text=disabled_login).count()==0,'disabled registration does not persist account')
             stage='native administrator lifecycle';workspace('accounts');f=form('brendy_account_create');new_login='qa-'+secrets.token_hex(5);f.locator('[name=login]').fill(new_login);f.locator('[name=email]').fill(new_login+'@example.test');f.locator('[name=confirm]').check();f.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded');require('created=1' in page.url,'real administrator creation');row=page.locator('tr').filter(has_text=new_login);require(row.count()==1,'new administrator persisted');f=row.locator('form:has(input[name=action][value=brendy_account_role])');require(f.locator('[name=target]').input_value()=='subscriber','new account has admin role');f.locator('[name=confirm]').check();f.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded');require('saved=1' in page.url,'real administrator revoke');row=page.locator('tr').filter(has_text=new_login);f=row.locator('form:has(input[name=action][value=brendy_account_role])');require(f.locator('[name=target]').input_value()=='administrator','revoked account preserved');f.locator('[name=confirm]').check();f.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded');require('saved=1' in page.url,'real administrator grant')
             stage='permalink settings';workspace('permalinks');original_pattern=page.locator('.b-panel code').inner_text();presets={'(Jednostavna)':'plain','/%postname%/':'name','/%year%/%monthnum%/%postname%/':'month','/%year%/%monthnum%/%day%/%postname%/':'day','/archives/%post_id%':'numeric'};require(original_pattern in presets,'fresh staging uses supported permalink preset');original_choice=presets[original_pattern]
             for choice in ('plain','name',original_choice):
