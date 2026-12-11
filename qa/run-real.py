@@ -82,9 +82,30 @@ def main():
                 subprocess.run(cli+['cmp','/var/www/html/wp-content/uploads/brendy-qa-backup.bin',args[0]+'/'+stage[0]+'/media/brendy-qa-backup.bin'],cwd=root,env=env,check=True,timeout=30)
                 subprocess.run(cli+['test','-s',args[0]+'/'+stage[0]+'/database.jsonl'],cwd=root,env=env,check=True,timeout=30)
                 # Provision a separate empty schema, accessible only inside the disposable Compose project.
-                subprocess.run(cmd+['exec','-T','db','sh','-c','MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb -uroot'],input="CREATE DATABASE brendy_restore_qa; GRANT ALL PRIVILEGES ON brendy_restore_qa.* TO 'brendy_qa'@'%';\n",text=True,cwd=root,env=env,check=True,timeout=30)
+                subprocess.run(cmd+['exec','-T','db','sh','-c','MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb -uroot'],input="CREATE DATABASE brendy_restore_qa; GRANT ALL PRIVILEGES ON brendy_restore_qa.* TO 'brendy_qa'@'%'; CREATE DATABASE brendy_restore_cli_qa; GRANT ALL PRIVILEGES ON brendy_restore_cli_qa.* TO 'brendy_qa'@'%';\n",text=True,cwd=root,env=env,check=True,timeout=30)
                 restore_script=(HERE/'staging'/'database_restore.php').read_text(encoding='utf-8')
-                subprocess.run(cli+['env','BRENDY_QA_RESTORE=1','php'],input=restore_script,text=True,cwd=root,env=env,check=True,timeout=120)
+                result=subprocess.run(cli+['env','BRENDY_QA_RESTORE=1','php'],input=restore_script,text=True,cwd=root,env=env,check=True,capture_output=True,timeout=120)
+                print(result.stdout,flush=True)
+                ids=re.findall(r'^CLI_SNAPSHOT=(snapshot-[0-9]{8}T[0-9]{6}Z-[a-f0-9]{16})
+                print('REAL BACKUP: export, encrypted round trip, private media stage and transactional import into an empty separate MariaDB schema passed.',flush=True);backup=0
+            branding=subprocess.run([sys.executable,str(HERE/'http-check.py'),env['BRENDY_QA_URL']],env=env,timeout=300).returncode
+            return int(bool(functional or branding or backup))
+        except (subprocess.CalledProcessError,subprocess.TimeoutExpired,RuntimeError):print('FAIL: Docker build, staging ili scenarij nije završio.');return 1
+        finally:
+            subprocess.run(cmd+['down','--volumes','--remove-orphans'],cwd=root,env=env,timeout=120)
+if __name__=='__main__':sys.exit(main())
+,result.stdout,re.M)
+                if len(ids)!=1: raise RuntimeError('CLI restore fixture not confirmed.')
+                restore=base+['backup-restore-db']+args+[ids[0],'brendy_restore_cli_qa','qa_restore_']
+                for invalid in (restore,base+['backup-restore-db']+args+[ids[0],'brendy_qa','qa_restore_','--maintenance']):
+                    if subprocess.run(invalid,cwd=root,env=env,capture_output=True,timeout=30).returncode==0: raise RuntimeError('Unsafe CLI restore accepted.')
+                result=subprocess.run(restore+['--maintenance'],cwd=root,env=env,check=True,capture_output=True,text=True,timeout=120)
+                if '1 tablica; 2 redaka.' not in result.stdout: raise RuntimeError('CLI restore counts not confirmed.')
+                if subprocess.run(restore+['--maintenance'],cwd=root,env=env,capture_output=True,timeout=30).returncode==0: raise RuntimeError('Nonempty CLI destination accepted.')
+                sql="SELECT id,IFNULL(HEX(payload),'NULL'),HEX(label) FROM brendy_restore_cli_qa.qa_restore_data ORDER BY id;"
+                result=subprocess.run(cmd+['exec','-T','db','sh','-c','MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb -uroot --batch --skip-column-names'],input=sql,text=True,cwd=root,env=env,check=True,capture_output=True,timeout=30)
+                if result.stdout.splitlines()!=['1\t00FF0A\tC48DC487','2\tNULL\t']: raise RuntimeError('CLI restored values differ.')
+                print('PASS native database restore CLI, active database guard, maintenance guard, repeat import refusal and exact row values',flush=True)
                 print('REAL BACKUP: export, encrypted round trip, private media stage and transactional import into an empty separate MariaDB schema passed.',flush=True);backup=0
             branding=subprocess.run([sys.executable,str(HERE/'http-check.py'),env['BRENDY_QA_URL']],env=env,timeout=300).returncode
             return int(bool(functional or branding or backup))

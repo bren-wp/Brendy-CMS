@@ -2,7 +2,7 @@
 /** Shipped baseline, not a signed independent trust anchor. */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 return array( 'version' => '2.0.2', 'files' => array(
-    'brendy-update.php' => array( 'size' => 5509, 'sha256' => '82bb47999368278b0ed846b80f211cbfc111274a8eb1968848326be84c5f4d6d' ),
+    'brendy-update.php' => array( 'size' => 8646, 'sha256' => 'a18addce2caf5e7559bf60689390232af12a832f9d06b25b00933a48841a42f4' ),
     'index.php' => array( 'size' => 405, 'sha256' => 'eea9347b1e266ca5407b92633958c148dbfebea307e511a3a226ea61828e2eba' ),
     'license.txt' => array( 'size' => 19903, 'sha256' => '49e97f629ce763abb2f8f1f13da74cb5a8a9a72a0e72a7477d1540c98cef5141' ),
     'wp-activate.php' => array( 'size' => 119, 'sha256' => 'd86656028f9a10480527acfe393e25678ea8393032f59773af6002d410b62145' ),
@@ -744,7 +744,7 @@ return array( 'version' => '2.0.2', 'files' => array(
     'wp-content/mu-plugins/brendy-cms/site-tools.php' => array( 'size' => 9034, 'sha256' => 'e057abb1adf8e8f1ce8c2a19df6bacf796eb4a66af362043567b3eedaadff1a4' ),
     'wp-content/mu-plugins/brendy-cms/studio.php' => array( 'size' => 16006, 'sha256' => '6506471fe2900ca635a441cb411975fc4b89a3560dcef3556be95cd1f296040c' ),
     'wp-content/mu-plugins/brendy-cms/update-engine.php' => array( 'size' => 11386, 'sha256' => '2bbeb115461b76a9d3198d1c5f09da43ce9fcd8063f34bceaafb403cb2d2d7f6' ),
-    'wp-content/mu-plugins/brendy-cms/updates.php' => array( 'size' => 12980, 'sha256' => '9a733dad148b6944e52d434a8fede9331586edd0d16882a97d4a0737923818e7' ),
+    'wp-content/mu-plugins/brendy-cms/updates.php' => array( 'size' => 13535, 'sha256' => '84aee95734c8beb029bce184956efe1d81e8a226870459045326d04ad91938e6' ),
     'wp-content/mu-plugins/brendy-cms/workspace.css' => array( 'size' => 9501, 'sha256' => '85c8d093dc92d7012e693cf7a17a38a60315f4c388468b997a3b2fc2c10e3d75' ),
     'wp-content/mu-plugins/brendy-cms/workspace.js' => array( 'size' => 12756, 'sha256' => '4d1497fd2b1ac7f148feea3ba65458ac4616de42257d9376d860437fd7faee20' ),
     'wp-content/mu-plugins/brendy-cms/workspace.php' => array( 'size' => 11147, 'sha256' => '2314218cb73572ed5bb6411b2d6df948b318a7b06f7c96bd08efa45c5e282754' ),

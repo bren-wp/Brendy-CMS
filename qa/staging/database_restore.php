@@ -8,7 +8,8 @@ if (DB_NAME !== 'brendy_qa' || DB_HOST !== 'db') throw new RuntimeException('Une
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 $src = new mysqli(DB_HOST, DB_USER, DB_PASSWORD, DB_NAME);
 $dst = new mysqli(DB_HOST, DB_USER, DB_PASSWORD, 'brendy_restore_qa');
-foreach ([$src,$dst] as $db) {
+$cli = new mysqli(DB_HOST, DB_USER, DB_PASSWORD, 'brendy_restore_cli_qa');
+foreach ([$src,$dst,$cli] as $db) {
     $db->set_charset('utf8mb4');
     $db->query("SET SESSION sql_mode = 'STRICT_ALL_TABLES,NO_AUTO_VALUE_ON_ZERO'");
     $db->query('CREATE TABLE qa_restore_data (id INT NOT NULL PRIMARY KEY, payload BLOB, label VARCHAR(100)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
@@ -42,3 +43,4 @@ try {
 } finally {file_put_contents($dir.'/database.jsonl',$original);file_put_contents($dir.'/manifest.json',$original_manifest);clearstatcache();}
 qa_check(brendy_backup_restore_empty_database($state,$id,$dst,'brendy_restore_qa','qa_restore_')===['tables'=>1,'rows'=>2],'real snapshot restored into empty dedicated schema');
 qa_check($src->query('SELECT * FROM qa_restore_data ORDER BY id')->fetch_all() === $dst->query('SELECT * FROM qa_restore_data ORDER BY id')->fetch_all(),'binary, UTF-8, NULL and empty values round trip exactly');
+echo 'CLI_SNAPSHOT=' . $id . "\n";
