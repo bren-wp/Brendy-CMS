@@ -68,16 +68,27 @@ function brendy_shop_guest_ready( array $options ) {
 function brendy_shop_return_allowed( $destination, $page, $operation, $key ) {
     return 'shop' === $destination && 'plugins' === $page && in_array( $operation, array( 'activate', 'deactivate' ), true ) && BRENDY_SHOP_PACKAGE === $key;
 }
-// Maintain the existing administrator-only policy for the standard customer creation API.
-function brendy_shop_registration_errors( $errors ) {
-    if ( ! current_user_can( 'manage_options' ) ) { $errors->add( 'brendy_customer_registration_disabled', 'Izrada korisničkog računa nije dostupna. Kupnju dovršite bez računa.' ); }
-    return $errors;
+/** The commerce engine owns registration, authentication, customer roles and its
+ * validation hooks. Do not override registration errors or change stored options.
+ * Report only the explicit settings; actual checkout remains an integration test. */
+function brendy_shop_customer_settings( array $options ) {
+    $labels = array(
+        'woocommerce_enable_guest_checkout' => 'Kupnja bez računa',
+        'woocommerce_enable_signup_and_login_from_checkout' => 'Izrada računa tijekom naplate',
+        'woocommerce_enable_myaccount_registration' => 'Registracija na stranici Moj račun',
+        'woocommerce_enable_checkout_login_reminder' => 'Prijava tijekom naplate',
+    );
+    $rows = array();
+    foreach ( $labels as $key => $label ) {
+        $value = $options[$key] ?? null;
+        $rows[$key] = array( 'label' => $label, 'state' => 'yes' === $value ? 'enabled' : ( 'no' === $value ? 'disabled' : 'unknown' ) );
+    }
+    return $rows;
 }
-add_filter( 'woocommerce_registration_errors', 'brendy_shop_registration_errors', 99 );
 /** Check only configured page records. Never claim payment or checkout acceptance. */
 function brendy_shop_pages( $lookup, $record, $permalink ) {
     $pages = array();
-    foreach ( array( 'shop' => 'Katalog proizvoda', 'cart' => 'Košarica', 'checkout' => 'Naplata' ) as $key => $label ) {
+    foreach ( array( 'shop' => 'Katalog proizvoda', 'cart' => 'Košarica', 'checkout' => 'Naplata', 'myaccount' => 'Moj račun' ) as $key => $label ) {
         $id = (int) $lookup( $key );
         $post = $id > 0 ? $record( $id ) : null;
         $published = is_object( $post ) && 'page' === ( $post->post_type ?? '' ) && 'publish' === ( $post->post_status ?? '' ) && '' === ( $post->post_password ?? null );
@@ -170,7 +181,17 @@ function brendy_shop_render() {
         }
         echo '</tbody></table></div></section>';
     }
-    echo '<section class="b-panel"><h2>Pristup kupaca</h2><p>Brendy:CMS i dalje dopušta prijavu samo administratorima. Koristite kupnju bez računa; registracija i prijava kupaca te neadministratorski upravitelji trgovine nisu podržani u ovom načinu rada.</p>';
-    $options = array(); foreach ( array( 'woocommerce_enable_guest_checkout', 'woocommerce_enable_signup_and_login_from_checkout', 'woocommerce_enable_myaccount_registration', 'woocommerce_enable_checkout_login_reminder', 'woocommerce_enable_delayed_account_creation', 'woocommerce_enable_signup_from_checkout_for_subscriptions' ) as $key ) { $options[$key] = get_option( $key, 'no' ); }
-    echo '<p>' . ( brendy_shop_guest_ready( $options ) ? 'Provjerene osnovne postavke odgovaraju kupnji bez računa. To nije potvrda ispravnosti naplate.' : 'Provjerite da je kupnja bez računa uključena, a prijava i izrada računa kupaca isključene. Postavke nisu automatski promijenjene.' ) . '</p></section>';
+    echo '<section class="b-panel"><h2>Pristup kupaca</h2><p>Registracija, prijava, oporavak lozinke i ovlasti kupaca koriste postojeći mehanizam trgovine. Postavke nisu automatski promijenjene.</p>';
+    $options = array();
+    foreach ( array( 'woocommerce_enable_guest_checkout', 'woocommerce_enable_signup_and_login_from_checkout', 'woocommerce_enable_myaccount_registration', 'woocommerce_enable_checkout_login_reminder', 'woocommerce_enable_delayed_account_creation', 'woocommerce_enable_signup_from_checkout_for_subscriptions' ) as $key ) { $options[$key] = get_option( $key, null ); }
+    $states = array( 'enabled' => 'Uključeno', 'disabled' => 'Isključeno', 'unknown' => 'Nije potvrđeno' );
+    echo '<div class="b-tablewrap"><table class="b-table"><thead><tr><th>Mogućnost</th><th>Postavka</th></tr></thead><tbody>';
+    foreach ( brendy_shop_customer_settings( $options ) as $row ) {
+        echo '<tr><td>' . esc_html( $row['label'] ) . '</td><td>' . esc_html( $states[$row['state']] ) . '</td></tr>';
+    }
+    echo '</tbody></table></div>';
+    if ( brendy_shop_guest_ready( $options ) ) { echo '<p>Osnovne postavke odgovaraju kupnji bez računa.</p>'; }
+    echo '<p>Ovaj pregled ne potvrđuje registraciju, plaćanje, dostavu ni dovršetak narudžbe.</p>';
+    if ( current_user_can( 'manage_woocommerce' ) ) { echo '<a class="b-button b-secondary" href="' . esc_url( admin_url( 'admin.php?page=wc-settings&tab=account' ) ) . '">Uredi postavke kupaca i privatnosti</a>'; }
+    echo '</section>';
 }

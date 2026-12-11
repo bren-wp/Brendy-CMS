@@ -20,14 +20,21 @@ foreach([['shop','themes','activate',BRENDY_SHOP_PACKAGE],['shop','plugins','upl
 $options=['woocommerce_enable_guest_checkout'=>'yes','woocommerce_enable_signup_and_login_from_checkout'=>'no','woocommerce_enable_myaccount_registration'=>'no','woocommerce_enable_checkout_login_reminder'=>'no','woocommerce_enable_delayed_account_creation'=>'no','woocommerce_enable_signup_from_checkout_for_subscriptions'=>'no'];
 check(brendy_shop_guest_ready($options),'basic guest settings');
 foreach($options as $key=>$v){$copy=$options;$copy[$key]=$v==='yes'?'no':'yes';check(!brendy_shop_guest_ready($copy),'reject conflicting '.$key);unset($copy[$key]);check(!brendy_shop_guest_ready($copy),'reject absent '.$key);}
-$errors=new TestErrors();$errors->add('other','other');check(brendy_shop_registration_errors($errors)===$errors && isset($errors->errors['other'],$errors->errors['brendy_customer_registration_disabled']),'guest customer registration denied, existing errors retained');
-$admin=true;$errors=new TestErrors();check(brendy_shop_registration_errors($errors)===$errors && !$errors->errors,'admin customer creation API unchanged');
-check(($hooks['woocommerce_registration_errors']??null)==='brendy_shop_registration_errors','registration hook registered');
+check(!isset($hooks['woocommerce_registration_errors']),'commerce engine owns registration validation without Brendy veto');
+$settings=brendy_shop_customer_settings($options);
+check(count($settings)===4&&$settings['woocommerce_enable_guest_checkout']['state']==='enabled'&&$settings['woocommerce_enable_myaccount_registration']['state']==='disabled','guest and registration modes reported independently');
+$enabled=$options;$enabled['woocommerce_enable_myaccount_registration']='yes';$enabled['woocommerce_enable_signup_and_login_from_checkout']='yes';
+$settings=brendy_shop_customer_settings($enabled);
+check($settings['woocommerce_enable_myaccount_registration']['state']==='enabled'&&$settings['woocommerce_enable_signup_and_login_from_checkout']['state']==='enabled','customer registration settings recognized');
+foreach([null,'',true,1,[], 'unexpected'] as $value){$settings=brendy_shop_customer_settings(['woocommerce_enable_myaccount_registration'=>$value]);check($settings['woocommerce_enable_myaccount_registration']['state']==='unknown','invalid or missing registration setting never treated as enabled');}
+check($options['woocommerce_enable_myaccount_registration']==='no','status reporting does not mutate settings');
+$admin=true;
 $theme=ABSPATH.'wp-content/themes/brendy-starter/';check(str_contains(file_get_contents($theme.'functions.php'),"add_theme_support( 'woocommerce' )"),'starter declares commerce support');check(str_contains(file_get_contents($theme.'index.php'),'woocommerce_content()')&&str_contains(file_get_contents($theme.'woocommerce.php'),"'/index.php'"),'commerce template uses starter shell');
-$ids=['shop'=>1,'cart'=>2,'checkout'=>3];$statuses=[1=>'publish',2=>'publish',3=>'publish'];$urls=[1=>'/shop',2=>'/cart',3=>'/checkout'];
-$types=[1=>'page',2=>'page',3=>'page'];$passwords=[];
+$ids=['shop'=>1,'cart'=>2,'checkout'=>3,'myaccount'=>4];$statuses=[1=>'publish',2=>'publish',3=>'publish',4=>'publish'];$urls=[1=>'/shop',2=>'/cart',3=>'/checkout',4=>'/account'];
+$types=[1=>'page',2=>'page',3=>'page',4=>'page'];$passwords=[];
 $read=function()use(&$ids,&$statuses,&$urls,&$types,&$passwords){return brendy_shop_pages(fn($key)=>$ids[$key],fn($id)=>isset($statuses[$id])?(object)['post_status'=>$statuses[$id],'post_type'=>$types[$id]??'','post_password'=>$passwords[$id]??'']:null,fn($id)=>$urls[$id]??false);};
-$pages=$read();check(count(array_filter($pages,fn($p)=>$p['ready']))===3,'three configured public pages');
+$pages=$read();check(count(array_filter($pages,fn($p)=>$p['ready']))===4,'four configured public pages including customer account');
+$ids['myaccount']=3;$pages=$read();check(!$pages['myaccount']['ready']&&!$pages['checkout']['ready'],'account and checkout duplicate rejected');$ids['myaccount']=4;
 $statuses[2]='draft';$pages=$read();check(!$pages['cart']['ready']&&$pages['cart']['url']==='','draft cart not linked');
 $statuses[2]='publish';$ids['checkout']=-1;$pages=$read();check(!$pages['checkout']['ready'],'missing checkout');
 $ids['checkout']=2;$pages=$read();check(!$pages['cart']['ready']&&!$pages['checkout']['ready']&&$pages['shop']['ready'],'duplicate page assignments rejected');
