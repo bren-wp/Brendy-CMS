@@ -31,7 +31,21 @@ function brendy_route_url( $url ) {
     if ( ! is_array( $parts ) || empty( $parts['path'] ) || empty( $base['host'] ) ) { return $url; }
     if ( isset( $parts['scheme'] ) && ! in_array( strtolower( $parts['scheme'] ), array( 'http', 'https' ), true ) ) { return $url; }
     if ( isset( $parts['user'] ) || isset( $parts['pass'] ) ) { return $url; }
-    if ( isset( $parts['host'] ) && ( 0 !== strcasecmp( $parts['host'], $base['host'] ) || ( $parts['port'] ?? null ) !== ( $base['port'] ?? null ) ) ) { return $url; }
+    if ( isset( $parts['host'] ) ) {
+        if ( 0 !== strcasecmp( $parts['host'], $base['host'] ) ) { return $url; }
+        $base_port = $base['port'] ?? null;
+        $url_port = $parts['port'] ?? null;
+        // An explicitly written default port and its implicit form are equivalent.
+        // Preserve the existing HTTP/HTTPS compatibility for URLs with no explicit port.
+        if ( $base_port !== $url_port ) {
+            $base_scheme = strtolower( $base['scheme'] ?? '' );
+            $url_scheme = strtolower( $parts['scheme'] ?? $base_scheme );
+            $defaults = array( 'http' => 80, 'https' => 443 );
+            $base_port = $base_port ?? ( $defaults[$base_scheme] ?? null );
+            $url_port = $url_port ?? ( $defaults[$url_scheme] ?? null );
+            if ( null === $base_port || $base_port !== $url_port ) { return $url; }
+        }
+    }
     $root = rtrim( $base['path'] ?? '', '/' );
     $path = $parts['path'];
     if ( 0 !== strpos( $path, $root . '/' ) ) { return $url; }
