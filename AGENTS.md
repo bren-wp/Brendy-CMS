@@ -17,6 +17,12 @@ Funkcionalna kompatibilnost s WordPress temama i dodacima ima prednost nad uklan
 - Za svaku izmjenu brendiranja testirati čistu instalaciju i instalaciju s vanjskom temom/dodatkom. Testirati javni izvor, stvarno učitavanje resursa, autorizaciju i funkcionalne tokove. Kada se brendiranje i kompatibilnost sukobe, očuvati sigurnost, podatke i funkcionalnost te dokumentirati preostali identifikator. Ne proglašavati nemogućnost tehničke detekcije ili univerzalnu kompatibilnost bez dokaza.
 - Svih 24 trajna kriterija ostaje obvezno; v2.0.2 ostaje razvojna dok cijeli skup nije verificiran. Ne otvarati novi razvojni PR.
 
+## Brendy administracija bez izvornog kataloga i promotivnih obavijesti
+
+- Ne vraćati javni WordPress katalog/trgovinu tema i dodataka, vijesti, događanja ni promotivne obavijesti. Korisničko upravljanje paketima ostaje Brendy, s instalacijom originalnih kompatibilnih ZIP paketa.
+- Brendy obavijesti i centar nadogradnji moraju razlikovati stvarnu dostupnost izvorne nadogradnje od potpisanog izdanja Brendy:CMS. Ne skrivati kritična sigurnosna upozorenja, greške, oporavak ni obavijesti vanjskih dodataka potrebne za rad.
+- Zadržati provjeru nadogradnji, kompatibilnosti i ovisnosti dodataka i tema te obvezne licencne obavijesti. Ne onemogućavati tehničke API-je samo radi skrivanja identiteta.
+
 ## Standardna funkcionalna kompatibilnost
 
 Brendy:CMS mora raditi nakon instalacije bez posebnih razvojnih adaptera za standardne WordPress teme i dodatke. White-label identitet ne smije ograničavati standardne korisničke uloge, autentifikaciju, provjere ovlasti ni javne razvojne API-je. Administratorske funkcije i dalje zahtijevaju odgovarajuće ovlasti. Postojeće račune i podatke ne mijenjati pri usklađivanju. Preostala ograničenja registracije, komentara, XML-RPC i trgovine dokumentirati i uklanjati kroz stvarne kompatibilne testove, bez zaobilaženja sigurnosnih provjera.

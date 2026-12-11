@@ -68,3 +68,27 @@ add_action( 'in_admin_header', static function () {
     else { echo '<a href="' . esc_url( brendy_workspace_url( 'studio' ) ) . '">Vizualni studio</a>'; }
     echo '</div>';
 }, 10 );
+
+/** Upstream update availability is not a Brendy release announcement.
+ * Preserve the security signal without advertising the upstream product or
+ * suggesting that an unmodified core package is a signed Brendy distribution. */
+function brendy_core_update_notice() {
+    global $pagenow;
+    if ( 'update-core.php' === $pagenow || ( is_multisite() && ! current_user_can( 'update_core' ) ) || ! function_exists( 'get_preferred_from_update_core' ) ) { return; }
+    $update = get_preferred_from_update_core();
+    if ( ! isset( $update->response ) || 'upgrade' !== $update->response ) { return; }
+    $message = 'Brendy:CMS — dostupna je novija verzija osnovne platforme. Potrebna je provjera kompatibilne nadogradnje.';
+    if ( current_user_can( 'update_core' ) && current_user_can( 'manage_options' ) && ! is_multisite() ) {
+        $message .= ' <a href="' . esc_url( brendy_workspace_url( 'updates' ) ) . '">Otvori centar nadogradnji</a>.';
+    } else {
+        $message .= ' Obavijestite administratora sustava.';
+    }
+    wp_admin_notice( $message, array( 'type' => 'warning', 'additional_classes' => array( 'update-nag', 'inline', 'brendy-core-update-notice' ), 'paragraph_wrap' => false ) );
+}
+function brendy_register_core_update_notice() {
+    // Replace precisely the stock promotional notice; keep maintenance, recovery,
+    // password, extension and other security notices and their original hooks.
+    remove_action( 'admin_notices', 'update_nag', 3 );
+    add_action( 'admin_notices', 'brendy_core_update_notice', 3 );
+}
+add_action( 'admin_init', 'brendy_register_core_update_notice', 99 );

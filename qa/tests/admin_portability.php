@@ -71,4 +71,20 @@ foreach (['plugins'=>['plugin-install.php','query_plugins','plugin_information']
     check($filter(false,$detail)===false,'package detail API preserved '.$kind);
     $provider=(object)['items'=>[]];check($filter($provider,$query)===$provider,'prior provider response preserved '.$kind);
 }
+$notice_output=[];$removed_actions=[];$core_update=(object)['response'=>'latest'];$multi=false;
+function is_multisite(){return $GLOBALS['multi'];}
+function get_preferred_from_update_core(){return $GLOBALS['core_update'];}
+function esc_url($url){return htmlspecialchars($url,ENT_QUOTES);}
+function wp_admin_notice($message,$args){$GLOBALS['notice_output'][]=[$message,$args];}
+function remove_action($hook,$callback,$priority=10){$GLOBALS['removed_actions'][]=[$hook,$callback,$priority];}
+brendy_register_core_update_notice();
+check($removed_actions===[['admin_notices','update_nag',3]],'only stock upstream announcement replaced');
+check(in_array('brendy_core_update_notice',$hooks['admin_notices'],true),'Brendy warning registered');
+$pagenow='index.php';$caps=['manage_options','update_core'];
+brendy_core_update_notice();check($notice_output===[],'no notice when upstream reports latest');
+$core_update=(object)['response'=>'upgrade','current'=>'99.99'];
+brendy_core_update_notice();check(count($notice_output)===1&&str_contains($notice_output[0][0],'Brendy:CMS')&&str_contains($notice_output[0][0],'brendy-updates')&&!str_contains($notice_output[0][0],'99.99')&&!str_contains($notice_output[0][0],'wordpress.org'),'upstream availability warns without falsely announcing a Brendy release');
+$caps=[];brendy_core_update_notice();check(count($notice_output)===2&&!str_contains($notice_output[1][0],'<a')&&str_contains($notice_output[1][0],'administrator'),'nonadministrator receives warning without privileged link');
+$multi=true;brendy_core_update_notice();check(count($notice_output)===2,'multisite respects upstream capability restriction');
+$multi=false;$pagenow='update-core.php';brendy_core_update_notice();check(count($notice_output)===2,'native update screen avoids duplicate warning');
 echo "TOTAL $n\n";
