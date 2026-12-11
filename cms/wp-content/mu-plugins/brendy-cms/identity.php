@@ -240,8 +240,9 @@ add_action( 'init', static function () {
 }, 102 );
 
 // Brendy:Starter does not advertise comment feeds or discovery metadata.
-add_filter( 'feed_links_show_comments_feed', '__return_false', 99 );
-add_filter( 'feed_links_extra_show_post_comments_feed', '__return_false', 99 );
+// Preserve feed preferences for installed third-party themes and extensions.
+add_filter( 'feed_links_show_comments_feed', 'brendy_public_taxonomy_feed_preference', 99 );
+add_filter( 'feed_links_extra_show_post_comments_feed', 'brendy_public_taxonomy_feed_preference', 99 );
 // Taxonomy discovery is presentation, not the comments access policy.
 function brendy_public_taxonomy_feed_preference( $show ) {
     return brendy_clean_public_theme() ? false : $show;

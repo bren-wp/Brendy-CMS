@@ -52,10 +52,7 @@ add_filter( 'themes_api', static function ( $result, $action ) {
     global $pagenow;
     return brendy_catalog_ui_result( $result, $action, 'themes', $pagenow );
 }, 99, 2 );
-add_action( 'admin_head', static function () {
-    $screen = get_current_screen();
-    if ( $screen && brendy_clean_public_theme() ) { $screen->remove_help_tabs(); $screen->set_help_sidebar( '' ); }
-}, 99 );
+// Keep native help tabs and contextual documentation, including extension help.
 add_action( 'wp_dashboard_setup', static function () { remove_meta_box( 'dashboard_secondary', 'dashboard', 'side' ); }, 10000 );
 add_action( 'wp_network_dashboard_setup', static function () { remove_meta_box( 'dashboard_primary', 'dashboard-network', 'side' ); remove_meta_box( 'dashboard_secondary', 'dashboard-network', 'side' ); }, 10000 );
 add_action( 'in_admin_header', static function () {

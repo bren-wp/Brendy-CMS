@@ -6,9 +6,9 @@ Verzija ostaje 2.0.2 do stvarne produkcijske verifikacije. Nastaviti iz posljedn
 
 Zadržati izvornu WordPress jezgru i njezine javne PHP API-je, hookove, REST ugovore, shemu baze, predloške, učitavanje resursa, sigurnosne nadogradnje i GPL/autorske obavijesti. Brendy:Starter mora biti stvarna kompatibilna tema; šest Brendy dodataka moraju biti stvarni kompatibilni dodaci. Uvoz klasičnih, blokovskih i child tema te vlastitih i vanjskih ZIP dodataka bez prepravljanja izvornog koda. Brendy:Shop je opcionalna integracija WooCommerce mehanizma; deaktivacija ne smije brisati podatke. Očuvati sigurnosne kontrole, a sukobe s kompatibilnošću jasno dokumentirati. Ne jamčiti univerzalnu kompatibilnost niti tehničku neprepoznatljivost bez dokaza. Ne skrivati obvezne licencne obavijesti.
 
-## Apsolutni aktivni razvojni prioritet — dubinsko white-label brendiranje
+## Apsolutni aktivni razvojni prioritet — funkcionalna kompatibilnost i originalni Brendy dizajn
 
-Daljnje funkcionalne izmjene prvenstveno služe originalnom Brendy identitetu i očuvanju kompatibilnosti. Ne zamjenjivati jezgru vlastitom imitacijom niti uvoditi nestandardne zahtjeve za razvoj tema/dodataka.
+Funkcionalna kompatibilnost s WordPress temama i dodacima ima prednost nad uklanjanjem svakog vizualnog ili tehničkog traga WordPressa. Zadržati originalni Brendy identitet i poboljšavati dizajn svih zaslona bez uklanjanja standardnih funkcija, kontekstualne pomoći, opcija, ovisnosti ili radnih tokova samo radi brendiranja. Dopušteni su prepoznatljivi standardni elementi i izvorni nazivi gdje olakšavaju kompatibilnost, razumijevanje ili održavanje. Ne zamjenjivati jezgru vlastitom imitacijom niti uvoditi nestandardne zahtjeve za razvoj tema/dodataka.
 
 - Originalni Brendy:CMS by Brendigo dizajn na instalaciji, prijavi, oporavku lozinke, svim administracijskim zaslonima, navigaciji, izbornicima, kategorijama, postavkama, dijalozima, obavijestima, alatima, sistemskoj e-pošti i javnoj zadanoj temi.
 - Uklanjati nepotrebne identifikatore platforme iz javnog HTML-a, CSS-a, JavaScripta, URL-ova, HTTP zaglavlja i discovery metapodataka pomoću usko ograničenih, reverzibilnih kompatibilnih adaptera. Ne mijenjati korisnički sadržaj, API ugovore, CSS/JS selektore o kojima ovise integracije, sigurnosne kontrole, licencne obavijesti ili autorska prava.
@@ -24,7 +24,7 @@ Brendy:CMS mora raditi nakon instalacije bez posebnih razvojnih adaptera za stan
 ## 24 trajna produkcijska kriterija
 
 1. Complete Original Brendy:CMS by Brendigo Branding
-2. Zero Visible WordPress Branding
+2. Compatibility-First White-Label Branding (originalni Brendy identitet; dopušteni potrebni WordPress elementi i atribucija)
 3. Complete Public Identity Remediation
 4. Complete Native Installation Architecture
 5. Complete Native Authentication Architecture

@@ -91,7 +91,7 @@ $opts['active_plugins']=[];$theme='imported-block-theme';check($pref(true),'impo
 brendy_frontend_toolbar_style();check($inline_css===[],'hidden toolbar loads no extra styles');
 $toolbar_visible=true;brendy_frontend_toolbar_style();
 check(count($inline_css)===1&&$inline_css[0][0]==='admin-bar'&&str_contains($inline_css[0][1],'#wpadminbar')&&!str_contains($inline_css[0][1],'.wp-core-ui'),'frontend CSS scoped to core toolbar handle');
-foreach(['feed_links_extra_show_category_feed','feed_links_extra_show_tag_feed'] as $hook){
+foreach(['feed_links_extra_show_category_feed','feed_links_extra_show_tag_feed','feed_links_show_comments_feed','feed_links_extra_show_post_comments_feed'] as $hook){
     $cb=$hooks[$hook][0];check($cb(true)&&!$cb(false),'imported theme feed preference '.$hook);
     $theme='brendy-starter';check(!$cb(true),'clean starter suppresses '.$hook);
     $theme='imported-block-theme';

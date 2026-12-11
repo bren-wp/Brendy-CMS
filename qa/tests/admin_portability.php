@@ -23,6 +23,7 @@ require $m.'administration.php';
 require $m.'workspace.php';
 require ABSPATH.'wp-admin/includes/ajax-actions.php';
 brendy_prune_admin_menu();
+check(empty($hooks['admin_head']),'administration does not remove native contextual help');
 $gate=$hooks['admin_init'][0];
 function __return_false(){return false;}
 check($hooks['brendy_import_catalog_enabled'][0](true)===false,'Brendy importer catalogue policy disables remote discovery');

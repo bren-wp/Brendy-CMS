@@ -9,7 +9,7 @@ Brendy:CMS je sustav za upravljanje sadržajem s originalnim korisničkim iskust
 - Opcionalna integracija Brendy:Shop.
 - Šest originalnih Brendy dodataka.
 
-**Verzija: 2.0.2 — razvojno izdanje.** Kompletan izvorni kod prenesen je u razvojni PR #1. Potpuna funkcionalna i sigurnosna verifikacija još nije završena.
+**Verzija: 2.0.2 — razvojno izdanje.** Potpuna funkcionalna i sigurnosna verifikacija još nije završena. Izvorne teme i dodaci zadržavaju svoje nazive, postavke i standardne kompatibilne radne tokove.
 
 Instalacijski sadržaj nalazi se u `cms/`; razvojni i QA alati nisu dio javnog web-korijena.
 
