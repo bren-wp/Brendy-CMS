@@ -120,3 +120,73 @@ function brendy_with_install_core_request( callable $install ) {
     try { return $install(); }
     finally { $_SERVER['REQUEST_URI'] = $original; }
 }
+
+// The standard installation email filter must never transmit a generated password.
+// Preserve recipient and headers, and do not accept the password argument.
+function brendy_installed_email( $email, $user, $blog_title, $blog_url ) {
+    $notification = brendy_install_notification( $blog_url, $user->user_login, wp_login_url() );
+    $email['subject'] = $notification['subject'];
+    $email['message'] = $notification['message'];
+    return $email;
+}
+
+// Scope starter-content initialization to an actually new, single-site database.
+// If a posts table already exists (or the probe fails), leave existing data alone.
+function brendy_install_new_posts_table( $wpdb ) {
+    $table = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $wpdb->posts ) ) );
+    return null === $table && '' === $wpdb->last_error;
+}
+function brendy_install_seed_matches( $post, $id, $type, $author, $guid, $title, $slug ) {
+    return is_object( $post ) && (int) $post->ID === $id && $post->post_type === $type
+        && (int) $post->post_author === (int) $author && $post->guid === $guid
+        && $post->post_title === $title && $post->post_name === $slug;
+}
+function brendy_install_starter_defaults( $user ) {
+    if ( is_multisite() ) { return; }
+    $home = get_option( 'home' );
+    $post = get_post( 1 );
+    $page = get_post( 2 );
+    // Never rewrite posts that differ from the freshly inserted core seed identities.
+    $post_matches = brendy_install_seed_matches( $post, 1, 'post', $user->ID, $home . '/?p=1', __( 'Hello world!' ), sanitize_title( _x( 'hello-world', 'Default post slug' ) ) );
+    $page_matches = brendy_install_seed_matches( $page, 2, 'page', $user->ID, $home . '/?page_id=2', __( 'Sample Page' ), __( 'sample-page' ) );
+    if ( $post_matches ) {
+        $updated = wp_update_post( array( 'ID' => 1, 'post_title' => 'Dobro došli', 'post_name' => 'dobro-dosli', 'post_content' => '<p>Dobro došli! Ovdje možete objaviti svoj prvi sadržaj.</p>', 'comment_status' => 'closed', 'ping_status' => 'closed' ), true );
+        if ( ! is_wp_error( $updated ) && 1 === (int) $updated ) {
+            // Remove only the core sample comment created in this new database.
+            foreach ( get_comments( array( 'post_id' => 1, 'author_email' => 'wapuu@wordpress.example', 'number' => 2 ) ) as $comment ) {
+                if ( 1 === (int) $comment->comment_ID && 0 === (int) $comment->user_id && $comment->comment_date === $post->post_date && $comment->comment_author === __( 'A WordPress Commenter' ) ) {
+                    wp_delete_comment( $comment->comment_ID, true );
+                }
+            }
+        }
+    }
+    if ( $page_matches ) {
+        $updated = wp_update_post( array( 'ID' => 2, 'post_title' => 'Početna', 'post_name' => 'pocetna', 'post_content' => '<p>Dobro došli na našu web-stranicu.</p>', 'comment_status' => 'closed', 'ping_status' => 'closed' ), true );
+        if ( ! is_wp_error( $updated ) && 2 === (int) $updated ) {
+            update_option( 'show_on_front', 'page' );
+            update_option( 'page_on_front', 2 );
+        }
+    }
+    // Upstream's X-Pingback-based probe may fall back on this distribution.
+    // Retry only when no permalink structure was selected, using real content.
+    if ( $post_matches && ! get_option( 'permalink_structure' ) ) {
+        global $wp_rewrite;
+        foreach ( array( '/%year%/%monthnum%/%day%/%postname%/', '/index.php/%year%/%monthnum%/%day%/%postname%/' ) as $structure ) {
+            $wp_rewrite->set_permalink_structure( $structure );
+            $wp_rewrite->flush_rules( true );
+            $url = get_permalink( 1 );
+            if ( ! $url ) { continue; }
+            $response = wp_remote_get( $url, array( 'timeout' => 5, 'redirection' => 0, 'limit_response_size' => 1048576 ) );
+            if ( brendy_install_permalink_verified( wp_remote_retrieve_response_code( $response ), wp_remote_retrieve_body( $response ), esc_html( get_the_title( 1 ) ) ) ) { return; }
+        }
+        $wp_rewrite->set_permalink_structure( '' );
+        $wp_rewrite->flush_rules( true );
+    }
+}
+function brendy_install_with_defaults( callable $install ) {
+    global $wpdb;
+    if ( is_multisite() || ! brendy_install_new_posts_table( $wpdb ) ) { return $install(); }
+    add_action( 'wp_install', 'brendy_install_starter_defaults', 10, 1 );
+    try { return $install(); }
+    finally { remove_action( 'wp_install', 'brendy_install_starter_defaults', 10 ); }
+}

@@ -10,6 +10,8 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 require_once __DIR__ . '/brendy-cms/brendy-extensions.php';
 require_once __DIR__ . '/brendy-cms/identity.php';
 require_once __DIR__ . '/brendy-cms/access.php';
+require_once __DIR__ . '/brendy-cms/brendy-install.php';
+add_filter( 'wp_installed_email', 'brendy_installed_email', PHP_INT_MAX, 4 );
 
 require_once __DIR__ . '/brendy-cms/administration.php';
 require_once __DIR__ . '/brendy-cms/workspace.php';

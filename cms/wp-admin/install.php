@@ -344,7 +344,7 @@ switch ( $step ) {
 
 		if ( false === $error ) {
 			$wpdb->show_errors();
-			$result = brendy_with_install_core_request( static fn() => wp_install( $weblog_title, $user_name, $admin_email, $public, '', wp_slash( $admin_password ), $loaded_language ) );
+			$result = brendy_with_install_core_request( static fn() => brendy_install_with_defaults( static fn() => wp_install( $weblog_title, $user_name, $admin_email, $public, '', wp_slash( $admin_password ), $loaded_language ) ) );
 			?>
 
 <h1><?php echo 'Instalacija je dovršena'; ?></h1>
