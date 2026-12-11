@@ -54,4 +54,14 @@ foreach(['import'=>'import.php','export'=>'export.php','privacy-export'=>'export
 }
 $caps=['erase_others_personal_data'];$links=brendy_workspace_links();
 check(!isset($links['import'],$links['export'],$links['privacy-export'],$links['privacy-erase'])&&!array_intersect(['import','export','privacy-export','privacy-erase'],array_keys($links)),'tools not linked without all required capabilities');
+class WP_Error { public function __construct( public $code, public $message ) {} }
+foreach (['plugins'=>['plugin-install.php','query_plugins','plugin_information'],'themes'=>['theme-install.php','query_themes','theme_information']] as $kind=>$contract) {
+    [$screen,$query,$detail]=$contract;
+    $filter=$hooks[$kind.'_api'][0];
+    $pagenow='admin.php';check($filter(false,$query)===false,'extension API query preserved '.$kind);
+    $pagenow='admin-ajax.php';check($filter(false,$query)===false,'extension AJAX API query preserved '.$kind);
+    $pagenow=$screen;check($filter(false,$query) instanceof WP_Error,'core catalogue UI restriction '.$kind);
+    check($filter(false,$detail)===false,'package detail API preserved '.$kind);
+    $provider=(object)['items'=>[]];check($filter($provider,$query)===$provider,'prior provider response preserved '.$kind);
+}
 echo "TOTAL $n\n";

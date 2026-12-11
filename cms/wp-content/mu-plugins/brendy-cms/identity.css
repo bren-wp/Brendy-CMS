@@ -21,7 +21,7 @@ body.login {background:linear-gradient(145deg,#e5f1f3,#f3f6f9 52%,#edeaf6);color
 .login form {border:1px solid var(--brendy-line);border-radius:14px;box-shadow:0 15px 44px #12243a13;padding:26px}
 .login #nav a,.login #backtoblog a {color:#07696d}
 .login .message,.login .success {border-left-color:var(--brendy-teal)}
-.brendy-credit{text-align:center;margin:20px 0;color:#516477}.brendy-credit a{color:#087c80;text-decoration:none;font-weight:650}.brendy-upload{max-width:900px}.brendy-upload .wp-upload-form{background:#fff;border:1px solid #d8e2eb;border-radius:10px;padding:24px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}.brendy-upload .upload-plugin{display:block!important}.options-general-php tr:has(#users_can_register),.options-general-php tr:has(#default_role),.user-edit-php .user-admin-color-wrap,.profile-php .user-admin-color-wrap{display:none!important}.login #nav a[href*="action=register"]{display:none}
+.brendy-credit{text-align:center;margin:20px 0;color:#516477}.brendy-credit a{color:#087c80;text-decoration:none;font-weight:650}.brendy-upload{max-width:900px}.brendy-upload .wp-upload-form{background:#fff;border:1px solid #d8e2eb;border-radius:10px;padding:24px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}.brendy-upload .upload-plugin{display:block!important}.user-edit-php .user-admin-color-wrap,.profile-php .user-admin-color-wrap{display:none!important}
 .brendy-native-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px;margin:0 0 15px -20px;background:#fff;border-bottom:1px solid #d8e2eb}.brendy-native-top a{color:#056367;text-decoration:none;font-size:14px}.brendy-native-top strong{letter-spacing:-.03em}.brendy-native-top a:focus-visible{outline:2px solid #087c80;outline-offset:3px}
 
 /* Native editor chrome: replace only the stock SVG in the pre-publication site card.
@@ -36,3 +36,42 @@ body.block-editor-page .editor-post-publish-panel__prepublish .components-site-c
     border-color: var(--brendy-line);
     color: var(--brendy-ink);
 }
+
+/* Full Site Editing: brand the navigation chrome, not the document canvas.
+   Keep the core layout, responsive widths, controls, block styles and theme.json intact. */
+#site-editor .edit-site-layout__sidebar-region {
+    box-shadow: inset -1px 0 var(--brendy-line);
+}
+#site-editor .edit-site-sidebar-navigation-screen__title {
+    letter-spacing: -.025em;
+    font-weight: 650;
+}
+#site-editor .edit-site-site-hub__back-button:focus-visible,
+#site-editor .edit-site-sidebar-navigation-screen__actions button:focus-visible {
+    outline: 2px solid var(--brendy-teal);
+    outline-offset: 2px;
+}
+#site-editor .edit-site-site-hub__back-button {
+    border-radius: 6px;
+}
+
+/* Native compatibility header, not the editor canvas or extension content. */
+.brendy-native-top .brendy-native-brand {display:inline-flex;align-items:center;gap:8px;min-width:0}
+.brendy-native-top .brendy-native-brand img {display:block;width:28px;height:28px;flex-shrink:0}
+.brendy-native-top .brendy-native-brand span {overflow-wrap:anywhere}
+
+/* Brendy media controls: retain native modal layout, selection, uploader and extension tabs. */
+body.wp-admin .media-modal .media-frame-title h1,
+body.upload-php #wp-media-grid > h1 {color:var(--brendy-ink);letter-spacing:-.025em;font-weight:650}
+body.wp-admin .media-modal .media-router .media-menu-item.active {color:var(--brendy-teal);border-top-color:var(--brendy-teal)}
+body.wp-admin .media-modal .media-modal-close:focus-visible {outline:2px solid var(--brendy-teal);outline-offset:-3px}
+body.wp-admin .media-modal .media-frame-content,
+body.upload-php #wp-media-grid .media-frame-content {border-color:var(--brendy-line)}
+
+/* Keep extension-owned names and actions intact in compatibility package screens. */
+body.themes-php .wrap > h1.wp-heading-inline,
+body.plugins-php .wrap > h1.wp-heading-inline,
+body.theme-install-php .wrap > h1,
+body.plugin-install-php .wrap > h1 {color:var(--brendy-ink);font-weight:650;letter-spacing:-.025em}
+body.themes-php .theme-browser .theme {border-color:var(--brendy-line)}
+body.themes-php .theme-browser .theme:focus-visible {outline:2px solid var(--brendy-teal);outline-offset:2px}

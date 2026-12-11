@@ -35,11 +35,22 @@ add_action( 'admin_init', static function () {
 }, 1 );
 // Use the existing ZIP-only package policy for importer discovery as well.
 add_filter( 'brendy_import_catalog_enabled', '__return_false', 99 );
+/** Catalogue UI policy must not intercept developer APIs in unrelated requests.
+ * Preserve an earlier provider's result and all package detail/update operations. */
+function brendy_catalog_ui_result( $result, $action, $kind, $screen ) {
+    if ( false !== $result ) { return $result; }
+    $actions = array( 'plugins' => array( 'query_plugins', 'hot_tags', 'hot_categories' ), 'themes' => array( 'query_themes', 'hot_tags', 'feature_list' ) );
+    $screens = array( 'plugins' => 'plugin-install.php', 'themes' => 'theme-install.php' );
+    if ( ! isset( $screens[$kind] ) || $screens[$kind] !== $screen || ! in_array( $action, $actions[$kind], true ) ) { return $result; }
+    return new WP_Error( 'brendy_catalog_disabled', 'Javni katalog paketa nije dostupan.' );
+}
 add_filter( 'plugins_api', static function ( $result, $action ) {
-    return in_array( $action, array( 'query_plugins', 'hot_tags', 'hot_categories' ), true ) ? new WP_Error( 'brendy_catalog_disabled', 'Javni katalog dodataka nije dostupan.' ) : $result;
+    global $pagenow;
+    return brendy_catalog_ui_result( $result, $action, 'plugins', $pagenow );
 }, 99, 2 );
 add_filter( 'themes_api', static function ( $result, $action ) {
-    return in_array( $action, array( 'query_themes', 'hot_tags', 'feature_list' ), true ) ? new WP_Error( 'brendy_catalog_disabled', 'Javni katalog tema nije dostupan.' ) : $result;
+    global $pagenow;
+    return brendy_catalog_ui_result( $result, $action, 'themes', $pagenow );
 }, 99, 2 );
 add_action( 'admin_head', static function () {
     $screen = get_current_screen();
@@ -47,11 +58,16 @@ add_action( 'admin_head', static function () {
 }, 99 );
 add_action( 'wp_dashboard_setup', static function () { remove_meta_box( 'dashboard_secondary', 'dashboard', 'side' ); }, 10000 );
 add_action( 'wp_network_dashboard_setup', static function () { remove_meta_box( 'dashboard_primary', 'dashboard-network', 'side' ); remove_meta_box( 'dashboard_secondary', 'dashboard-network', 'side' ); }, 10000 );
-// Only administrator accounts may use interactive or existing cookie-based sessions.
-add_filter( 'determine_current_user', static function ( $id ) {
-    if ( ! $id ) { return $id; }
-    return brendy_account_allowed( $id ) ? $id : 0;
-}, 10000 );
 add_action( 'in_admin_header', static function () {
-    if ( current_user_can( 'manage_options' ) ) { echo '<div class="brendy-native-top"><a href="' . esc_url( brendy_workspace_url() ) . '"><strong>Brendy:CMS</strong> · Radni prostor</a><a href="' . esc_url( brendy_workspace_url( 'studio' ) ) . '">Vizualni studio</a></div>'; }
+    if ( ! current_user_can( 'manage_options' ) ) { return; }
+    $screen = get_current_screen();
+    $shop = function_exists( 'brendy_shop_native_screen' ) && brendy_shop_native_screen( $screen->id ?? '', class_exists( 'WooCommerce', false ) );
+    $mark = brendy_route_url( WPMU_PLUGIN_URL . '/brendy-cms/mark.svg' );
+    echo '<div class="brendy-native-top"><a class="brendy-native-brand" href="' . esc_url( brendy_workspace_url() ) . '"><img src="' . esc_url( $mark ) . '" width="28" height="28" alt=""><span><strong>Brendy:CMS</strong> · Radni prostor</span></a>';
+    if ( $shop ) { echo '<a href="' . esc_url( brendy_workspace_url( 'shop' ) ) . '">Brendy:Shop</a>'; }
+    elseif ( in_array( $screen->id ?? '', array( 'upload', 'media', 'attachment' ), true ) && current_user_can( 'upload_files' ) ) { echo '<a href="' . esc_url( brendy_workspace_url( 'media' ) ) . '">Medijska zbirka</a>'; }
+    elseif ( in_array( $screen->id ?? '', array( 'themes', 'theme-install' ), true ) && current_user_can( 'switch_themes' ) ) { echo '<a href="' . esc_url( brendy_workspace_url( 'themes' ) ) . '">Teme</a>'; }
+    elseif ( in_array( $screen->id ?? '', array( 'plugins', 'plugin-install' ), true ) && current_user_can( 'activate_plugins' ) ) { echo '<a href="' . esc_url( brendy_workspace_url( 'plugins' ) ) . '">Dodaci</a>'; }
+    else { echo '<a href="' . esc_url( brendy_workspace_url( 'studio' ) ) . '">Vizualni studio</a>'; }
+    echo '</div>';
 }, 10 );

@@ -13,6 +13,9 @@ with sync_playwright() as pw:
    page=browser.new_page(viewport={'width':width,'height':900});page.route('**/*',lambda route:route.abort());page.set_content((out/f'native-install-{name}.html').read_text())
    check(page.evaluate('document.documentElement.scrollWidth <= innerWidth'),f'{name} responsive {width}')
    check(page.locator('script,link[rel=stylesheet]').count()==0,f'{name} no external scripts/styles {width}')
+   mark=page.locator('.b-install-mark img')
+   check(mark.count()==1 and mark.evaluate('(e)=>e.complete && e.naturalWidth>0'),f'{name} original mark renders offline {width}')
+   check(page.locator('head link[rel=icon]').get_attribute('href')==mark.get_attribute('src'),f'{name} same mark in browser tab {width}')
    if name=='database':
     fields={'dbname':'qa_database','uname':'qa_user','pwd':'  exact QA password  ','dbhost':'localhost','prefix':'brendy_'}
     check(page.get_by_label('Lozinka baze',exact=True).input_value()=='',f'database password blank {width}')
