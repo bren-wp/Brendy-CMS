@@ -302,6 +302,43 @@ def run():
                     require(page.locator('#the-comment-list tr').filter(has_text=comment_text).count()==0,'approved comment no longer pending')
                     stage='public approved comment visibility'
                     public_page.reload(wait_until='domcontentloaded');require(comment_text in public_page.locator('#comments').inner_text(),'approved comment visible to independent visitor')
+                    stage='AJAX moderation authorization'
+                    comment_id=approval_query['c'][0]
+                    require(comment_id.isdigit(),'core comment ID established')
+                    ajax_url=urljoin(base,'admin/admin-ajax.php')
+                    rejected=ctx.request.post(ajax_url,form={'action':'dim-comment','id':comment_id,'new':'unapproved','_ajax_nonce':'invalid'})
+                    require(rejected.status==403 and rejected.text().strip()=='-1','AJAX moderation rejects invalid nonce')
+                    rejected=public.request.post(ajax_url,form={'action':'dim-comment','id':comment_id,'new':'unapproved'})
+                    require(rejected.status in (400,403),'anonymous AJAX moderation rejected')
+                    def ajax_moderation_response(response):
+                        request=response.request
+                        return urlsplit(response.url).netloc==u.netloc and urlsplit(response.url).path in ('/admin/admin-ajax.php','/wp-admin/admin-ajax.php') and request.method=='POST' and parse_qs(request.post_data or '').get('action')==['dim-comment']
+                    stage='AJAX unapproval via actual administration control'
+                    go('admin/edit-comments.php?comment_status=all')
+                    target=page.locator('#comment-'+comment_id)
+                    require(target.count()==1 and 'unapproved' not in (target.get_attribute('class') or '').split(),'rejected requests preserved approved state')
+                    target.hover()
+                    with page.expect_response(ajax_moderation_response,timeout=20000) as ajax_result:
+                        target.locator('.unapprove a').click()
+                    response=ajax_result.value
+                    require(response.status==200 and response.text().strip() not in ('','0','-1'),'core AJAX unapproval responded successfully')
+                    go('admin/edit-comments.php?comment_status=moderated')
+                    require(page.locator('#comment-'+comment_id).count()==1,'AJAX unapproval persisted in moderation queue')
+                    public_page.reload(wait_until='domcontentloaded')
+                    require(comment_text not in public_page.locator('#content').inner_text(),'AJAX unapproval removed public visibility')
+                    stage='AJAX reapproval via actual administration control'
+                    go('admin/edit-comments.php?comment_status=all')
+                    target=page.locator('#comment-'+comment_id)
+                    require(target.count()==1 and 'unapproved' in (target.get_attribute('class') or '').split(),'pending comment available for AJAX reapproval')
+                    target.hover()
+                    with page.expect_response(ajax_moderation_response,timeout=20000) as ajax_result:
+                        target.locator('.approve a').click()
+                    response=ajax_result.value
+                    require(response.status==200 and response.text().strip() not in ('','0','-1'),'core AJAX reapproval responded successfully')
+                    go('admin/edit-comments.php?comment_status=approved')
+                    require(page.locator('#comment-'+comment_id).count()==1,'AJAX reapproval persisted in approved queue')
+                    public_page.reload(wait_until='domcontentloaded')
+                    require(comment_text in public_page.locator('#comments').inner_text(),'AJAX reapproval restored public visibility')
                 finally:
                     public.close()
             finally:
