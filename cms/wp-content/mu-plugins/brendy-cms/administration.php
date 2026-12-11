@@ -2,7 +2,7 @@
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 /** Minimal branded navigation; preserve core content portability and privacy tools. */
 function brendy_hidden_admin_pages() {
-    return array( 'about.php', 'credits.php', 'freedoms.php', 'privacy.php', 'contribute.php', 'options-discussion.php', 'options-writing.php', 'options-connectors.php', 'link-manager.php', 'link-add.php', 'link.php', 'edit-tags.php?taxonomy=link_category' );
+    return array( 'about.php', 'credits.php', 'freedoms.php', 'privacy.php', 'contribute.php', 'options-writing.php', 'options-connectors.php', 'link-manager.php', 'link-add.php', 'link.php', 'edit-tags.php?taxonomy=link_category' );
 }
 function brendy_prune_admin_menu() {
     foreach ( brendy_hidden_admin_pages() as $page ) {

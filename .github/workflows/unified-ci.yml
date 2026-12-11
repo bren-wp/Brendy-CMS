@@ -62,5 +62,19 @@ jobs:
           python3 -m venv .venv
           .venv/bin/pip install playwright Pillow
           .venv/bin/python -m playwright install --with-deps chromium
-      - name: Real isolated Apache and MariaDB acceptance
-        run: .venv/bin/python qa/run-real.py --source cms
+      - name: Fetch and verify fixed official commerce fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          release="$RUNNER_TEMP/brendy-commerce-release.json"
+          curl --fail --silent --show-error --location --retry 3 --proto '=https' --proto-redir '=https' --max-time 120 'https://api.github.com/repos/woocommerce/woocommerce/releases/tags/11.3.2' -o "$release"
+          jq -e '.tag_name == "11.3.2" and .draft == false and .prerelease == false' "$release" >/dev/null
+          asset=$(jq -ce '[.assets[] | select(.name == "woocommerce.zip" or .name == "woocommerce.11.3.2.zip" or .name == "woocommerce-11.3.2.zip")] | if length == 1 then .[0] else error("Expected one official installable ZIP") end' "$release")
+          digest=$(jq -er '.digest | select(test("^sha256:[0-9a-f]{64}$")) | sub("^sha256:";"")' <<<"$asset")
+          url=$(jq -er '.browser_download_url | select(startswith("https://github.com/woocommerce/woocommerce/releases/download/11.3.2/"))' <<<"$asset")
+          zip="$RUNNER_TEMP/brendy-commerce.zip"
+          curl --fail --silent --show-error --location --retry 3 --proto '=https' --proto-redir '=https' --max-time 180 --max-filesize 104857600 "$url" -o "$zip"
+          printf '%s  %s\n' "$digest" "$zip" | sha256sum --check
+          printf 'BRENDY_QA_COMMERCE_ZIP=%s\nBRENDY_QA_COMMERCE_SHA256=%s\n' "$zip" "$digest" >> "$GITHUB_ENV"
+      - name: Real isolated Apache and MariaDB acceptance including commerce
+        run: .venv/bin/python qa/run-real.py --source cms --commerce-zip "$BRENDY_QA_COMMERCE_ZIP" --commerce-sha256 "$BRENDY_QA_COMMERCE_SHA256"

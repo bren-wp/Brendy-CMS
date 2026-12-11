@@ -3,12 +3,16 @@
 import argparse, json, os, pathlib, re, secrets, shutil, socket, subprocess, sys, tempfile, time, urllib.request, urllib.error, zipfile
 HERE=pathlib.Path(__file__).resolve().parent
 from prepare_review import prepare
+from staging.commerce_fixture import prepare_commerce
 
 def main():
     p=argparse.ArgumentParser(description='Disposable local Brendy:CMS installation with a real database (Docker Compose).')
     p.add_argument('package',type=pathlib.Path,nargs='?',help='Izvorni RC3 ZIP za reprodukciju.')
     p.add_argument('--source',type=pathlib.Path,help='Čista konsolidirana distribucija, provjerena manifestom.')
+    p.add_argument('--commerce-zip',type=pathlib.Path,help='Verified test-only commerce ZIP.')
+    p.add_argument('--commerce-sha256',help='Expected SHA-256 from official release metadata.')
     a=p.parse_args()
+    if bool(a.commerce_zip)!=bool(a.commerce_sha256): p.error('Commerce ZIP and SHA-256 must be supplied together.')
     if (a.package is None)==(a.source is None): p.error('Odaberite točno jedan izvor: RC3 ZIP ili --source.')
     if not shutil.which('docker'):
         print('BLOCKED: Docker nije dostupan. Stvarna baza nije verificirana.');return 2
@@ -28,6 +32,10 @@ def main():
         else:
             prepare(a.package,site)
         cmd=['docker','compose','-p',project,'-f',str(root/'compose.yaml')]
+        if a.commerce_zip:
+            plugin=prepare_commerce(a.commerce_zip,a.commerce_sha256,root/'commerce')
+            env['BRENDY_QA_COMMERCE_COPY']=json.dumps(cmd+['cp',str(plugin),'web:/var/www/html/wp-content/plugins/woocommerce'])
+            env['BRENDY_QA_COMMERCE_PHP']=json.dumps(cmd+['exec','-T','-u','www-data','web','php'])
         try:
             subprocess.run(cmd+['up','--build','-d'],cwd=root,env=env,check=True,timeout=900)
             for _ in range(60):
@@ -36,7 +44,7 @@ def main():
                 except (OSError,urllib.error.URLError):time.sleep(2)
             else:print('BLOCKED: Apache/PHP staging nije spreman.');return 2
             env['BRENDY_QA_MAIL_COMMAND']=json.dumps(cmd+['exec','-T','web','cat','/var/lib/brendy-qa-mail/latest.eml'])
-            functional=subprocess.run([sys.executable,str(HERE/'staging'/'acceptance.py')],env=env,timeout=300).returncode
+            functional=subprocess.run([sys.executable,str(HERE/'staging'/'acceptance.py')],env=env,timeout=600).returncode
             backup=1
             if functional==0:
                 # Dedicated test container only; no commands target the user's hosting.

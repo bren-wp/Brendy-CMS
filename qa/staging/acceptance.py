@@ -2,6 +2,7 @@
 """Destructive functional scenarios ONLY for a newly created disposable loopback installation."""
 import os, sys, secrets, zipfile, io, json, subprocess, struct, zlib
 from mail_link import recovery_link, sender_branded
+from xmlrpc.client import dumps as rpc_dumps, loads as rpc_loads, Fault
 from urllib.parse import urlsplit, urljoin, parse_qs
 from playwright.sync_api import sync_playwright
 
@@ -182,17 +183,48 @@ def run():
             signup_page.get_by_role('link',name='Izradi račun',exact=True).click()
             signup_page.locator('#registerform').wait_for()
             require(signup_page.locator('#registerform').count()==1,'core registration form available')
+            require(signup_page.locator('.access-panel #registerform').count()==1,'Brendy native registration view')
+            require('Izrada računa' in signup_page.title(),'Brendy registration title')
             signup_login='qa-member-'+secrets.token_hex(4)
             signup_page.locator('#user_login').fill(signup_login)
             signup_page.locator('#user_email').fill(signup_login+'@example.invalid')
             signup_page.locator('#registerform #wp-submit').click();signup_page.wait_for_load_state('domcontentloaded')
             require(parse_qs(urlsplit(signup_page.url).query).get('checkemail')==['registered'],'core registration accepted')
+            require(signup_page.locator('.access-panel h1').inner_text()=='Registracija završena','Brendy native registration confirmation')
+            stage='registered subscriber onboarding email'
+            mail_cmd=json.loads(os.environ['BRENDY_QA_MAIL_COMMAND'])
+            signup_mail=subprocess.run(mail_cmd,check=True,capture_output=True,timeout=20).stdout
+            signup_link=recovery_link(signup_mail,base,signup_login)
+            require(bool(signup_link),'registration email contains neutral same-origin password setup link')
+            require(sender_branded(signup_mail),'registration email uses Brendy sender')
             stage='standard registration rejects duplicate identity'
             signup_page.goto(urljoin(base,'login?action=register'),wait_until='domcontentloaded')
             signup_page.locator('#registerform #user_login').fill(signup_login)
             signup_page.locator('#registerform #user_email').fill(signup_login+'@example.invalid')
             signup_page.locator('#registerform #wp-submit').click();signup_page.wait_for_load_state('domcontentloaded')
             require(parse_qs(urlsplit(signup_page.url).query).get('checkemail')!=['registered'] and signup_page.locator('#registerform').count()==1,'duplicate registration rejected')
+            stage='registered subscriber password setup'
+            signup_page.goto(signup_link,wait_until='domcontentloaded')
+            require(signup_page.locator('#resetpassform').count()==1,'registration key accepted by core')
+            require('key=' not in urlsplit(signup_page.url).query,'registration key removed from browser URL')
+            member_password=secrets.token_urlsafe(27)+'Aa9!'
+            signup_page.locator('#pass1').fill(member_password)
+            signup_page.locator('#pass2').fill(member_password)
+            signup_page.locator('#resetpassform button[type=submit]').click();signup_page.wait_for_load_state('domcontentloaded')
+            require(signup_page.locator('#resetpassform').count()==0,'subscriber password setup completed')
+            signup_page.goto(signup_link,wait_until='domcontentloaded')
+            require(signup_page.locator('#lostpasswordform').count()==1 and signup_page.locator('#resetpassform').count()==0,'subscriber setup key cannot be reused')
+            stage='registered subscriber authentication and capability boundaries'
+            signup_page.goto(urljoin(base,'login'),wait_until='domcontentloaded')
+            signup_page.locator('#user_login').fill(signup_login)
+            signup_page.locator('#user_pass').fill(member_password)
+            signup_page.locator('#brendy-submit, #wp-submit').click();signup_page.wait_for_load_state('domcontentloaded')
+            require(any(c['name'].startswith('brendy_session_') for c in signup.cookies()),'registered subscriber creates authenticated session')
+            response=signup_page.goto(urljoin(base,'admin/profile.php'),wait_until='domcontentloaded')
+            require(response.status==200 and signup_page.locator('#your-profile').count()==1,'subscriber can access own standard profile')
+            for protected in ('admin/admin.php?page=brendy-overview','admin/edit.php','admin/users.php'):
+                response=signup_page.goto(urljoin(base,protected),wait_until='domcontentloaded')
+                require(response.status==403,'subscriber cannot access '+protected)
             signup.close()
             go('admin/users.php?brendy_advanced=1&s='+signup_login)
             require(page.locator('#the-list tr').filter(has_text=signup_login).count()==1,'registered account persisted exactly once')
@@ -218,6 +250,208 @@ def run():
             stage='permalink settings';workspace('permalinks');original_pattern=page.locator('.b-panel code').inner_text();presets={'(Jednostavna)':'plain','/%postname%/':'name','/%year%/%monthnum%/%postname%/':'month','/%year%/%monthnum%/%day%/%postname%/':'day','/archives/%post_id%':'numeric'};require(original_pattern in presets,'fresh staging uses supported permalink preset');original_choice=presets[original_pattern]
             for choice in ('plain','name',original_choice):
                 workspace('permalinks');f=form('brendy_permalink_save');f.locator('[name=structure]').select_option(choice);f.locator('[name=confirm]').check();f.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded');require('saved=1' in page.url,'native permalink save '+choice);workspace('pages');row=page.locator('tr').filter(has_text=marker).filter(has=page.get_by_role('link',name='Otvori',exact=True));link=row.first.get_by_role('link',name='Otvori',exact=True).get_attribute('href');require(bool(link),'published page URL after permalink change');anon=browser.new_context();pub=anon.new_page();response=pub.goto(link,wait_until='domcontentloaded');require(response.status==200 and marker+' sadržaj' in pub.locator('#entry-content').inner_text(),'public page remains reachable '+choice);anon.close()
+            stage='core comment compatibility routes'
+            go('admin/options-discussion.php');require(page.locator('input[name=default_comment_status]').count()==1,'core discussion settings available')
+            go('admin/edit-comments.php');require(page.locator('#the-comment-list').count()==1 or page.locator('#comments-form').count()==1,'core comment management available')
+            for endpoint in ('comments/submit','wp-comments-post.php'):
+                response=ctx.request.get(urljoin(base,endpoint))
+                require(response.status==405 and response.headers.get('allow','').upper()=='POST','core comment endpoint rejects GET '+endpoint)
+            stage='enable moderation and comments on disposable page'
+            go('admin/options-discussion.php')
+            page.locator('input[name=comment_moderation]').check()
+            page.locator('input[name=comment_registration]').uncheck()
+            page.locator('#submit').click();page.wait_for_load_state('domcontentloaded')
+            go('admin/edit.php?post_type=page&brendy_advanced=1&s='+marker)
+            row=page.locator('#post-'+qid);require(row.count()==1,'disposable page available for discussion')
+            row.hover();row.locator('.editinline').click()
+            inline=page.locator('#edit-'+qid);inline.locator('[name=comment_status]').check();inline.locator('.save').click()
+            inline.wait_for(state='detached')
+            stage='native discussion form and moderation'
+            comment_text='Brendy QA komentar '+secrets.token_hex(5)
+            visitor=browser.new_context()
+            try:
+                visitor.route('**/*',lambda route: route.continue_() if urlsplit(route.request.url).netloc==u.netloc else route.abort())
+                discussion=visitor.new_page();discussion.goto(urljoin(base,'?page_id='+qid),wait_until='domcontentloaded')
+                require(discussion.locator('#comments #commentform').count()==1,'Brendy discussion form rendered')
+                require(urlsplit(discussion.locator('#commentform').get_attribute('action')).path=='/comments/submit','neutral comment form submission route')
+                discussion.locator('#comment').fill(comment_text);discussion.locator('#author').fill('Brendy QA');discussion.locator('#email').fill('comment@example.invalid')
+                discussion.locator('#submit').click();discussion.wait_for_load_state('domcontentloaded')
+                go('admin/edit-comments.php?comment_status=moderated')
+                comment_row=page.locator('#the-comment-list tr').filter(has_text=comment_text)
+                require(comment_row.count()==1,'submitted comment persists in moderation queue')
+                public=browser.new_context()
+                try:
+                    public_page=public.new_page();public_page.goto(urljoin(base,'?page_id='+qid),wait_until='domcontentloaded')
+                    require(comment_text not in public_page.locator('#content').inner_text(),'pending comment not visible to independent visitor')
+                    stage='core comment approval via nonce-protected action'
+                    approve=comment_row.locator('.approve a')
+                    require(approve.count()==1,'pending comment exposes core approval action')
+                    approval_href=approve.get_attribute('href')
+                    require(bool(approval_href),'core approval action has URL')
+                    approval_url=urljoin(page.url,approval_href)
+                    approval_parts=urlsplit(approval_url)
+                    approval_query=parse_qs(approval_parts.query)
+                    require(approval_parts.netloc==u.netloc and approval_parts.scheme==u.scheme and approval_parts.path in ('/admin/comment.php','/wp-admin/comment.php') and approval_query.get('action')==['approvecomment'] and bool(approval_query.get('_wpnonce')) and len(approval_query.get('c',[]))==1,'same-origin nonce-protected approval action')
+                    # Core AJAX list transitions can hide rather than detach the row.
+                    # Exercise the actual core non-JavaScript action exposed by the UI,
+                    # then independently verify persisted moderation state.
+                    page.goto(approval_url,wait_until='domcontentloaded')
+                    stage='persisted approved comment'
+                    go('admin/edit-comments.php?comment_status=approved')
+                    require(page.locator('#the-comment-list tr').filter(has_text=comment_text).count()==1,'approved comment persists in approved queue')
+                    go('admin/edit-comments.php?comment_status=moderated')
+                    require(page.locator('#the-comment-list tr').filter(has_text=comment_text).count()==0,'approved comment no longer pending')
+                    stage='public approved comment visibility'
+                    public_page.reload(wait_until='domcontentloaded');require(comment_text in public_page.locator('#comments').inner_text(),'approved comment visible to independent visitor')
+                    stage='AJAX moderation authorization'
+                    comment_id=approval_query['c'][0]
+                    require(comment_id.isdigit(),'core comment ID established')
+                    ajax_url=urljoin(base,'admin/admin-ajax.php')
+                    rejected=ctx.request.post(ajax_url,form={'action':'dim-comment','id':comment_id,'new':'unapproved','_ajax_nonce':'invalid'})
+                    require(rejected.status==403 and rejected.text().strip()=='-1','AJAX moderation rejects invalid nonce')
+                    rejected=public.request.post(ajax_url,form={'action':'dim-comment','id':comment_id,'new':'unapproved'})
+                    require(rejected.status in (400,403),'anonymous AJAX moderation rejected')
+                    def ajax_moderation_response(response):
+                        request=response.request
+                        return urlsplit(response.url).netloc==u.netloc and urlsplit(response.url).path in ('/admin/admin-ajax.php','/wp-admin/admin-ajax.php') and request.method=='POST' and parse_qs(request.post_data or '').get('action')==['dim-comment']
+                    stage='AJAX unapproval via actual administration control'
+                    go('admin/edit-comments.php?comment_status=all')
+                    target=page.locator('#comment-'+comment_id)
+                    require(target.count()==1 and 'unapproved' not in (target.get_attribute('class') or '').split(),'rejected requests preserved approved state')
+                    target.hover()
+                    with page.expect_response(ajax_moderation_response,timeout=20000) as ajax_result:
+                        target.locator('.unapprove a').click()
+                    response=ajax_result.value
+                    require(response.status==200 and response.text().strip() not in ('','0','-1'),'core AJAX unapproval responded successfully')
+                    go('admin/edit-comments.php?comment_status=moderated')
+                    require(page.locator('#comment-'+comment_id).count()==1,'AJAX unapproval persisted in moderation queue')
+                    public_page.reload(wait_until='domcontentloaded')
+                    require(comment_text not in public_page.locator('#content').inner_text(),'AJAX unapproval removed public visibility')
+                    stage='AJAX reapproval via actual administration control'
+                    go('admin/edit-comments.php?comment_status=all')
+                    target=page.locator('#comment-'+comment_id)
+                    require(target.count()==1 and 'unapproved' in (target.get_attribute('class') or '').split(),'pending comment available for AJAX reapproval')
+                    target.hover()
+                    with page.expect_response(ajax_moderation_response,timeout=20000) as ajax_result:
+                        target.locator('.approve a').click()
+                    response=ajax_result.value
+                    require(response.status==200 and response.text().strip() not in ('','0','-1'),'core AJAX reapproval responded successfully')
+                    go('admin/edit-comments.php?comment_status=approved')
+                    require(page.locator('#comment-'+comment_id).count()==1,'AJAX reapproval persisted in approved queue')
+                    public_page.reload(wait_until='domcontentloaded')
+                    require(comment_text in public_page.locator('#comments').inner_text(),'AJAX reapproval restored public visibility')
+                    stage='responsive discussion acceptance'
+                    for width,height in ((320,700),(390,844),(768,1024),(1280,800)):
+                        public_page.set_viewport_size({'width':width,'height':height})
+                        public_page.locator('#comments').wait_for(state='visible')
+                        require(public_page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"),'discussion page has no horizontal overflow '+str(width))
+                        for selector in ('#comments','#commentform','#comment','#author','#email','#submit'):
+                            field=public_page.locator(selector)
+                            require(field.count()==1 and field.is_visible(),'discussion control visible '+selector+' '+str(width))
+                            rect=field.bounding_box()
+                            require(rect is not None and rect['x']>=-1 and rect['x']+rect['width']<=width+1,'discussion control fits viewport '+selector+' '+str(width))
+                        require(public_page.locator('#comment').evaluate("(e)=>!!e.labels && e.labels.length>0"),'comment input has accessible label '+str(width))
+                    public_page.set_viewport_size({'width':1280,'height':800})
+                    stage='native REST access preference and core permission boundaries'
+                    endpoint='wp/v2/comments/'+comment_id
+                    response=public.request.get(urljoin(base,'api/'+endpoint))
+                    require(response.status==404 and response.json().get('code')=='brendy_route_unavailable','clean default restricts anonymous core REST')
+                    nonce_response=ctx.request.get(urljoin(base,'admin/admin-ajax.php?action=rest-nonce'))
+                    rest_nonce=nonce_response.text().strip()
+                    require(nonce_response.status==200 and len(rest_nonce)==10 and rest_nonce.isalnum(),'authenticated core REST nonce issued')
+                    response=ctx.request.get(urljoin(base,'api/'+endpoint+'?context=edit'),headers={'X-WP-Nonce':rest_nonce})
+                    require(response.status==200 and response.json().get('id')==int(comment_id),'authenticated comment REST access works in restricted mode')
+                    workspace('settings')
+                    rest_form=page.locator('form:has(input[name=group][value=rest])')
+                    require(rest_form.locator('select[name=brendy_public_rest_api]').input_value()=='0','native REST preference defaults to restricted')
+                    rest_form.locator('select[name=brendy_public_rest_api]').select_option('1')
+                    rest_form.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded')
+                    require('extra_saved=rest' in page.url,'administrator enabled standard REST access')
+                    for prefix in ('api/','wp-json/'):
+                        response=public.request.get(urljoin(base,prefix+endpoint))
+                        require(response.status==200 and response.json().get('id')==int(comment_id) and comment_text in response.json().get('content',{}).get('rendered',''),'public approved comment REST compatibility '+prefix)
+                        require('author_email' not in response.json(),'anonymous REST does not expose private author email '+prefix)
+                    response=public.request.get(urljoin(base,'api/'+endpoint+'?context=edit'))
+                    require(response.status in (401,403),'anonymous REST edit context denied')
+                    response=public.request.post(urljoin(base,'api/'+endpoint),data={'status':'hold'})
+                    require(response.status in (401,403),'anonymous REST moderation denied')
+                    workspace('settings')
+                    rest_form=page.locator('form:has(input[name=group][value=rest])')
+                    require(rest_form.locator('select[name=brendy_public_rest_api]').input_value()=='1','REST preference persisted')
+                    rest_form.locator('select[name=brendy_public_rest_api]').select_option('0')
+                    rest_form.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded')
+                    require('extra_saved=rest' in page.url,'administrator restored restricted mode')
+                    response=public.request.get(urljoin(base,'api/'+endpoint))
+                    require(response.status==404 and response.json().get('code')=='brendy_route_unavailable','restored privacy policy applies')
+                    stage='optional XML-RPC configuration and authentication'
+                    def rpc_call(endpoint, method, params=()):
+                        body=rpc_dumps(params,methodname=method)
+                        return public.request.post(urljoin(base,endpoint),data=body,headers={'Content-Type':'text/xml'})
+                    for endpoint in ('remote-api','xmlrpc.php'):
+                        require(rpc_call(endpoint,'system.listMethods').status==404,'XML-RPC disabled by default '+endpoint)
+                    workspace('settings')
+                    rpc_form=page.locator('form:has(input[name=group][value=rpc])')
+                    require(rpc_form.locator('select[name=brendy_xmlrpc_enabled]').input_value()=='0','native XML-RPC preference defaults off')
+                    rpc_form.locator('select[name=brendy_xmlrpc_enabled]').select_option('1')
+                    rpc_form.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded')
+                    require('extra_saved=rpc' in page.url,'administrator enabled XML-RPC')
+                    for endpoint in ('remote-api','xmlrpc.php'):
+                        response=rpc_call(endpoint,'system.listMethods')
+                        require(response.status==200,'XML-RPC endpoint available '+endpoint)
+                        methods=rpc_loads(response.text())[0][0]
+                        require('wp.getUsersBlogs' in methods and 'pingback.ping' not in methods and 'pingback.extensions.getPingbacks' not in methods,'publishing methods retained and pingbacks absent '+endpoint)
+                        response=rpc_call(endpoint,'wp.getUsersBlogs',(user,password))
+                        require(response.status==200 and len(rpc_loads(response.text())[0][0])>=1,'real authenticated XML-RPC blog listing '+endpoint)
+                    response=rpc_call('remote-api','wp.getUsersBlogs',(user,'wrong-'+secrets.token_hex(8)))
+                    denied=False
+                    try:
+                        rpc_loads(response.text())
+                    except Fault as fault:
+                        denied=fault.faultCode==403
+                    require(denied,'XML-RPC rejects incorrect credentials')
+                    stage='XML-RPC remote draft and subscriber capability boundaries'
+                    remote_title='Brendy QA remote '+secrets.token_hex(5)
+                    response=rpc_call('remote-api','wp.newPost',(0,signup_login,member_password,{'post_type':'post','post_status':'draft','post_title':remote_title}))
+                    denied=False
+                    try:
+                        rpc_loads(response.text())
+                    except Fault as fault:
+                        denied=fault.faultCode in (401,403)
+                    require(denied,'XML-RPC subscriber cannot create posts')
+                    response=rpc_call('remote-api','wp.newPost',(0,user,password,{'post_type':'post','post_status':'draft','post_title':remote_title,'post_content':'Brendy QA remote draft'}))
+                    require(response.status==200,'XML-RPC draft creation transport succeeds')
+                    remote_id=str(rpc_loads(response.text())[0][0])
+                    require(remote_id.isdigit() and int(remote_id)>0,'XML-RPC creates real draft ID')
+                    response=rpc_call('xmlrpc.php','wp.getPost',(0,user,password,int(remote_id)))
+                    record=rpc_loads(response.text())[0][0]
+                    require(record.get('post_status')=='draft' and record.get('post_title')==remote_title,'XML-RPC draft persisted through alternate endpoint')
+                    response=rpc_call('remote-api','wp.editPost',(0,user,password,int(remote_id),{'post_title':remote_title+' updated','post_content':'Brendy QA remote updated'}))
+                    require(rpc_loads(response.text())[0][0] is True,'XML-RPC draft edit accepted')
+                    response=rpc_call('xmlrpc.php','wp.getPost',(0,user,password,int(remote_id)))
+                    record=rpc_loads(response.text())[0][0]
+                    require(record.get('post_status')=='draft' and record.get('post_title')==remote_title+' updated' and record.get('post_content')=='Brendy QA remote updated','XML-RPC draft update persisted without publication')
+                    response=public.request.get(urljoin(base,'?p='+remote_id))
+                    require(response.status==404,'remote draft remains private to anonymous visitor')
+                    response=rpc_call('remote-api','wp.editPost',(0,signup_login,member_password,int(remote_id),{'post_title':'Unauthorized change'}))
+                    denied=False
+                    try:
+                        rpc_loads(response.text())
+                    except Fault as fault:
+                        denied=fault.faultCode in (401,403)
+                    require(denied,'XML-RPC subscriber cannot edit administrator draft')
+                    response=rpc_call('remote-api','wp.getPost',(0,user,password,int(remote_id)))
+                    require(rpc_loads(response.text())[0][0].get('post_title')==remote_title+' updated','denied XML-RPC edit leaves draft intact')
+                    workspace('settings')
+                    rpc_form=page.locator('form:has(input[name=group][value=rpc])')
+                    require(rpc_form.locator('select[name=brendy_xmlrpc_enabled]').input_value()=='1','XML-RPC preference persisted')
+                    rpc_form.locator('select[name=brendy_xmlrpc_enabled]').select_option('0')
+                    rpc_form.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded')
+                    require('extra_saved=rpc' in page.url,'administrator disabled XML-RPC')
+                    require(rpc_call('remote-api','system.listMethods').status==404,'XML-RPC disabled policy restored')
+                finally:
+                    public.close()
+            finally:
+                visitor.close()
             stage='native admin fallback identity'
             go('admin/index.php?brendy_advanced=1')
             require(page.locator('head link[rel="icon"][href*="/brendy-cms/mark.svg"]').count()==1,'native compatibility dashboard has Brendy fallback favicon')
@@ -259,6 +493,10 @@ def run():
                     go('')
                     require(page.get_by_role('heading',name='Brendy QA Block Theme').count()==1,'site editor branding preserves public block theme')
                 workspace('themes');f=page.locator('form:has(input[name=package_id][value="brendy-starter"])');f.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded');require('package_status=activated' in page.url,'restore Brendy:Starter after '+kind)
+            if os.environ.get('BRENDY_QA_COMMERCE_COPY'):
+                stage='real commerce customer acceptance'
+                from commerce_fixture import accept_commerce
+                accept_commerce(browser,page,workspace,require,base,u)
             stage='logout';page.locator('.b-sidefoot a').first.click();page.wait_for_load_state('domcontentloaded');go('admin/');require(page.locator('#loginform').count()==1,'logout invalidates admin session')
             stage='real password reset request';go('login?action=lostpassword');page.locator('#lostpasswordform #user_login').fill(user);page.locator('#lostpasswordform button[type=submit]').click();page.wait_for_load_state('domcontentloaded');require('Provjerite e-poštu' in page.locator('h1').inner_text(),'real recovery request accepted')
             stage='captured recovery message';mail_cmd=json.loads(os.environ['BRENDY_QA_MAIL_COMMAND']);raw=subprocess.run(mail_cmd,check=True,capture_output=True,timeout=20).stdout;link=recovery_link(raw,base,user);require(bool(link),'actual test-only email contains neutral same-origin reset link')

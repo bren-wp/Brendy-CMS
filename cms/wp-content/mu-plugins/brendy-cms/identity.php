@@ -36,7 +36,7 @@ function brendy_route_url( $url ) {
     $path = $parts['path'];
     if ( 0 !== strpos( $path, $root . '/' ) ) { return $url; }
     $relative = substr( $path, strlen( $root ) + 1 );
-    $map = array( 'wp-admin' => 'admin', 'wp-includes' => 'cms-assets/core', 'wp-content' => 'cms-assets/content', 'wp-login.php' => 'login', 'wp-cron.php' => 'scheduler' );
+    $map = array( 'wp-admin' => 'admin', 'wp-includes' => 'cms-assets/core', 'wp-content' => 'cms-assets/content', 'wp-login.php' => 'login', 'wp-cron.php' => 'scheduler', 'wp-comments-post.php' => 'comments/submit', 'xmlrpc.php' => 'remote-api' );
     $segments = explode( '/', $relative, 2 );
     if ( ! isset( $map[ $segments[0] ] ) ) { return $url; }
     $new = $root . '/' . $map[ $segments[0] ] . ( isset( $segments[1] ) ? '/' . $segments[1] : '' );
@@ -120,8 +120,7 @@ function brendy_brand_admin_toolbar( $bar ) {
         }
         foreach ( $removed as $id => $parent ) { $bar->remove_node( $id ); }
     }
-    // Existing comments restriction belongs to the access policy, not the logo replacement.
-    $bar->remove_node( 'comments' );
+    // Retain the core comment moderation node and its capability checks.
 }
 add_action( 'admin_bar_menu', 'brendy_brand_admin_toolbar', 999 );
 /** Single platform-owned credit across native administration and fallback authentication. */
@@ -253,7 +252,7 @@ function brendy_public_core_api_restricted( $route ) {
 }
 add_filter( 'rest_pre_dispatch', static function ( $result, $server, $request ) {
     if ( null !== $result || is_user_logged_in() || ! brendy_clean_public_theme() || ! brendy_public_core_api_restricted( $request->get_route() ) ) { return $result; }
-    if ( apply_filters( 'brendy_allow_anonymous_core_api', false, $request ) ) { return $result; }
+    if ( apply_filters( 'brendy_allow_anonymous_core_api', '1' === (string) get_option( 'brendy_public_rest_api', '0' ), $request ) ) { return $result; }
     return new WP_Error( 'brendy_route_unavailable', 'Traženi sadržaj nije dostupan.', array( 'status' => 404 ) );
 }, 5, 3 );
 

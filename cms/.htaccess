@@ -18,7 +18,7 @@ RewriteRule ^(?:wp-includes|wp-admin|wp-content|cms-assets/core|cms-assets/conte
 # Never serve extracted or backed-up package files during native installations.
 RewriteRule ^(?:wp-content|cms-assets/content)/(?:upgrade|upgrade-temp-backup)(?:/|$) - [R=404,L,NC]
 # Block obsolete public endpoints and sensitive files.
-RewriteRule ^(?:wp-comments-post\.php|wp-signup\.php|wp-activate\.php|wp-trackback\.php|xmlrpc\.php|wp-mail\.php|wp-links-opml\.php|readme\.html)$ - [R=404,L,NC]
+RewriteRule ^(?:wp-signup\.php|wp-activate\.php|wp-trackback\.php|wp-mail\.php|wp-links-opml\.php|readme\.html)$ - [R=404,L,NC]
 RewriteRule ^(?:wp-config(?:-sample)?\.php(?:[./~]|$)|\.git(?:/|$)) - [R=404,L,NC]
 RewriteRule ^(?:wp-content|cms-assets/content)/debug\.log(?:[./~]|$) - [R=404,L,NC]
 # Canonicalize legacy public static paths only on external GET/HEAD requests.
@@ -43,6 +43,10 @@ RewriteRule ^admin/$ wp-admin/index.php [L]
 RewriteRule ^admin/(.+)$ wp-admin/$1 [L]
 RewriteRule ^login/?$ wp-login.php [L]
 RewriteRule ^scheduler/?$ wp-cron.php [L]
+# Optional remote publishing; the core entry point enforces the stored preference.
+RewriteRule ^remote-api/?$ xmlrpc.php [L]
+# Standard comment submission: internal alias preserves POST body and core checks.
+RewriteRule ^comments/submit/?$ wp-comments-post.php [L]
 RewriteRule ^cms-assets/core/(.+)$ wp-includes/$1 [L]
 RewriteRule ^cms-assets/content/(.+)$ wp-content/$1 [L]
 # Preserve hard-coded legacy REST clients, including POST/webhook requests.

@@ -1,48 +1,18 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 // Registration follows core site/network settings (disabled by default on new installations).
-// Preserve stored accounts and comments; comment policy remains separate.
-add_filter( 'pre_option_default_comment_status', static function () { return 'closed'; }, 99 );
+// Comment visibility, moderation, registration and post-type support follow core settings.
+// Remote publishing is opt-in. Pingbacks remain disabled independently.
 add_filter( 'pre_option_default_ping_status', static function () { return 'closed'; }, 99 );
-add_filter( 'comments_open', '__return_false', 99 );
 add_filter( 'pings_open', '__return_false', 99 );
-add_filter( 'comments_array', '__return_empty_array', 99 );
-add_filter( 'get_comments_number', '__return_zero', 99 );
-add_filter( 'xmlrpc_enabled', '__return_false', 99 );
-add_filter( 'xmlrpc_methods', '__return_empty_array', 99 );
-add_filter( 'pre_comment_approved', static function () { return new WP_Error( 'brendy_comments_disabled', 'Komentari nisu dostupni.', array( 'status' => 403 ) ); }, 99 );
-add_action( 'init', static function () {
-    foreach ( get_post_types() as $type ) {
-        remove_post_type_support( $type, 'comments' );
-        remove_post_type_support( $type, 'trackbacks' );
-    }
-}, 100 );
-add_action( 'widgets_init', static function () {
-    unregister_widget( 'WP_Widget_Meta' );
-    unregister_widget( 'WP_Widget_Recent_Comments' );
+add_filter( 'xmlrpc_enabled', static function ( $enabled ) {
+    return $enabled && '1' === (string) get_option( 'brendy_xmlrpc_enabled', '0' );
 }, 99 );
-add_action( 'admin_menu', static function () {
-    remove_menu_page( 'edit-comments.php' );
-    remove_submenu_page( 'options-general.php', 'options-discussion.php' );
-}, 999 );
-add_action( 'admin_init', static function () {
-    global $pagenow;
-    if ( in_array( $pagenow, array( 'edit-comments.php', 'comment.php', 'options-discussion.php' ), true ) ) { wp_safe_redirect( admin_url() ); exit; }
-}, 99 );
-add_filter( 'rest_endpoints', static function ( $endpoints ) {
-    foreach ( array_keys( $endpoints ) as $route ) {
-        if ( preg_match( '#^/wp/v2/comments(?:/|$)#', $route ) ) { unset( $endpoints[ $route ] ); }
-    }
-    return $endpoints;
-}, 99 );
-add_action( 'template_redirect', static function () {
-    if ( is_comment_feed() ) { status_header( 404 ); nocache_headers(); exit; }
-}, 1 );
-add_filter( 'render_block', static function ( $html, $block ) {
-    $name = $block['blockName'] ?? '';
-    if ( in_array( $name, array( 'core/loginout', 'core/comments', 'core/comments-title', 'core/comment-template', 'core/post-comments-form', 'core/latest-comments', 'core/post-comments', 'core/comments-pagination', 'core/comments-pagination-next', 'core/comments-pagination-previous', 'core/comments-pagination-numbers', 'core/comment-reply-link', 'core/post-comments-count', 'core/post-comments-link' ), true ) ) { return ''; }
-    return $html;
-}, 99, 2 );
+add_filter( 'xmlrpc_methods', static function ( $methods ) {
+    if ( '1' !== (string) get_option( 'brendy_xmlrpc_enabled', '0' ) ) { return array(); }
+    unset( $methods['pingback.ping'], $methods['pingback.extensions.getPingbacks'] );
+    return $methods;
+}, PHP_INT_MAX );
 /** Remove only our local authentication entries; never discard an unrelated external link. */
 function brendy_local_auth_menu_url( $url ) {
     if ( ! is_string( $url ) || '' === $url ) { return false; }

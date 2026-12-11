@@ -19,7 +19,7 @@ function brendy_native_render( $page ) {
     if ( 'media' === $page ) { brendy_media_render(); return; }
     if ( 'content-recovery' === $page ) { brendy_content_recovery_render(); return; }
     if ( 'revisions' === $page ) { brendy_revisions_render(); return; }
-    if ( 'settings' === $page ) { brendy_native_settings(); brendy_clock_settings_render(); brendy_media_settings_render(); return; }
+    if ( 'settings' === $page ) { brendy_native_settings(); brendy_clock_settings_render(); brendy_media_settings_render(); brendy_rest_settings_render(); brendy_rpc_settings_render(); return; }
     if ( 'permalinks' === $page ) { brendy_permalink_render(); return; }
     if ( 'reading' === $page ) { brendy_reading_render(); brendy_display_render(); return; }
     if ( in_array( $page, array( 'themes', 'plugins' ), true ) ) { brendy_native_packages( $page ); return; }
@@ -273,11 +273,13 @@ add_action( 'admin_post_brendy_permalink_save', static function () {
 function brendy_extra_settings_keys( $group ) {
     if ( 'media' === $group ) { return array( 'thumbnail_size_w', 'thumbnail_size_h', 'medium_size_w', 'medium_size_h', 'large_size_w', 'large_size_h', 'thumbnail_crop', 'uploads_use_yearmonth_folders' ); }
     if ( 'clock' === $group ) { return array( 'timezone_string', 'date_format', 'time_format', 'start_of_week' ); }
+    if ( 'rest' === $group ) { return array( 'brendy_public_rest_api' ); }
+    if ( 'rpc' === $group ) { return array( 'brendy_xmlrpc_enabled' ); }
     return array();
 }
 function brendy_extra_settings_snapshot( $group ) {
     $state = array();
-    foreach ( brendy_extra_settings_keys( $group ) as $key ) { $state[$key] = (string) get_option( $key ); }
+    foreach ( brendy_extra_settings_keys( $group ) as $key ) { $state[$key] = (string) get_option( $key, in_array( $group, array( 'rest', 'rpc' ), true ) ? '0' : false ); }
     return $state;
 }
 function brendy_extra_settings_revision( $group, array $state ) {
@@ -290,7 +292,9 @@ function brendy_extra_settings_validate( $group, array $input, array $old ) {
         $raw = $input[$key] ?? null;
         if ( ! is_string( $raw ) || ! isset( $old[$key] ) ) { return null; }
         $value = wp_unslash( $raw );
+        if ( in_array( $group, array( 'rest', 'rpc' ), true ) && ! in_array( $value, array( '0', '1' ), true ) ) { return null; }
         if ( $value === $old[$key] ) { $next[$key] = $value; continue; }
+        if ( in_array( $group, array( 'rest', 'rpc' ), true ) ) { $next[$key] = $value; continue; }
         if ( 'media' === $group ) {
             if ( in_array( $key, array( 'thumbnail_crop', 'uploads_use_yearmonth_folders' ), true ) ) {
                 if ( ! in_array( $value, array( '0', '1' ), true ) ) { return null; }
@@ -340,10 +344,30 @@ function brendy_clock_settings_render() {
     brendy_extra_settings_select( 'start_of_week', 'Prvi dan tjedna', $state['start_of_week'], array( '0' => 'Nedjelja', '1' => 'Ponedjeljak', '2' => 'Utorak', '3' => 'Srijeda', '4' => 'Četvrtak', '5' => 'Petak', '6' => 'Subota' ) );
     ?><p class="b-subtle">Primjeri: d.m.Y. za datum, H:i za vrijeme. Promjena zone utječe na prikaz i buduće zakazane radnje. Za novi fiksni UTC pomak koristite napredne postavke.</p><button class="b-button" type="submit">Spremi datum i vrijeme</button></form></section><?php
 }
+function brendy_rest_settings_render() {
+    if ( ! current_user_can( 'manage_options' ) ) { return; }
+    ?><section class="b-panel"><h2>REST API i integracije</h2><?php
+    if ( ! brendy_clean_public_theme() ) { ?><p>Aktivna tema ili dodatak koristi standardni način kompatibilnosti. Izvorne API provjere ovlasti ostaju aktivne.</p></section><?php return; }
+    $state = brendy_extra_settings_snapshot( 'rest' );
+    if ( 'rest' === ( $_GET['extra_saved'] ?? null ) ) { ?><p class="b-notice" role="status">Postavka API-ja je spremljena.</p><?php }
+    brendy_extra_settings_form_start( 'rest', $state );
+    brendy_extra_settings_select( 'brendy_public_rest_api', 'Javni REST pristup', $state['brendy_public_rest_api'], array( '0' => 'Ograničen javni pristup', '1' => 'Standardna API kompatibilnost' ) );
+    ?><p class="b-subtle">Standardni način omogućuje javno dostupne API podatke prema pravilima jezgre, uključujući javne objave, komentare i autore. Privatni sadržaj i izmjene i dalje zahtijevaju odgovarajuće ovlasti. Prijavljeni korisnici zadržavaju API pristup prema svojim ovlastima u oba načina.</p><button class="b-button" type="submit">Spremi postavku API-ja</button></form></section><?php
+}
+function brendy_rpc_settings_render() {
+    if ( ! current_user_can( 'manage_options' ) ) { return; }
+    ?><section class="b-panel"><h2>Udaljeno objavljivanje (XML-RPC)</h2><?php
+    if ( ! brendy_clean_public_theme() ) { ?><p>Postavkom upravljajte u čistom Brendy:CMS radnom prostoru. Trenutačna vrijednost ostaje nepromijenjena.</p></section><?php return; }
+    $state = brendy_extra_settings_snapshot( 'rpc' );
+    if ( 'rpc' === ( $_GET['extra_saved'] ?? null ) ) { ?><p class="b-notice" role="status">Postavka udaljenog pristupa je spremljena.</p><?php }
+    brendy_extra_settings_form_start( 'rpc', $state );
+    brendy_extra_settings_select( 'brendy_xmlrpc_enabled', 'Udaljeni pristup', $state['brendy_xmlrpc_enabled'], array( '0' => 'Isključen', '1' => 'Omogućen' ) );
+    ?><p class="b-subtle">Uključite samo ako ga zahtijeva vaš klijent. Koristite HTTPS i namjenske aplikacijske lozinke. Pingback ostaje isključen; provjere autentifikacije i ovlasti provodi jezgra.</p><button class="b-button" type="submit">Spremi udaljeni pristup</button></form></section><?php
+}
 add_action( 'admin_post_brendy_extra_settings_save', static function () {
     if ( 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) || ! current_user_can( 'manage_options' ) || ! brendy_clean_public_theme() ) { wp_die( 'Pristup nije dopušten.', 'Brendy:CMS', array( 'response' => 403 ) ); }
     $group = $_POST['group'] ?? null;
-    if ( ! is_string( $group ) || ! in_array( $group, array( 'clock', 'media' ), true ) ) { wp_die( 'Neispravna skupina postavki.', 'Brendy:CMS', array( 'response' => 400 ) ); }
+    if ( ! is_string( $group ) || ! in_array( $group, array( 'clock', 'media', 'rest', 'rpc' ), true ) ) { wp_die( 'Neispravna skupina postavki.', 'Brendy:CMS', array( 'response' => 400 ) ); }
     check_admin_referer( 'brendy_extra_settings_' . $group );
     if ( ! brendy_write_lock( 'site-settings' ) ) { wp_die( 'Postavke su zauzete.', 'Brendy:CMS', array( 'response' => 409 ) ); }
     $keys = brendy_extra_settings_keys( $group );
@@ -356,7 +380,7 @@ add_action( 'admin_post_brendy_extra_settings_save', static function () {
     foreach ( $next as $key => $value ) {
         if ( $old[$key] !== $value ) { update_option( $key, $value ); }
         brendy_fresh_option( $key );
-        if ( (string) get_option( $key ) !== $value ) { wp_die( 'Spremanje nije potvrđeno. Provjerite trenutačno stanje.', 'Brendy:CMS', array( 'response' => 500 ) ); }
+        if ( (string) get_option( $key, in_array( $group, array( 'rest', 'rpc' ), true ) ? '0' : false ) !== $value ) { wp_die( 'Spremanje nije potvrđeno. Provjerite trenutačno stanje.', 'Brendy:CMS', array( 'response' => 500 ) ); }
     }
     foreach ( $keys as $key ) { brendy_fresh_option( $key ); }
     if ( brendy_extra_settings_snapshot( $group ) !== $next ) { wp_die( 'Postavke se razlikuju od očekivanih.', 'Brendy:CMS', array( 'response' => 409 ) ); }
