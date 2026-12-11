@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Read-only HTTP acceptance of a clean installed staging site; no credentials."""
-import argparse, http.client, json, ssl, sys
+import argparse, http.client, json, re, ssl, sys
 from html.parser import HTMLParser
 from urllib.parse import urlsplit, urljoin, urldefrag
 from pathlib import Path
@@ -39,6 +39,22 @@ def fetch(url, expected_origin, depth=0):
     mime=next((v.split(';',1)[0].strip().lower() for k,v in headers if k.lower()=='content-type'),'')
     return url,status,body.decode('utf-8','replace'),identity,mime
 
+
+def compatibility_marker_hits(path, body, headers, mime, base):
+    """Report all stock fingerprints except two exact native compatibility identifiers.
+
+    The raw MARKERS scanner stays unchanged; never exempt visible text, foreign
+    links, other attributes, other relations, or any security/response checks.
+    """
+    if mime == 'text/html':
+        # Only the actual native inline stylesheet id, not arbitrary text or CSS.
+        body = re.sub(r"""(<style\b[^>]*?\s+id\s*=\s*)(["'])wp-img-auto-sizes-contain-inline-css\2(?=\s|>)""",
+                      r'\1\2native-inline-css\2', body, flags=re.I)
+    if path.startswith('api/') and mime == 'application/json':
+        native_link = '<' + urljoin(base, 'api/') + '>; rel="https://api.w.org/"'
+        headers = '\n'.join(line for line in headers.splitlines() if line != native_link)
+    return sorted(set(x.group(0).lower() for x in MARKERS.finditer(body+'\n'+headers)))
+
 def expected_response(path,status,body,mime):
     if path.startswith('api/'):
         if status!=404 or mime!='application/json': return False
@@ -69,7 +85,7 @@ def main():
     for path in ('','login','login?action=lostpassword','login?action=resetpass','login?checkemail=confirm','sitemap.xml','api/','api/wp/v2/users','api/batch/v1'):
         try:
             final,status,body,headers,mime=fetch(urljoin(base,path),o)
-            hits=sorted(set(x.group(0).lower() for x in MARKERS.finditer(body+'\n'+headers)))
+            hits=compatibility_marker_hits(path,body,headers,mime,base)
             shape=expected_response(path,status,body,mime);ok=shape and not hits
             if (path=='' or path.startswith('login')) and status==200 and mime=='text/html':
                 ap=Assets();ap.feed(body)

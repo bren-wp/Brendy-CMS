@@ -35,4 +35,18 @@ check('SECRET' not in m.header_identity([('Set-Cookie','brendy_session_test=SECR
 check(m.expected_response('api/batch/v1',404,'{"code":"brendy_route_unavailable"}','application/json'),'batch discovery blocked')
 check(m.MARKERS.search(m.header_identity([('X-GeNeRaToR','generic')])) is not None,'generator header name detected')
 check(m.MARKERS.search(m.header_identity([('X-Pingback','hidden')])) is not None,'pingback header name detected')
+
+base='https://example.test/'
+native_style='<style id="wp-img-auto-sizes-contain-inline-css">img{contain-intrinsic-size:3000px 1500px}</style>'
+native_link='<https://example.test/api/>; rel="https://api.w.org/"'
+check(not m.compatibility_marker_hits('',native_style,'','text/html',base),'exact native inline style identifier permitted')
+check(m.compatibility_marker_hits('','<p>wp-img-auto-sizes-contain</p>','','text/html',base),'visible marker still rejected')
+check(m.compatibility_marker_hits('',native_style+'<p>WordPress</p>','','text/html',base),'stock visible branding still rejected')
+check(m.compatibility_marker_hits('','<div id="wp-img-auto-sizes-contain-inline-css"></div>','','text/html',base),'non-style identifier still reported')
+check(not m.compatibility_marker_hits('api/','{}',native_link,'application/json',base),'same-site native REST relation permitted')
+check(m.compatibility_marker_hits('api/','{}',native_link+'\nx-generator','application/json',base),'other response markers still rejected')
+check(m.compatibility_marker_hits('api/','{}','<https://other.test/api/>; rel="https://api.w.org/"','application/json',base),'foreign discovery link rejected')
+check(m.compatibility_marker_hits('','',native_link,'text/html',base),'REST exception restricted to REST responses')
+check(m.compatibility_marker_hits('api/','{"text":"WordPress"}',native_link,'application/json',base),'REST body branding still checked')
+
 print('TOTAL',n)

@@ -2207,7 +2207,7 @@ function wp_enqueue_img_auto_sizes_contain_css_fix(): void {
 		return;
 	}
 
-	$handle = function_exists( 'brendy_clean_public_theme' ) && brendy_clean_public_theme() ? 'brendy-image-sizes' : 'wp-img-auto-sizes-contain';
+	$handle = 'wp-img-auto-sizes-contain';
 	wp_register_style( $handle, false );
 	wp_add_inline_style( $handle, 'img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}' );
 

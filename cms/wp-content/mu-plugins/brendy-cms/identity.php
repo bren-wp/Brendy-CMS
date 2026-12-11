@@ -346,11 +346,8 @@ add_filter( 'rest_pre_dispatch', static function ( $result, $server, $request ) 
     return new WP_Error( 'brendy_route_unavailable', 'Traženi sadržaj nije dostupan.', array( 'status' => 404 ) );
 }, 5, 3 );
 
-// The clean starter needs neither a discovery relation nor JSONP for its public API.
-// Preserve the default behavior for external integrations and installed plugins.
-add_filter( 'brendy_rest_discovery_header', static function ( $enabled ) {
-    return brendy_clean_public_theme() ? false : $enabled;
-}, 10 );
+// Preserve the official REST discovery header and native style handle as
+// compatibility identifiers. JSONP retains its existing independent policy.
 add_filter( 'rest_jsonp_enabled', static function ( $enabled ) {
     return brendy_clean_public_theme() ? false : $enabled;
 }, 10 );
