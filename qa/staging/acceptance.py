@@ -190,12 +190,40 @@ def run():
             signup_page.locator('#registerform #wp-submit').click();signup_page.wait_for_load_state('domcontentloaded')
             require(parse_qs(urlsplit(signup_page.url).query).get('checkemail')==['registered'],'core registration accepted')
             require(signup_page.locator('.access-panel h1').inner_text()=='Registracija završena','Brendy native registration confirmation')
+            stage='registered subscriber onboarding email'
+            mail_cmd=json.loads(os.environ['BRENDY_QA_MAIL_COMMAND'])
+            signup_mail=subprocess.run(mail_cmd,check=True,capture_output=True,timeout=20).stdout
+            signup_link=recovery_link(signup_mail,base,signup_login)
+            require(bool(signup_link),'registration email contains neutral same-origin password setup link')
+            require(sender_branded(signup_mail),'registration email uses Brendy sender')
             stage='standard registration rejects duplicate identity'
             signup_page.goto(urljoin(base,'login?action=register'),wait_until='domcontentloaded')
             signup_page.locator('#registerform #user_login').fill(signup_login)
             signup_page.locator('#registerform #user_email').fill(signup_login+'@example.invalid')
             signup_page.locator('#registerform #wp-submit').click();signup_page.wait_for_load_state('domcontentloaded')
             require(parse_qs(urlsplit(signup_page.url).query).get('checkemail')!=['registered'] and signup_page.locator('#registerform').count()==1,'duplicate registration rejected')
+            stage='registered subscriber password setup'
+            signup_page.goto(signup_link,wait_until='domcontentloaded')
+            require(signup_page.locator('#resetpassform').count()==1,'registration key accepted by core')
+            require('key=' not in urlsplit(signup_page.url).query,'registration key removed from browser URL')
+            member_password=secrets.token_urlsafe(27)+'Aa9!'
+            signup_page.locator('#pass1').fill(member_password)
+            signup_page.locator('#pass2').fill(member_password)
+            signup_page.locator('#resetpassform button[type=submit]').click();signup_page.wait_for_load_state('domcontentloaded')
+            require(signup_page.locator('#resetpassform').count()==0,'subscriber password setup completed')
+            signup_page.goto(signup_link,wait_until='domcontentloaded')
+            require(signup_page.locator('#lostpasswordform').count()==1 and signup_page.locator('#resetpassform').count()==0,'subscriber setup key cannot be reused')
+            stage='registered subscriber authentication and capability boundaries'
+            signup_page.goto(urljoin(base,'login'),wait_until='domcontentloaded')
+            signup_page.locator('#user_login').fill(signup_login)
+            signup_page.locator('#user_pass').fill(member_password)
+            signup_page.locator('#brendy-submit, #wp-submit').click();signup_page.wait_for_load_state('domcontentloaded')
+            require(any(c['name'].startswith('brendy_session_') for c in signup.cookies()),'registered subscriber creates authenticated session')
+            response=signup_page.goto(urljoin(base,'admin/profile.php'),wait_until='domcontentloaded')
+            require(response.status==200 and signup_page.locator('#your-profile').count()==1,'subscriber can access own standard profile')
+            for protected in ('admin/admin.php?page=brendy-overview','admin/edit.php','admin/users.php'):
+                response=signup_page.goto(urljoin(base,protected),wait_until='domcontentloaded')
+                require(response.status==403,'subscriber cannot access '+protected)
             signup.close()
             go('admin/users.php?brendy_advanced=1&s='+signup_login)
             require(page.locator('#the-list tr').filter(has_text=signup_login).count()==1,'registered account persisted exactly once')
