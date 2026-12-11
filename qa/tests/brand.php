@@ -125,4 +125,12 @@ function wp_add_inline_script($handle,$script,$position){$GLOBALS['editor_inline
 brendy_enqueue_editor_identity();
 check(count($editor_inline)===1&&$editor_inline[0][0]==='wp-i18n'&&$editor_inline[0][2]==='after','editor identity registered before dependent editor scripts');
 check(str_contains($editor_inline[0][1],'i18n.gettext_default')&&str_contains($editor_inline[0][1],'labels.indexOf(original)')&&!str_contains($editor_inline[0][1],'document.title'),'editor branding uses allowlisted core translations without mutating document or plugin domains');
+foreach ([
+ ['WordPress tutorials ‹ WordPress club &#8212; WordPress','WordPress tutorials ‹ WordPress club &#8212; Brendy:CMS'],
+ ['WordPress club — Brendy:CMS','WordPress club — Brendy:CMS'],
+ ['WordPress connector','WordPress connector'],
+ ['WordPress club &mdash; WordPress','WordPress club &mdash; Brendy:CMS'],
+ ['WordPress club — WordPress','WordPress club — Brendy:CMS'],
+ ['WordPress club — WordPress integration','WordPress club — WordPress integration'],
+] as [$input,$expected]) { check(brendy_admin_title($input)===$expected,'administration title preserves user and extension labels '.$input); }
 echo "TOTAL $n\n";

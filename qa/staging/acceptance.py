@@ -490,6 +490,8 @@ def run():
                     navigation=page.locator('#site-editor .edit-site-layout__sidebar-region').first
                     navigation.wait_for(state='attached',timeout=60000)
                     require(navigation.evaluate('(e)=>getComputedStyle(e).boxShadow').startswith('rgb(216, 226, 235)'), 'real site editor uses Brendy navigation chrome')
+                    page.wait_for_function("() => !document.title.endsWith('— WordPress')")
+                    require('WordPress' not in page.title(),'real site editor browser title has no stock brand')
                     original='%1$s ‹ %2$s ‹ Editor — WordPress'
                     require(page.evaluate('(s)=>wp.i18n.__(s)',original).endswith('Brendy:CMS') or 'WordPress' not in page.evaluate('(s)=>wp.i18n.__(s)',original),'core editor title translation has no stock brand')
                     require(page.evaluate('(s)=>wp.i18n.__(s,"qa-external")',original)==original,'external editor translation domain unchanged')

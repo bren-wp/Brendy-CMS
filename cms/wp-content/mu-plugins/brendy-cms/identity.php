@@ -143,7 +143,12 @@ function brendy_brand_credit() {
 }
 add_filter( 'admin_footer_text', 'brendy_brand_credit', 10000 );
 add_filter( 'update_footer', static function () { return 'Brendy:CMS'; }, 10000 );
-add_filter( 'admin_title', static function ( $title ) { return brendy_identity_text( $title ); }, 99 );
+/** The translated core format already supplies our brand. As a fallback,
+ * replace only a stock trailing product suffix, never a site or plugin title. */
+function brendy_admin_title( $title ) {
+    return is_string( $title ) ? ( preg_replace( '/((?:&#8212;|&mdash;|—)\s*)WordPress$/uD', '$1Brendy:CMS', $title ) ?? $title ) : $title;
+}
+add_filter( 'admin_title', 'brendy_admin_title', 99 );
 add_filter( 'login_headerurl', static function () { return 'https://brendigo.com'; }, 100 );
 add_action( 'login_footer', static function () { echo '<p class="brendy-credit">' . brendy_brand_credit() . '</p>'; } );
 add_filter( 'login_headertext', static function () { return 'Brendy:CMS by Brendigo'; } );
