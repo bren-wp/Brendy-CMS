@@ -83,3 +83,50 @@ add_filter( 'wp_nav_menu_objects', static function ( $items ) {
 function brendy_account_allowed( $id ) {
     return $id > 0 && ( user_can( $id, 'manage_options' ) || ( is_multisite() && is_super_admin( $id ) ) );
 }
+
+// Keep neutral administration aliases under the same TLS policy as upstream wp-admin.
+// These hooks run before credential handling and after the core validates an auth cookie.
+function brendy_alias_tls_target( $uri, $site_url ) {
+    if ( ! is_string( $uri ) || ! str_starts_with( $uri, '/' ) || str_starts_with( $uri, '//' ) || preg_match( '/[\x00-\x20\x7f]/', $uri ) || str_contains( $uri, chr( 92 ) ) ) { return null; }
+    $site = parse_url( $site_url );
+    if ( ! is_array( $site ) || empty( $site['host'] ) || ! in_array( $site['scheme'] ?? '', array( 'http', 'https' ), true ) || isset( $site['user'] ) || isset( $site['pass'] ) ) { return null; }
+    return 'https://' . $site['host'] . ( isset( $site['port'] ) ? ':' . $site['port'] : '' ) . $uri;
+}
+function brendy_require_alias_tls() {
+    if ( ! is_admin() || is_ssl() ) { return; }
+    $uri = $_SERVER['REQUEST_URI'] ?? '';
+    // Core continues to own the canonical wp-admin redirect.
+    if ( is_string( $uri ) && str_contains( $uri, 'wp-admin' ) ) { return; }
+    $target = brendy_alias_tls_target( $uri, get_option( 'siteurl' ) );
+    if ( null === $target ) { wp_die( 'Neispravna adresa administracije.', 'Brendy:CMS', array( 'response' => 400 ) ); return; }
+    wp_redirect( $target );
+    exit;
+}
+add_filter( 'secure_auth_redirect', static function ( $secure ) {
+    if ( $secure ) { brendy_require_alias_tls(); }
+    return $secure;
+}, PHP_INT_MAX );
+add_action( 'auth_redirect', static function ( $user_id ) {
+    if ( ! is_ssl() && get_user_option( 'use_ssl', $user_id ) ) { brendy_require_alias_tls(); }
+}, 1 );
+
+// Apply the Brendy sender only when the caller supplied no From header.
+// Preserve caller headers and allow normal wp_mail_from/SMTP filters to override it.
+function brendy_default_mail_sender( $args ) {
+    if ( ! is_array( $args ) ) { return $args; }
+    $headers = $args['headers'] ?? '';
+    if ( ! is_string( $headers ) && ! is_array( $headers ) ) { return $args; }
+    $lines = is_array( $headers ) ? $headers : explode( "\n", str_replace( "\r\n", "\n", $headers ) );
+    foreach ( $lines as $header ) {
+        if ( ! is_string( $header ) || preg_match( '/^\s*From\s*:/i', $header ) ) { return $args; }
+    }
+    $host = wp_parse_url( network_home_url(), PHP_URL_HOST );
+    if ( ! is_string( $host ) ) { return $args; }
+    if ( str_starts_with( $host, 'www.' ) ) { $host = substr( $host, 4 ); }
+    $email = 'brendy@' . $host;
+    if ( ! is_email( $email ) ) { return $args; }
+    $lines[] = 'From: Brendy:CMS by Brendigo <' . $email . '>';
+    $args['headers'] = $lines;
+    return $args;
+}
+add_filter( 'wp_mail', 'brendy_default_mail_sender', 1 );
