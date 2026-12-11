@@ -84,7 +84,12 @@ def run():
             go('admin/index.php?brendy_advanced=1')
             page.wait_for_function("() => { const e=document.querySelector('.brendy-native-brand img'); return e && e.complete && e.naturalWidth>0; }")
             require(page.locator('.brendy-native-brand img').get_attribute('src')==page.locator('head link[rel=icon][href*="/brendy-cms/mark.svg"]').get_attribute('href'),'native administration mark matches canonical favicon')
+            require(page.locator('#dashboard_activity').count()==1,'native activity widget retained')
+            require(page.locator('#dashboard_activity .postbox-header').evaluate('(e)=>getComputedStyle(e).backgroundColor')=='rgb(234, 241, 245)','activity header uses Brendy palette')
+            require(page.locator('#dashboard_activity .handlediv').count()==1,'native activity collapse control retained')
             workspace('overview')
+            require(page.locator('#b-navigation a[href*="options-writing.php"]').count()==1,'writing settings reachable from Brendy navigation')
+            require(page.locator('#b-navigation a[href*="options-connectors.php"]').count()==1,'connector settings reachable from Brendy navigation')
             stage='branded standard administration controls'
             go('admin/edit.php?brendy_advanced=1')
             require(page.locator('.wp-list-table').count()==1,'standard post list remains available')

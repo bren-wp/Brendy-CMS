@@ -162,7 +162,7 @@ add_filter( 'wp_login_errors', static function ( $errors ) {
 }, 99 );
 add_action( 'wp_dashboard_setup', static function () {
     remove_meta_box( 'dashboard_primary', 'dashboard', 'side' );
-    remove_meta_box( 'dashboard_activity', 'dashboard', 'normal' );
+    // Keep the native activity widget, including scheduled posts and comment moderation.
     remove_action( 'welcome_panel', 'wp_welcome_panel' );
     wp_add_dashboard_widget( 'brendy_overview', 'Brendy:CMS · Pregled', static function () {
         echo '<div class="brendy-overview"><h2>Dobro došli u Brendy:CMS</h2><p>Upravljajte sadržajem, izgledom i postavkama svoje web-stranice.</p><p><a class="button button-primary" href="' . esc_url( admin_url( 'post-new.php?post_type=page' ) ) . '">Nova stranica</a> <a class="button" href="' . esc_url( home_url( '/' ) ) . '">Otvori web-stranicu</a></p></div>';

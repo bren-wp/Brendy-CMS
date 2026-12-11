@@ -54,7 +54,10 @@ foreach(['import'=>'import.php','export'=>'export.php','privacy-export'=>'export
 }
 $caps=['edit_posts','manage_options'];$links=brendy_workspace_links();
 check(($links['comments'][1]??null)===admin_url('edit-comments.php')&&($links['discussion'][1]??null)===admin_url('options-discussion.php'),'comment and discussion navigation available with required capabilities');
+check(($links['writing'][1]??null)===admin_url('options-writing.php?brendy_advanced=1'),'writing settings linked for administrators');
+check(($links['connectors'][1]??null)===admin_url('options-connectors.php?brendy_advanced=1'),'connector settings linked for administrators');
 $caps=['erase_others_personal_data'];$links=brendy_workspace_links();
+check(!isset($links['writing'])&&!isset($links['connectors']),'advanced settings navigation requires manage_options');
 check(!isset($links['comments'])&&!isset($links['discussion']),'comment navigation requires standard capabilities');
 check(!isset($links['import'],$links['export'],$links['privacy-export'],$links['privacy-erase'])&&!array_intersect(['import','export','privacy-export','privacy-erase'],array_keys($links)),'tools not linked without all required capabilities');
 class WP_Error { public function __construct( public $code, public $message ) {} }
