@@ -88,3 +88,20 @@ jobs:
         run: python3 qa/tests/official_core.py
       - name: Compare against official localized release
         run: python3 qa/verify-official-core.py cms
+
+  package-candidate:
+    needs: [source-integrity, local-qa, real-staging, official-core-integrity]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and verify root-installable development candidate
+        run: python3 qa/build-release-candidate.py cms dist
+      - name: Retain verified candidate and SHA-256 for acceptance
+        uses: actions/upload-artifact@v4
+        with:
+          name: brendy-installation-candidate
+          path: dist/*
+          if-no-files-found: error
