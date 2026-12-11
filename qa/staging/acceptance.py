@@ -301,11 +301,22 @@ def run():
             signup.route('**/*',lambda route: route.continue_() if urlsplit(route.request.url).netloc==u.netloc else route.abort())
             signup_page=signup.new_page()
             signup_page.goto(urljoin(base,'login'),wait_until='domcontentloaded')
-            signup_page.get_by_role('link',name='Izradi račun',exact=True).click()
+            # Keep both the native link contract and the required Croatian label.
+            # Fail with a specific stage instead of a generic selector timeout.
+            stage='registration entry link'
+            entry=signup_page.locator('a.wp-login-register')
+            require(entry.count()==1,'native registration entry exists when enabled')
+            require(entry.inner_text().strip()=='Izradi račun','Brendy registration entry label')
+            target=urlsplit(urljoin(signup_page.url,entry.get_attribute('href')))
+            require(target.netloc==u.netloc and parse_qs(target.query).get('action')==['register'],'native registration link points to same-origin controller')
+            entry.click();signup_page.wait_for_load_state('domcontentloaded')
+            stage='registration form presentation'
             signup_page.locator('#registerform').wait_for()
             require(signup_page.locator('#registerform').count()==1,'core registration form available')
             require(signup_page.locator('body.brendy-access #registerform').count()==1,'Brendy native registration view')
             require('Izrada računa' in signup_page.title(),'Brendy registration title')
+            require(signup_page.locator('#registerform #wp-submit').input_value()=='Izradi račun','Brendy registration submit label')
+            stage='registration form submission'
             signup_login='qa-member-'+secrets.token_hex(4)
             signup_page.locator('#user_login').fill(signup_login)
             signup_page.locator('#user_email').fill(signup_login+'@example.invalid')

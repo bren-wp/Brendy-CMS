@@ -85,7 +85,23 @@ function brendy_core_login_message( $message ) {
 function brendy_core_login_autofocus( $enabled ) {
     return 'login' === ( $GLOBALS['action'] ?? '' ) && brendy_core_login_presentation_enabled( 'login' ) ? false : $enabled;
 }
+// Keep the Croatian registration entry and form labels consistent with the
+// Brendy access screens without replacing native links or registration logic.
+// Restrict the filter to the actual login controller and its default domain.
+function brendy_core_registration_labels( $translated, $original, $domain ) {
+    if ( 'default' !== $domain || 'wp-login.php' !== ( $GLOBALS['pagenow'] ?? '' ) ) { return $translated; }
+    $action = $GLOBALS['action'] ?? '';
+    if ( ! in_array( $action, array( 'login', 'lostpassword', 'retrievepassword', 'resetpass', 'rp', 'register' ), true ) || ! brendy_core_login_presentation_enabled( $action ) ) { return $translated; }
+    $labels = array( 'Register' => 'Izradi račun' );
+    if ( 'register' === $action ) {
+        $labels['Registration Form'] = 'Izrada računa';
+        $labels['Register For This Site'] = 'Izradite korisnički račun';
+        $labels['Registration confirmation will be emailed to you.'] = 'Potvrdu registracije primit ćete e-poštom.';
+    }
+    return $labels[$original] ?? $translated;
+}
 function brendy_register_core_login_presentation() {
+    add_filter( 'gettext', 'brendy_core_registration_labels', 100, 3 );
     add_filter( 'enable_login_autofocus', 'brendy_core_login_autofocus', 20 );
     add_filter( 'login_body_class', 'brendy_core_login_classes', 20, 2 );
     add_filter( 'login_message', 'brendy_core_login_message', 20 );

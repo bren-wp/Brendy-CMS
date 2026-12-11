@@ -28,6 +28,18 @@ $action='login';check(!brendy_core_login_autofocus(true),'Brendy login never cle
 $clean=false;check(brendy_core_login_autofocus(true),'external theme focus retained');$clean=true;
 $_REQUEST=['interim-login'=>1];check(brendy_core_login_autofocus(true),'interim login focus retained');$_REQUEST=['customize-login'=>1];check(brendy_core_login_autofocus(true),'customizer login focus retained');$_REQUEST=[];
 $action='rp';check(brendy_core_login_autofocus(true),'password reset focus untouched');check(!brendy_core_login_autofocus(false),'disabled native focus is not enabled');
+check(($login_hooks['gettext']??null)==='brendy_core_registration_labels','registration localization uses standard gettext filter');
+$pagenow='wp-login.php';$action='login';
+check(brendy_core_registration_labels('Registracija','Register','default')==='Izradi račun','native registration link has Brendy label');
+check(brendy_core_registration_labels('Plugin label','Register','third-party')==='Plugin label','plugin translation unchanged');
+check(brendy_core_registration_labels('Existing title','Registration Form','default')==='Existing title','registration form labels limited to registration action');
+$action='register';
+check(brendy_core_registration_labels('Obrazac','Registration Form','default')==='Izrada računa','registration screen title localized');
+check(brendy_core_registration_labels('Register','Register','default')==='Izradi račun','native submit label localized');
+check(brendy_core_registration_labels('Original notice','Registration confirmation will be emailed to you.','default')==='Potvrdu registracije primit ćete e-poštom.','registration mail guidance localized');
+$clean=false;check(brendy_core_registration_labels('Registracija','Register','default')==='Registracija','external theme registration unchanged');$clean=true;
+$_REQUEST=['customize-login'=>1];check(brendy_core_registration_labels('Register','Register','default')==='Register','customizer registration unchanged');$_REQUEST=[];
+$pagenow='options-general.php';check(brendy_core_registration_labels('Register','Register','default')==='Register','admin and frontend translations unchanged');unset($pagenow);
 $action='checkemail';$_GET=['checkemail'=>'registered'];check(str_contains(brendy_core_login_message('<p>Core notice</p>'),'Registracija završena')&&str_contains(brendy_core_login_message('<p>Core notice</p>'),'<p>Core notice</p>'),'registration heading preserves actual core notice');
 $action='rp';$reset_done=1;check(str_contains(brendy_core_login_message('<p>Core reset</p>'),'Lozinka je promijenjena'),'completed reset title follows core action');$reset_done=0;$_GET=[];
 check(str_contains(file_get_contents(ABSPATH.'wp-content/mu-plugins/brendy-cms.php'),'brendy_register_core_login_presentation();'),'production loader registers presentation');
