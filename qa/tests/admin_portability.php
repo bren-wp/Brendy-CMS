@@ -26,7 +26,17 @@ brendy_prune_admin_menu();
 check(empty($hooks['admin_head']),'administration does not remove native contextual help');
 $gate=$hooks['admin_init'][0];
 function __return_false(){return false;}
-check($hooks['brendy_import_catalog_enabled'][0](true)===false,'Brendy importer catalogue policy disables remote discovery');
+function get_user_locale(){return 'hr';}
+function network_admin_url($path=''){return 'https://example.test/admin/'.$path;}
+$key='pre_site_transient_popular_importers_'.md5(get_user_locale().wp_get_wp_version());
+check(!isset($hooks[$key]),'import catalog filter does not affect unrelated screens');
+$hooks['load-import.php'][0]();
+check($hooks[$key][0](false)===['translated'=>true,'importers'=>[]],'native importer catalogue bypasses remote fetch');
+$translate=$hooks['gettext'][count($hooks['gettext'])-1];
+check($translate('original','No importers are available.','default')==='Nema aktivnih alata za uvoz sadržaja.','native importer empty state branded');
+check($translate('external','No importers are available.','external')==='external','external importer translation preserved');
+$zip=$hooks['import_filters'][0];ob_start();$zip();$empty=ob_get_clean();check($empty==='','ZIP link requires capability');
+$caps=['install_plugins'];ob_start();$zip();$upload=ob_get_clean();check(str_contains($upload,'tab=upload')&&!str_contains($upload,'tab=search'),'native import ZIP link retained');$caps=[];
 foreach(['import.php','export.php','export-personal-data.php','erase-personal-data.php','edit-comments.php','options-discussion.php','options-writing.php','options-connectors.php','link-manager.php','link-add.php','link.php','edit-tags.php?taxonomy=link_category'] as $page){
     $pagenow=$page;$_REQUEST=[];
     check(!in_array($page,$removed,true)&&outcome($gate)==='allowed','core screen preserved '.$page);
@@ -61,6 +71,13 @@ $caps=['erase_others_personal_data'];$links=brendy_workspace_links();
 check(!isset($links['writing'])&&!isset($links['connectors']),'advanced settings navigation requires manage_options');
 check(!isset($links['comments'])&&!isset($links['discussion']),'comment navigation requires standard capabilities');
 check(!isset($links['import'],$links['export'],$links['privacy-export'],$links['privacy-erase'])&&!array_intersect(['import','export','privacy-export','privacy-erase'],array_keys($links)),'tools not linked without all required capabilities');
+$stock=['featured'=>'Featured','popular'=>'Popular','search'=>'Search','upload'=>'Upload','qa-extension'=>'Extension'];
+check(brendy_local_plugin_tabs($stock)===['upload'=>'Upload','qa-extension'=>'Extension'],'local ZIP tab default, stock catalogue hidden, extension tab preserved');
+check(brendy_local_plugin_tabs(['featured'=>'Featured'])===['featured'=>'Featured'],'never fabricate upload capability');
+check($hooks['install_plugins_tabs'][0]==='brendy_local_plugin_tabs','native plugin tab filter registered');
+ob_start();$hooks['admin_head-plugin-install.php'][0]();$css=ob_get_clean();check(str_contains($css,'.plugin-install-tab-upload > .upload-view-toggle'),'native plugin browse toggle hidden only on upload tab');
+$caps=['upload_themes'];ob_start();$hooks['admin_head-theme-install.php'][0]();$css=ob_get_clean();check(str_contains($css,'.upload-theme{display:block')&&str_contains($css,'.theme-browser'),'native theme ZIP form remains visible, catalogue hidden');
+$caps=[];ob_start();$hooks['admin_head-theme-install.php'][0]();$css=ob_get_clean();check(str_contains($css,'.upload-theme{display:none'),'theme upload presentation respects capability');
 class WP_Error { public function __construct( public $code, public $message ) {} }
 foreach (['plugins'=>['plugin-install.php','query_plugins','plugin_information'],'themes'=>['theme-install.php','query_themes','theme_information']] as $kind=>$contract) {
     [$screen,$query,$detail]=$contract;

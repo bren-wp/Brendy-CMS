@@ -27,6 +27,10 @@ $removed=[];$theme='brendy-starter';$discovery();$assets();check(in_array('wp_he
 // Exercise all registered translation hook signatures, not just the singular path.
 foreach ( [
  ['gettext', ['WordPress post','original','default'], 'Brendy:CMS post'],
+ ['gettext', ['WordPress &rsaquo; Error','WordPress &rsaquo; Error','default'], 'Brendy:CMS — pogreška'],
+ ['gettext', ['<strong>Error:</strong> The email could not be sent. Your site may not be correctly configured to send emails. <a href="%s">Get support for resetting your password</a>.','<strong>Error:</strong> The email could not be sent. Your site may not be correctly configured to send emails. <a href="%s">Get support for resetting your password</a>.','default'], '<strong>Pogreška:</strong> E-poruka nije poslana. Provjerite postavke slanja e-pošte ili se obratite administratoru hostinga.'],
+ ['gettext', ['<strong>Error:</strong> The email could not be sent. Your site may not be correctly configured to send emails. <a href="%s">Get support for resetting your password</a>.','<strong>Error:</strong> The email could not be sent. Your site may not be correctly configured to send emails. <a href="%s">Get support for resetting your password</a>.','external'], '<strong>Error:</strong> The email could not be sent. Your site may not be correctly configured to send emails. <a href="%s">Get support for resetting your password</a>.'],
+ ['gettext', ['WordPress &rsaquo; Error','WordPress &rsaquo; Error','third-party'], 'WordPress &rsaquo; Error'],
  ['gettext', ['WordPress connector','original','third-party'], 'WordPress connector'],
  ['gettext_with_context',['WordPress','original','label','default'],'Brendy:CMS'],
  ['gettext_with_context',['WordPress','original','technical','external'],'WordPress'],

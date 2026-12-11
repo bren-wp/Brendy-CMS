@@ -84,38 +84,6 @@ function wp_fix_server_vars() {
 		unset( $_SERVER['PATH_INFO'] );
 	}
 
-	// Resolve branded administration aliases for internal screen detection only.
-	// The public request URI remains unchanged.
-	if ( ! empty( $_SERVER['SCRIPT_FILENAME'] ) && ! empty( $_SERVER['PHP_SELF'] ) && defined( 'ABSPATH' ) ) {
-		$brendy_script = str_replace( '\\', '/', $_SERVER['SCRIPT_FILENAME'] );
-		$brendy_root = str_replace( '\\', '/', ABSPATH );
-		if ( str_starts_with( $brendy_script, $brendy_root . 'wp-admin/' ) ) {
-			// Match the executed script suffix, not an ancestor directory called admin.
-			$brendy_relative = substr( $brendy_script, strlen( $brendy_root . 'wp-admin/' ) );
-			$brendy_self     = $_SERVER['PHP_SELF'];
-			$brendy_suffix   = '/admin/' . $brendy_relative;
-			$brendy_pathinfo = $_SERVER['PATH_INFO'] ?? '';
-			if ( is_string( $brendy_pathinfo ) && '' !== $brendy_pathinfo && str_ends_with( $brendy_self, $brendy_pathinfo ) ) {
-				$brendy_self = substr( $brendy_self, 0, -strlen( $brendy_pathinfo ) );
-			} else {
-				$brendy_pathinfo = '';
-			}
-			// Directory aliases can execute index.php without including it in PHP_SELF.
-			$brendy_suffixes = array( $brendy_suffix );
-			if ( 'index.php' === basename( $brendy_relative ) ) {
-				$brendy_suffixes[] = substr( $brendy_suffix, 0, -strlen( 'index.php' ) );
-			}
-			foreach ( $brendy_suffixes as $brendy_alias ) {
-				if ( str_ends_with( $brendy_self, $brendy_alias ) ) {
-					$_SERVER['PHP_SELF'] = substr( $brendy_self, 0, -strlen( $brendy_alias ) ) . '/wp-admin/' . substr( $brendy_alias, strlen( '/admin/' ) ) . $brendy_pathinfo;
-					break;
-				}
-			}
-		} elseif ( $brendy_script === $brendy_root . 'wp-login.php' ) {
-			$_SERVER['PHP_SELF'] = preg_replace( '#/login/?$#', '/wp-login.php', $_SERVER['PHP_SELF'] );
-		}
-	}
-
 	// Fix empty PHP_SELF.
 	$PHP_SELF = $_SERVER['PHP_SELF'];
 	if ( empty( $PHP_SELF ) ) {
@@ -196,7 +164,7 @@ function wp_check_php_mysql_versions() {
 		header( sprintf( '%s 500 Internal Server Error', $protocol ), true, 500 );
 		header( 'Content-Type: text/html; charset=utf-8' );
 		printf(
-			'Brendy:CMS zahtijeva PHP %3$s ili noviji. Trenutačna verzija PHP-a: %1$s.',
+			'Your server is running PHP version %1$s but WordPress %2$s requires at least %3$s.',
 			$php_version,
 			$wp_version,
 			$required_php_version
@@ -213,7 +181,7 @@ function wp_check_php_mysql_versions() {
 			}
 
 			$missing_extensions[] = sprintf(
-				'Brendy:CMS zahtijeva PHP ekstenziju <code>%2$s</code>.',
+				'WordPress %1$s requires the <code>%2$s</code> PHP extension.',
 				$wp_version,
 				$extension
 			);
@@ -237,18 +205,18 @@ function wp_check_php_mysql_versions() {
 		require_once ABSPATH . WPINC . '/functions.php';
 		wp_load_translations_early();
 
-		$message = '<p>' . 'Brendy:CMS zahtijeva dostupnu MySQL vezu.' . "</p>\n";
+		$message = '<p>' . __( 'Your PHP installation appears to be missing the MySQL extension which is required by WordPress.' ) . "</p>\n";
 
 		$message .= '<p>' . sprintf(
 			/* translators: %s: mysqli. */
-			'Provjerite je li PHP ekstenzija %s instalirana i uključena.',
+			__( 'Please check that the %s PHP extension is installed and enabled.' ),
 			'<code>mysqli</code>'
 		) . "</p>\n";
 
 		$message .= '<p>' . sprintf(
 			/* translators: %s: Support forums URL. */
-			'Za pomoć se obratite pružatelju hostinga ili posjetite <a href="%s">Brendigo</a>.',
-			'https://brendigo.com'
+			__( 'If you are unsure what these terms mean you should probably contact your host. If you still need help you can always visit the <a href="%s">WordPress support forums</a>.' ),
+			__( 'https://wordpress.org/support/forums/' )
 		) . "</p>\n";
 
 		$args = array(
@@ -257,7 +225,7 @@ function wp_check_php_mysql_versions() {
 		);
 		wp_die(
 			$message,
-			'Brendy:CMS — preduvjeti nisu ispunjeni',
+			__( 'Requirements Not Met' ),
 			$args
 		);
 		exit( 1 );
@@ -990,7 +958,7 @@ function wp_not_installed() {
 	require ABSPATH . WPINC . '/kses.php';
 	require ABSPATH . WPINC . '/pluggable.php';
 
-	$link = wp_guess_url() . '/admin/install.php';
+	$link = wp_guess_url() . '/wp-admin/install.php';
 
 	wp_redirect( $link );
 	die();

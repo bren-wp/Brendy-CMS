@@ -1,6 +1,6 @@
 # Brendy:CMS — trajna razvojna pravila
 
-Verzija ostaje 2.0.2 do stvarne produkcijske verifikacije. Nastaviti iz posljednje konsolidirane distribucije, bez prepisivanja korisničkih podataka. Primarni jezik je hrvatski. Izvorni Brendy:CMS by Brendigo identitet 1:1, Powered by Brendigo, https://brendigo.com.
+Trenutna verzija 2.0.2 je razvojna. Svaki završeni i verificirani ciklus zahtijeva novu SemVer verziju i stvarno GitHub izdanje. Nastaviti iz posljednje konsolidirane distribucije, bez prepisivanja korisničkih podataka. Primarni jezik je hrvatski. Izvorni Brendy:CMS by Brendigo identitet 1:1, Powered by Brendigo, https://brendigo.com.
 
 ## OBVEZNO PRAVILO — isključivo prezentacijski white-label razvoj
 
@@ -33,7 +33,7 @@ Brendy:CMS je originalno brendirano korisničko sučelje nad kompatibilnom WordP
 3. Testirati čistu instalaciju te originalne ZIP pakete klasičnih, blokovskih i child tema, dodatke s vlastitim administracijskim zaslonima i WooCommerce. Ostale kompatibilnosti navoditi samo uz stvarnu provjeru.
 4. Testirati raspored svih izmijenjenih zaslona na desktopu, tabletu i mobitelu te tipkovnicu, fokus i pristupačnost.
 5. U opisu PR-a navesti promjene dizajna, skrivene elemente, očuvane funkcionalnosti, dokaze testiranja i preostala ograničenja. Ne spajati promjenu koja izlazi iz ovog opsega; ranije nezavršene funkcionalne izmjene u otvorenom PR-u zasebno pregledati prije spajanja.
-6. CI mora uspješno završiti na aktualnom head commitu. Svih 24 trajna produkcijska kriterija ostaju obvezne provjere, ali nisu dopuštenje za funkcionalni redizajn jezgre. Kriteriji s nazivom Native ili Complete ostvaruju se očuvanjem standardnih mehanizama i njihovim prezentacijskim usklađivanjem. Ako kriterij zahtijeva funkcionalnu izmjenu izvan dopuštenog opsega, evidentirati blokadu i ne implementirati bez posebnog odobrenja.
+6. CI mora uspješno završiti na aktualnom head commitu. Svih 27 trajna produkcijska kriterija ostaju obvezne provjere, ali nisu dopuštenje za funkcionalni redizajn jezgre. Kriteriji s nazivom Native ili Complete ostvaruju se očuvanjem standardnih mehanizama i njihovim prezentacijskim usklađivanjem. Ako kriterij zahtijeva funkcionalnu izmjenu izvan dopuštenog opsega, evidentirati blokadu i ne implementirati bez posebnog odobrenja.
 
 ## Arhitektura i kompatibilnost
 
@@ -48,7 +48,7 @@ Funkcionalna kompatibilnost s WordPress temama i dodacima ima prednost nad uklan
 - Izvorni WP hookovi, predlošci, REST rute, autentikacija, standardi razvoja, struktura direktorija i baza ostaju dostupni gdje su tehnički potrebni. Uvezene klasične, blokovske i child teme te dodaci instaliraju se iz originalnog ZIP-a, bez prerade. Njihovi vlastiti izbornici, postavke, ovisnosti i ažuriranja moraju biti funkcionalni.
 - Brendy:Starter i šest Brendy dodataka moraju biti standardna kompatibilna tema i dodaci. Brendy:Shop ostaje opcionalna kompatibilna integracija, ne zamjena jezgre trgovine.
 - Za svaku izmjenu brendiranja testirati čistu instalaciju i instalaciju s vanjskom temom/dodatkom. Testirati javni izvor, stvarno učitavanje resursa, autorizaciju i funkcionalne tokove. Kada se brendiranje i kompatibilnost sukobe, očuvati sigurnost, podatke i funkcionalnost te dokumentirati preostali identifikator. Ne proglašavati nemogućnost tehničke detekcije ili univerzalnu kompatibilnost bez dokaza.
-- Svih 24 trajna kriterija ostaje obvezno; v2.0.2 ostaje razvojna dok cijeli skup nije verificiran. Ne otvarati paralelni razvojni PR; nakon zatvaranja prethodnog otvoriti jedan novi PR iz aktualne grane main.
+- Svih 27 trajna kriterija ostaje obvezno; razvojna izdanja označiti kao pre-release dok cijeli skup nije verificiran. Ne otvarati paralelni razvojni PR; nakon zatvaranja prethodnog otvoriti jedan novi PR iz aktualne grane main.
 
 ## Brendy administracija bez izvornog kataloga i promotivnih obavijesti
 
@@ -60,7 +60,7 @@ Funkcionalna kompatibilnost s WordPress temama i dodacima ima prednost nad uklan
 
 Brendy:CMS mora raditi nakon instalacije bez posebnih razvojnih adaptera za standardne WordPress teme i dodatke. White-label identitet ne smije ograničavati standardne korisničke uloge, autentifikaciju, provjere ovlasti ni javne razvojne API-je. Administratorske funkcije i dalje zahtijevaju odgovarajuće ovlasti. Postojeće račune i podatke ne mijenjati pri usklađivanju. Preostala funkcionalna ograničenja registracije, komentara, XML-RPC i trgovine dokumentirati i testirati. Ispravke izvan prezentacijskog opsega zahtijevaju posebno odobrenje vlasnika.
 
-## 24 trajna produkcijska kriterija
+## 27 trajnih produkcijskih kriterija
 
 1. Complete Original Brendy:CMS by Brendigo Branding
 2. Compatibility-First White-Label Branding (originalni Brendy identitet; dopušteni potrebni WordPress elementi i atribucija)
@@ -86,7 +86,16 @@ Brendy:CMS mora raditi nakon instalacije bez posebnih razvojnih adaptera za stan
 22. Real Database & Authentication Acceptance
 23. Verified Shared Hosting Acceptance
 24. Verified Stable Production Release
+25. Verified Official WordPress Core Integrity
+26. Mandatory Verified GitHub Release After Every Development Cycle
+27. Permanent Compatibility Regression Prevention
 
 ## Verifikacija
 
 Obvezno stvarno testirati novu instalaciju, autentikaciju, MariaDB/MySQL, Apache, PHP, uvoz i aktivaciju tema i dodataka, Brendy:Shop, vizualni editor, backup/restore, sigurnost, javni HTML/CSS/JS/API i distribucijski integritet. Trajno sačuvati kompatibilne operacije i standardne funkcionalne mehanizme; native označava originalni izgled i raspored, ne zamjenu izvršavanja. Ne uklanjati sigurnosne kontrole, ne simulirati prolaz testova, ne objavljivati stabilno izdanje uz otvorene kriterije. Razvoj kroz jedan aktivni razvojni PR nakon početnog uvoza; CI mora potvrditi aktualni head. Ne uvoditi automatske dependency PR-ove. README za korisnike mora sadržavati samo stvarne funkcionalnosti i stvarne snimke zaslona na hrvatskom.
+
+## Obvezni integritet službene jezgre i izdavanje
+
+Odobrenje vlasnika: vratiti svaku funkcionalnu i prezentacijsku izmjenu izvorne WordPress jezgre na službene bajtove iste verzije i lokalizacije; Brendy identitet premjestiti u standardni MU-plugin, hookove, filtere, CSS/JS i lokalizaciju. Ovo pravilo ima prednost nad ranijim dopuštenjem uređivanja PHP predložaka jezgre. Ne mijenjati WordPress verziju radi brendiranja. Ne mijenjati podatke, sigurnosne kontrole, licencne obavijesti ni standardne ugovore. Provjeriti stvarne multisite, signup, aktivacijske i update tokove, uključujući serverska pravila. Interni manifest nije dokaz službenog integriteta; CI mora usporediti izvornu jezgru s neovisno pribavljenom službenom distribucijom iste verzije i lokalizacije, bez iznimki za Brendy izmjene jezgre. Brendy overlay ne smije proizvoljno prepisivati jezgru.
+
+Nakon uspješnog latest-head CI i ponovne provjere main, svaki završeni razvojni ciklus mora objaviti novo stvarno GitHub izdanje (pre-release dok svih 27 kriterija nije dokazano; stabilno samo nakon potpune verifikacije). Uskladiti Brendy SemVer oznake, CHANGELOG, release notes, instalacijski ZIP bez razvojnih/QA/testnih datoteka, SHA-256, CRC i sadržaj paketa; verificirati dostupnost priloga i ne prepisivati postojeće tagove ili izdanja. Ograničiti contents: write na release job. Sigurnosni, distribucijski ili funkcionalni pad blokira objavu. Prvo razmotriti verificirano v2.0.2 razvojno izdanje, a sljedeći ciklus cilja v2.0.3. Za svaki ciklus zabilježiti commit SHA, PR, CI, integritet jezgre, stvarnu kompatibilnost tema/dodataka, status svih 27 kriterija i stvarne poveznice izdanja; ne tvrditi da je neprovjereno dovršeno.

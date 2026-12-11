@@ -33,8 +33,31 @@ add_action( 'admin_init', static function () {
         wp_send_json_error( array( 'message' => 'Ova mogućnost nije dostupna.' ), 403 );
     }
 }, 1 );
-// Use the existing ZIP-only package policy for importer discovery as well.
-add_filter( 'brendy_import_catalog_enabled', '__return_false', 99 );
+// Scope the local ZIP presentation policy to the native Import screen.
+// A nonempty, translated empty catalogue short-circuits the stock remote
+// fetch, while registered importers and their callbacks remain core-owned.
+add_action( 'load-import.php', static function () {
+    $key = 'popular_importers_' . md5( get_user_locale() . wp_get_wp_version() );
+    add_filter( 'pre_site_transient_' . $key, static function () {
+        return array( 'translated' => true, 'importers' => array() );
+    }, 99 );
+    add_filter( 'gettext', static function ( $translated, $original, $domain ) {
+        if ( 'default' !== $domain ) { return $translated; }
+        static $labels = array(
+            'Overview' => 'Uvoz sadržaja',
+            'This screen lists links to plugins to import data from blogging/content management platforms. Choose the platform you want to import from, and click Install Now when you are prompted in the popup window. If your platform is not listed, click the link to search the plugin directory for other importer plugins to see if there is one for your platform.' => 'Odaberite instalirani alat za uvoz. Ako potreban alat nije dostupan, učitajte njegov kompatibilni ZIP paket u upravitelju dodataka i aktivirajte ga.',
+            'In previous versions of WordPress, all importers were built-in. They have been turned into plugins since most people only use them once or infrequently.' => 'Prije uvoza izradite sigurnosnu kopiju.',
+            'If you have posts or comments in another system, WordPress can import those into this site. To get started, choose a system to import from below:' => 'Odaberite instalirani alat za prijenos sadržaja u Brendy:CMS.',
+            'No importers are available.' => 'Nema aktivnih alata za uvoz sadržaja.',
+            'If the importer you need is not listed, <a href="%s">search the plugin directory</a> to see if an importer is available.' => 'Ako potreban alat nije naveden, učitajte kompatibilni ZIP dodatak.',
+        );
+        return $labels[$original] ?? $translated;
+    }, 1000, 3 );
+    add_action( 'import_filters', static function () {
+        if ( ! current_user_can( 'install_plugins' ) ) { return; }
+        echo '<p><a class="button" href="' . esc_url( network_admin_url( 'plugin-install.php?tab=upload' ) ) . '">Učitaj kompatibilni ZIP dodatak</a></p>';
+    } );
+} );
 /** Catalogue UI policy must not intercept developer APIs in unrelated requests.
  * Preserve an earlier provider's result and all package detail/update operations. */
 function brendy_catalog_ui_result( $result, $action, $kind, $screen ) {
@@ -52,9 +75,31 @@ add_filter( 'themes_api', static function ( $result, $action ) {
     global $pagenow;
     return brendy_catalog_ui_result( $result, $action, 'themes', $pagenow );
 }, 99, 2 );
+/** Keep core ZIP upload forms and their nonce/capability checks. Remove only
+ * known stock catalogue tabs, not third-party registered tabs or details APIs. */
+function brendy_local_plugin_tabs( $tabs ) {
+    if ( ! isset( $tabs['upload'] ) ) { return $tabs; }
+    $upload = $tabs['upload'];
+    foreach ( array( 'search', 'beta', 'featured', 'popular', 'recommended', 'favorites', 'new', 'upload' ) as $key ) { unset( $tabs[$key] ); }
+    return array( 'upload' => $upload ) + $tabs;
+}
+add_filter( 'install_plugins_tabs', 'brendy_local_plugin_tabs', 99 );
+add_action( 'admin_head-plugin-install.php', static function () {
+    // The upload tab already renders its own native form; the stock Browse
+    // Plugins toggle would switch back to the intentionally unavailable catalogue.
+    echo '<style id="brendy-plugin-upload-ui">.plugin-install-tab-upload > .upload-view-toggle{display:none!important}</style>';
+} );
+add_action( 'admin_head-theme-install.php', static function () {
+    // Keep the native form accessible even without catalogue JavaScript. The
+    // server-side catalogue restrictions and upload handlers are unchanged.
+    $upload = current_user_can( 'upload_themes' ) ? 'block' : 'none';
+    echo '<style id="brendy-theme-upload-ui">.wrap > .upload-theme{display:' . $upload . '!important}.wrap > .wp-filter,.wrap > .theme-browser,.wrap > .theme-install-overlay,.wrap > .no-themes,.wrap > .spinner,.wrap > .upload-view-toggle{display:none!important}</style>';
+} );
+
 // Keep native help tabs and contextual documentation, including extension help.
 add_action( 'wp_dashboard_setup', static function () { remove_meta_box( 'dashboard_secondary', 'dashboard', 'side' ); }, 10000 );
 add_action( 'wp_network_dashboard_setup', static function () { remove_meta_box( 'dashboard_primary', 'dashboard-network', 'side' ); remove_meta_box( 'dashboard_secondary', 'dashboard-network', 'side' ); }, 10000 );
+add_action( 'wp_user_dashboard_setup', static function () { remove_meta_box( 'dashboard_primary', 'dashboard-user', 'side' ); remove_meta_box( 'dashboard_secondary', 'dashboard-user', 'side' ); }, 10000 );
 add_action( 'in_admin_header', static function () {
     if ( ! current_user_can( 'manage_options' ) ) { return; }
     $screen = get_current_screen();

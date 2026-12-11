@@ -66,29 +66,162 @@ def run():
             response=page.goto(urljoin(base,path),wait_until='domcontentloaded',timeout=90000)
             if not response or response.status>=400: raise AssertionError('Unexpected HTTP status')
         def form(action): return page.locator(f'form:has(input[name="action"][value="{action}"])')
+        def login_state():
+            # Only fixed categories and boolean flags. No URLs, query strings,
+            # cookie values, form data, error text or account identifiers.
+            path=urlsplit(page.url).path
+            action=parse_qs(urlsplit(page.url).query).get('action',[])
+            return {'route':'login' if path in ('/login','/wp-login.php') else 'admin' if path.startswith(('/admin/','/wp-admin/')) else 'other',
+                    'email_confirmation':action==['confirm_admin_email'],
+                    'login_form':page.locator('#loginform').count()==1,
+                    'login_error':page.locator('#login_error').count()>0,
+                    'workspace':page.locator('.b-app').count()>0,
+                    'session_cookie':any(c['name'].startswith('brendy_session_') for c in ctx.cookies()),
+                    'admin_cookie':any(c['name'].startswith(('brendy_auth_','brendy_secure_')) for c in ctx.cookies())}
+        def authenticated_admin_landing():
+            page.wait_for_load_state('domcontentloaded')
+            state=login_state();print('LOGIN state:',json.dumps(state,sort_keys=True),flush=True)
+            if state['email_confirmation']:
+                require(state['session_cookie'],'admin email confirmation follows authenticated session')
+                require(page.locator('.admin-email-confirm-form .admin-email__details strong').filter(has_text='qa@example.invalid').count()==1,'correct disposable administrator email displayed')
+                page.locator('#correct-admin-email').click();page.wait_for_load_state('domcontentloaded')
+                state=login_state();print('LOGIN confirmed state:',json.dumps(state,sort_keys=True),flush=True)
+            require(state['session_cookie'] and state['admin_cookie'],'successful native login issues both session and admin cookies')
+            require(state['route']=='admin' and not state['login_form'],'successful login navigates to administration')
+            page.locator('.b-app').wait_for(timeout=20000)
+        def reset_with_exact_password(reset_page, password):
+            # Core initializes its generated password asynchronously (zxcvbn).
+            # Wait for the native generator and the strength indicator before typing;
+            # never bypass the actual browser form or disable strength validation.
+            reset_page.wait_for_load_state('load')
+            reset_page.wait_for_function("""() => {
+                const input = document.querySelector('#resetpassform #pass1');
+                const meter = document.querySelector('#pass-strength-result');
+                return typeof window.zxcvbn === 'function' && input &&
+                    input.value.length > 0 && meter &&
+                    ['strong','good','bad','short'].some(c => meter.classList.contains(c));
+            }""",timeout=20000)
+            # Drain the core's 50 ms deferred generator callbacks, not a network retry.
+            reset_page.wait_for_timeout(200)
+            form=reset_page.locator('#resetpassform')
+            require(form.count()==1,'native reset form present after password generator initialization')
+            target=urlsplit(urljoin(reset_page.url,form.get_attribute('action')))
+            require(target.netloc==u.netloc and target.path in ('/login','/wp-login.php') and parse_qs(target.query).get('action')==['resetpass'],'reset form posts to original same-origin controller')
+            form.locator('#pass1').fill(password)
+            if form.locator('#pass2').is_visible(): form.locator('#pass2').fill(password)
+            reset_page.wait_for_timeout(350)
+            require(form.locator('#pass1').input_value()==password,'entered reset password survives native initialization')
+            require(form.locator('#wp-submit').is_enabled(),'native password validation allows generated strong test password')
+            with reset_page.expect_request(lambda r:r.method=='POST' and urlsplit(r.url).netloc==u.netloc and urlsplit(r.url).path in ('/login','/wp-login.php') and parse_qs(urlsplit(r.url).query).get('action')==['resetpass']) as submitted:
+                form.locator('#wp-submit').click()
+            fields=parse_qs(submitted.value.post_data or '',keep_blank_values=True)
+            require(fields.get('pass1')==[password] and fields.get('pass2')==[password] and bool(fields.get('rp_key',[''])[0]),'native reset submits both exact password fields and key')
+            del fields
+            reset_page.wait_for_load_state('domcontentloaded')
+            require(reset_page.locator('#resetpassform').count()==0 and reset_page.locator('#lostpasswordform').count()==0,'reset completed without returning to recovery request')
+            require(reset_page.locator('.brendy-access-title').inner_text()=='Lozinka je promijenjena','native password reset success confirmed')
+        def submit_exact_login(login_page,login_context,login_name,password):
+            form=login_page.locator('#loginform')
+            require(form.count()==1,'native login form available')
+            form.locator('#user_login').fill(login_name)
+            form.locator('#user_pass').fill(password)
+            login_page.wait_for_timeout(350)
+            require(form.locator('#user_pass').input_value()==password,'login retains the selected password')
+            require(any(c['name']=='brendy_test_cookie' for c in login_context.cookies()),'native login test cookie available')
+            with login_page.expect_request(lambda r:r.method=='POST' and urlsplit(r.url).netloc==u.netloc and urlsplit(r.url).path in ('/login','/wp-login.php')) as submitted:
+                form.locator('#brendy-submit, #wp-submit').click()
+            fields=parse_qs(submitted.value.post_data or '',keep_blank_values=True)
+            require(fields.get('log')==[login_name] and fields.get('pwd')==[password] and fields.get('testcookie')==['1'],'native login submits exact credentials')
+            del fields
+            login_page.wait_for_load_state('domcontentloaded')
         def workspace(module):
             go('admin/admin.php?page=brendy-'+module);page.locator('.b-app').wait_for()
             require(page.locator('.b-main h1').count()==1,'workspace '+module)
         try:
+            stage='database request guard'
+            for path,method,data,status in (
+                ('admin/setup-config.php?step=2','GET',None,405),
+                ('admin/setup-config.php?step%5B%5D=2','GET',None,400),
+                ('admin/setup-config.php?step=2','POST',{'dbname':'QA'},400),
+            ):
+                response=ctx.request.fetch(urljoin(base,path),method=method,form=data,max_redirects=0)
+                require(response.status==status and response.headers.get('x-brendy-database-validation')=='rejected','database bootstrap hook rejects invalid request before controller')
+                require(response.headers.get('referrer-policy')=='no-referrer','database bootstrap referrer protection')
             stage='database configuration';go('admin/setup-config.php?step=1');require(page.locator('.b-install-main').count()==1 and page.locator('script,link[rel=stylesheet]').count()==0,'native setup view without legacy assets')
             mark=page.locator('.b-install-mark img');require(mark.count()==1 and mark.evaluate('(e)=>e.complete && e.naturalWidth>0') and page.locator('head link[rel=icon]').get_attribute('href')==mark.get_attribute('src'),'real installer canonical Brendy icon')
             for k,v in {'dbname':'brendy_qa','uname':'brendy_qa','pwd':os.environ['BRENDY_QA_DB_PASSWORD'],'dbhost':'db','prefix':'brendy_'}.items(): page.locator('#'+k).fill(v)
-            page.locator('form:has(#dbname) input[type=submit], form:has(#dbname) button[type=submit]').first.click();page.wait_for_load_state('domcontentloaded',timeout=90000)
+            with page.expect_response(lambda r:r.request.method=='POST' and urlsplit(r.url).netloc==u.netloc and urlsplit(r.url).path.endswith('/setup-config.php')) as configured:
+                page.locator('form:has(#dbname) input[type=submit], form:has(#dbname) button[type=submit]').first.click()
+            page.wait_for_load_state('domcontentloaded',timeout=90000)
+            require(configured.value.status==200 and configured.value.headers.get('x-brendy-database-validation')=='service','database provisioned by early MU-plugin service')
             require(page.locator('a[href*="install.php"]').count()>0,'database credentials accepted')
-            stage='installation';go('admin/install.php?step=1');require(page.locator('.b-install-main').count()==1 and page.locator('script,link[rel=stylesheet]').count()==0,'native site installer without legacy assets')
-            mark=page.locator('.b-install-mark img');require(mark.count()==1 and mark.evaluate('(e)=>e.complete && e.naturalWidth>0') and page.locator('head link[rel=icon]').get_attribute('href')==mark.get_attribute('src'),'real installer canonical Brendy icon')
+            require(os.environ['BRENDY_QA_DB_PASSWORD'] not in page.content(),'successful configuration does not reflect database password')
+            stage='native installation request guard'
+            # These requests must be rejected before the existing controller runs.
+            for path,method,data,status in (
+                ('admin/install.php?step=2','GET',None,405),
+                ('admin/install.php?step%5B%5D=2','GET',None,400),
+                ('admin/install.php?step=3','GET',None,400),
+                ('admin/install.php?step=2','POST',{'weblog_title':'QA','user_name':user,'admin_email':'qa@example.invalid','admin_password[]':'invalid'},400),
+                ('admin/install.php?step=2','POST',{'weblog_title':'QA','user_name':user},400),
+            ):
+                response=ctx.request.fetch(urljoin(base,path),method=method,form=data,max_redirects=0)
+                require(response.status==status and response.headers.get('x-brendy-install-validation')=='rejected','MU-plugin rejects malformed installer request before controller')
+                require(response.headers.get('referrer-policy')=='no-referrer','rejected installer request retains referrer protection')
+            stage='installer semantic validation'
+            sentinel='QA-invalid-secret-'+secrets.token_hex(12)
+            valid={'weblog_title':'QA','user_name':user,'admin_email':'qa@example.invalid','admin_password':sentinel,'admin_password2':sentinel,'blog_public':'1'}
+            for patch in ({'admin_password2':'mismatch'},{'admin_email':'invalid'},{'user_name':'<invalid>'},{'admin_password':'short','admin_password2':'short'},{'admin_password':' '+sentinel,'admin_password2':' '+sentinel}):
+                response=ctx.request.post(urljoin(base,'admin/install.php?step=2'),form=dict(valid,**patch))
+                require(response.status==400 and response.headers.get('x-brendy-install-validation')=='rejected','invalid site installer credentials rejected before native rendering')
+                require(sentinel not in response.text(),'failed installation never reflects submitted secret')
+            stage='installation';go('admin/install.php?step=1')
+            require(page.locator('#setup').count()==1 and page.locator('#brendy-site-install-style').count()==1 and page.locator('#logo').inner_text().strip()=='Brendy:CMS','native site installer with branded presentation')
+            icon=page.locator('head link[rel=icon]').get_attribute('href');require(icon.startswith('data:image/svg+xml;base64,') and icon in page.locator('#logo').evaluate('(e)=>getComputedStyle(e).backgroundImage'),'native installer uses canonical Brendy mark and favicon')
+            require(page.locator('link[rel=stylesheet]').count()>0 and page.locator('script[src]').count()>0,'native installer retains real core dependencies')
+            for width in (320,390,1280):
+                page.set_viewport_size({'width':width,'height':900})
+                require(page.evaluate('document.documentElement.scrollWidth <= innerWidth'),'native installer responsive '+str(width))
+            page.wait_for_function("""() => {const p=document.querySelector('#pass1'),m=document.querySelector('#pass-strength-result');return typeof window.zxcvbn==='function' && p && p.value.length>0 && m && ['strong','good','bad','short'].some(c=>m.classList.contains(c));}""",timeout=20000)
+            page.wait_for_timeout(200)
             page.locator('#weblog_title').fill('Brendy QA Site');page.locator('#user_login').fill(user)
-            page.locator('#pass1').fill(password);page.locator('#pass2').fill(password);page.locator('#admin_email').fill('qa@example.invalid')
+            page.locator('#pass1').fill(password)
+            if page.locator('#pass2').is_visible():page.locator('#pass2').fill(password)
+            page.locator('#admin_email').fill('qa@example.invalid')
+            page.wait_for_timeout(350)
+            require(page.locator('#pass1').input_value()==password,'native installer keeps chosen password')
             if page.locator('#blog_public').count():page.locator('#blog_public').uncheck()
             if page.locator('#blog-public').count():page.locator('#blog-public').check()
             if page.locator('input[name=pw_weak]').is_visible():page.locator('input[name=pw_weak]').check()
-            page.locator('#submit').click(timeout=30000);page.wait_for_load_state('domcontentloaded',timeout=90000)
+            with page.expect_request(lambda r:r.method=='POST' and urlsplit(r.url).netloc==u.netloc and urlsplit(r.url).path in ('/admin/install.php','/wp-admin/install.php')) as submitted:
+                page.locator('#submit').click(timeout=30000)
+            fields=parse_qs(submitted.value.post_data or '',keep_blank_values=True)
+            require(fields.get('admin_password')==[password] and fields.get('admin_password2')==[password],'native installer submits both exact password fields')
+            del fields
+            page.wait_for_load_state('domcontentloaded',timeout=90000)
+            require(page.locator('.install-success').count()==1,'native installation success confirmed')
             stage='public homepage';go('');require(page.locator('#content').count()==1 and 'Powered by Brendigo' in page.content(),'installed starter renders real homepage')
             stage='unauthenticated admin';go('admin/');require(page.locator('#loginform').count()==1,'anonymous administrator request redirected to login')
             go('admin/admin.php?page=brendy-notifications');require(page.locator('#loginform').count()==1 and page.locator('.b-app').count()==0,'anonymous notification center requires login')
-            stage='recovery public views';go('login?action=lostpassword');require(page.locator('#lostpasswordform').count()==1,'native recovery request');go('login?action=resetpass');require(page.locator('#lostpasswordform').count()==1,'missing recovery token rejected');go('login?checkemail=confirm');require('Provjerite e-poštu' in page.locator('h1').inner_text(),'native recovery confirmation');go('login');
+            stage='recovery public views';go('login?action=lostpassword');require(page.locator('#lostpasswordform').count()==1,'native recovery request');go('login?action=resetpass');require(page.locator('#lostpasswordform').count()==1,'missing recovery token rejected');go('login?checkemail=confirm');require('Provjerite e-poštu' in page.locator('.brendy-access-title').inner_text(),'native recovery confirmation');go('login');
             stage='invalid credentials';page.locator('#user_login').fill(user);page.locator('#user_pass').fill('wrong-'+secrets.token_hex(8));page.locator('#brendy-submit, #wp-submit').click();page.wait_for_load_state('domcontentloaded');require(page.locator('#loginform').count()==1,'incorrect password denied')
-            stage='valid credentials';page.locator('#user_login').fill(user);page.locator('#user_pass').fill(password);page.locator('#brendy-submit, #wp-submit').click();page.locator('.b-app').wait_for(timeout=60000);require(any(c['name'].startswith('brendy_session_') for c in ctx.cookies()),'real administrator session cookie')
+            stage='valid credentials'
+            # The upstream focus callback used to clear retry input after 200 ms.
+            # Exercise the actual browser and verify that the entered credentials
+            # survive that window and are sent intact. Never log the values.
+            page.locator('#user_login').fill(user);page.locator('#user_pass').fill(password)
+            page.wait_for_timeout(350)
+            require(page.locator('#user_pass').input_value()==password,'retry password survives native autofocus window')
+            require(page.locator('#loginform [name=log]').count()==1 and page.locator('#loginform [name=pwd]').count()==1,'native credential fields retained')
+            require(urlsplit(urljoin(page.url,page.locator('#loginform').get_attribute('action'))).netloc==u.netloc,'native login posts to disposable origin')
+            require(any(c['name']=='brendy_test_cookie' for c in ctx.cookies()),'native login test cookie present before submission')
+            with page.expect_request(lambda r: r.method=='POST' and urlsplit(r.url).netloc==u.netloc and urlsplit(r.url).path in ('/login','/wp-login.php')) as submitted:
+                page.locator('#brendy-submit, #wp-submit').click()
+            fields=parse_qs(submitted.value.post_data or '',keep_blank_values=True)
+            require(fields.get('log')==[user] and fields.get('pwd')==[password] and fields.get('testcookie')==['1'],'native browser submitted the exact credentials and test cookie flag')
+            del fields
+            authenticated_admin_landing()
+            require(any(c['name'].startswith('brendy_session_') for c in ctx.cookies()),'real administrator session cookie')
             stage='canonical workspace branding'
             mark=page.locator('.b-brand .b-mark img')
             page.wait_for_function("() => { const e=document.querySelector('.b-brand .b-mark img'); return e && e.complete && e.naturalWidth>0; }")
@@ -114,6 +247,17 @@ def run():
             require(page.locator('.form-table').count()>0,'standard settings controls retained')
             stage='clean starter public toolbar';go('');require(page.locator('#wpadminbar').count()==0,'clean starter keeps original public shell for administrator')
             stage='installed importer only';go('admin/import.php');require('Nema aktivnih alata za uvoz sadržaja.' in page.locator('.wrap').inner_text(),'clean importer screen has honest empty state');require(page.locator('.wrap .install-now,.wrap a[href*="tab=search"]').count()==0,'no blocked remote catalog links');require(page.locator('.wrap a[href*="tab=upload"]').count()==1,'local ZIP upload link available')
+            stage='native ZIP upload compatibility'
+            go('admin/plugin-install.php?tab=upload')
+            require(page.locator('form.wp-upload-form input#pluginzip').is_visible(),'native plugin ZIP file field visible')
+            require(page.locator('form.wp-upload-form input[name="_wpnonce"]').count()==1,'native plugin ZIP nonce retained')
+            require('action=upload-plugin' in page.locator('form.wp-upload-form').get_attribute('action'),'native plugin ZIP action retained')
+            require(page.locator('.plugin-install-tab-upload > .upload-view-toggle:visible').count()==0,'stock plugin browse toggle hidden')
+            go('admin/theme-install.php?upload=')
+            require(page.locator('form.wp-upload-form input#themezip').is_visible(),'native theme ZIP file field visible')
+            require(page.locator('form.wp-upload-form input[name="_wpnonce"]').count()==1,'native theme ZIP nonce retained')
+            require('action=upload-theme' in page.locator('form.wp-upload-form').get_attribute('action'),'native theme ZIP action retained')
+            require(page.locator('.wrap > .theme-browser:visible,.wrap > .wp-filter:visible').count()==0,'stock theme catalogue hidden')
             stage='optional shop absence';workspace('shop');require('Trgovina nije instalirana.' in page.locator('.b-main').inner_text(),'missing optional commerce engine reported honestly');require(page.locator('.b-main form:has(input[name=operation])').count()==0,'no activation action for missing engine')
             stage='workspace views'
             for mod in ('overview','notifications','studio','create','pages','posts','categories','tags','accounts','media','themes','plugins','shop','settings','reading','permalinks','navigation','seo','security','updates'):
@@ -251,17 +395,28 @@ def run():
             signup.route('**/*',lambda route: route.continue_() if urlsplit(route.request.url).netloc==u.netloc else route.abort())
             signup_page=signup.new_page()
             signup_page.goto(urljoin(base,'login'),wait_until='domcontentloaded')
-            signup_page.get_by_role('link',name='Izradi račun',exact=True).click()
+            # Keep both the native link contract and the required Croatian label.
+            # Fail with a specific stage instead of a generic selector timeout.
+            stage='registration entry link'
+            entry=signup_page.locator('a.wp-login-register')
+            require(entry.count()==1,'native registration entry exists when enabled')
+            require(entry.inner_text().strip()=='Izradi račun','Brendy registration entry label')
+            target=urlsplit(urljoin(signup_page.url,entry.get_attribute('href')))
+            require(target.netloc==u.netloc and parse_qs(target.query).get('action')==['register'],'native registration link points to same-origin controller')
+            entry.click();signup_page.wait_for_load_state('domcontentloaded')
+            stage='registration form presentation'
             signup_page.locator('#registerform').wait_for()
             require(signup_page.locator('#registerform').count()==1,'core registration form available')
-            require(signup_page.locator('.access-panel #registerform').count()==1,'Brendy native registration view')
+            require(signup_page.locator('body.brendy-access #registerform').count()==1,'Brendy native registration view')
             require('Izrada računa' in signup_page.title(),'Brendy registration title')
+            require(signup_page.locator('#registerform #wp-submit').input_value()=='Izradi račun','Brendy registration submit label')
+            stage='registration form submission'
             signup_login='qa-member-'+secrets.token_hex(4)
             signup_page.locator('#user_login').fill(signup_login)
             signup_page.locator('#user_email').fill(signup_login+'@example.invalid')
             signup_page.locator('#registerform #wp-submit').click();signup_page.wait_for_load_state('domcontentloaded')
             require(parse_qs(urlsplit(signup_page.url).query).get('checkemail')==['registered'],'core registration accepted')
-            require(signup_page.locator('.access-panel h1').inner_text()=='Registracija završena','Brendy native registration confirmation')
+            require(signup_page.locator('.brendy-access-title').inner_text()=='Registracija završena','Brendy native registration confirmation')
             stage='registered subscriber onboarding email'
             mail_cmd=json.loads(os.environ['BRENDY_QA_MAIL_COMMAND'])
             signup_mail=subprocess.run(mail_cmd,check=True,capture_output=True,timeout=20).stdout
@@ -279,18 +434,17 @@ def run():
             require(signup_page.locator('#resetpassform').count()==1,'registration key accepted by core')
             require('key=' not in urlsplit(signup_page.url).query,'registration key removed from browser URL')
             member_password=secrets.token_urlsafe(27)+'Aa9!'
-            signup_page.locator('#pass1').fill(member_password)
-            signup_page.locator('#pass2').fill(member_password)
-            signup_page.locator('#resetpassform button[type=submit]').click();signup_page.wait_for_load_state('domcontentloaded')
+            reset_with_exact_password(signup_page,member_password)
             require(signup_page.locator('#resetpassform').count()==0,'subscriber password setup completed')
             signup_page.goto(signup_link,wait_until='domcontentloaded')
             require(signup_page.locator('#lostpasswordform').count()==1 and signup_page.locator('#resetpassform').count()==0,'subscriber setup key cannot be reused')
             stage='registered subscriber authentication and capability boundaries'
             signup_page.goto(urljoin(base,'login'),wait_until='domcontentloaded')
-            signup_page.locator('#user_login').fill(signup_login)
-            signup_page.locator('#user_pass').fill(member_password)
-            signup_page.locator('#brendy-submit, #wp-submit').click();signup_page.wait_for_load_state('domcontentloaded')
+            submit_exact_login(signup_page,signup,signup_login,member_password)
+            stage='registered subscriber session'
+            print('SUBSCRIBER login state:',json.dumps({'login_form':signup_page.locator('#loginform').count()==1,'login_error':signup_page.locator('#login_error').count()>0,'session_cookie':any(c['name'].startswith('brendy_session_') for c in signup.cookies()),'admin_cookie':any(c['name'].startswith(('brendy_auth_','brendy_secure_')) for c in signup.cookies())},sort_keys=True),flush=True)
             require(any(c['name'].startswith('brendy_session_') for c in signup.cookies()),'registered subscriber creates authenticated session')
+            stage='registered subscriber profile and permissions'
             response=signup_page.goto(urljoin(base,'admin/profile.php'),wait_until='domcontentloaded')
             require(response.status==200 and signup_page.locator('#your-profile').count()==1,'subscriber can access own standard profile')
             for protected in ('admin/admin.php?page=brendy-overview','admin/admin.php?page=brendy-notifications','admin/edit.php','admin/users.php'):
@@ -460,6 +614,7 @@ def run():
                         return public.request.post(urljoin(base,endpoint),data=body,headers={'Content-Type':'text/xml'})
                     for endpoint in ('remote-api','xmlrpc.php'):
                         require(rpc_call(endpoint,'system.listMethods').status==404,'XML-RPC disabled by default '+endpoint)
+                        require(public.request.get(urljoin(base,endpoint+'?rsd')).status==404,'XML-RPC discovery disabled by default '+endpoint)
                     workspace('settings')
                     rpc_form=page.locator('form:has(input[name=group][value=rpc])')
                     require(rpc_form.locator('select[name=brendy_xmlrpc_enabled]').input_value()=='0','native XML-RPC preference defaults off')
@@ -467,6 +622,11 @@ def run():
                     rpc_form.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded')
                     require('extra_saved=rpc' in page.url,'administrator enabled XML-RPC')
                     for endpoint in ('remote-api','xmlrpc.php'):
+                        discovery=public.request.get(urljoin(base,endpoint+'?rsd'))
+                        require(discovery.status==200 and '<engineName>WordPress</engineName>' in discovery.text(),'native RSD compatibility retained '+endpoint)
+                        invalid=public.request.get(urljoin(base,endpoint))
+                        require(invalid.status==405 and invalid.headers.get('allow')=='POST','XML-RPC rejects non-POST transport '+endpoint)
+                        require(rpc_call(endpoint+'?rsd','system.listMethods').status==405,'RSD rejects POST '+endpoint)
                         response=rpc_call(endpoint,'system.listMethods')
                         require(response.status==200,'XML-RPC endpoint available '+endpoint)
                         methods=rpc_loads(response.text())[0][0]
@@ -631,14 +791,21 @@ def run():
                 from commerce_fixture import accept_commerce
                 accept_commerce(browser,page,workspace,require,base,u)
             stage='logout';page.locator('.b-sidefoot a').first.click();page.wait_for_load_state('domcontentloaded');go('admin/');require(page.locator('#loginform').count()==1,'logout invalidates admin session')
-            stage='real password reset request';go('login?action=lostpassword');page.locator('#lostpasswordform #user_login').fill(user);page.locator('#lostpasswordform button[type=submit]').click();page.wait_for_load_state('domcontentloaded');require('Provjerite e-poštu' in page.locator('h1').inner_text(),'real recovery request accepted')
+            stage='real password reset request';go('login?action=lostpassword');page.locator('#lostpasswordform #user_login').fill(user);page.locator('#lostpasswordform :is(button,input)[type=submit]').click();page.wait_for_load_state('domcontentloaded');require('Provjerite e-poštu' in page.locator('.brendy-access-title').inner_text(),'real recovery request accepted')
             stage='captured recovery message';mail_cmd=json.loads(os.environ['BRENDY_QA_MAIL_COMMAND']);raw=subprocess.run(mail_cmd,check=True,capture_output=True,timeout=20).stdout;link=recovery_link(raw,base,user);require(bool(link),'actual test-only email contains neutral same-origin reset link')
             stage='valid recovery key';go(link);require(page.locator('#resetpassform').count()==1,'database-backed key accepted');require('key=' not in urlsplit(page.url).query,'reset key removed from browser URL')
-            new_password=secrets.token_urlsafe(27)+'Aa9!';page.locator('#pass1').fill(new_password);page.locator('#pass2').fill(new_password+'mismatch');page.locator('#resetpassform button[type=submit]').click();page.wait_for_load_state('domcontentloaded');require(page.locator('#resetpassform').count()==1,'mismatched reset password denied')
-            stage='password change';page.locator('#pass1').fill(new_password);page.locator('#pass2').fill(new_password);page.locator('#resetpassform button[type=submit]').click();page.wait_for_load_state('domcontentloaded');require(page.locator('#resetpassform').count()==0,'reset form closed after password change')
+            new_password=secrets.token_urlsafe(27)+'Aa9!'
+            # Core password JS synchronizes the hidden confirmation field. Submit a
+            # deliberate mismatch directly to verify the server, not browser autofill.
+            reset_form=page.locator('#resetpassform');reset_url=urljoin(page.url,reset_form.get_attribute('action'));reset_key=reset_form.locator('[name=rp_key]').input_value()
+            rejected=ctx.request.post(reset_url,form={'pass1':new_password,'pass2':new_password+'mismatch','rp_key':reset_key})
+            require(rejected.status==200 and 'id="resetpassform"' in rejected.text() and 'password_reset_mismatch' not in rejected.url,'mismatched reset password denied')
+            require(page.locator('#resetpassform').count()==1,'reset form remains available after mismatch')
+            stage='password change';reset_with_exact_password(page,new_password)
+            require(page.locator('#resetpassform').count()==0,'reset form closed after password change')
             stage='reset replay';go(link);require(page.locator('#lostpasswordform').count()==1 and page.locator('#resetpassform').count()==0,'used recovery key rejected')
             stage='old password rejected';go('login');page.locator('#user_login').fill(user);page.locator('#user_pass').fill(password);page.locator('#brendy-submit, #wp-submit').click();page.wait_for_load_state('domcontentloaded');require(page.locator('#loginform').count()==1,'previous password denied')
-            stage='new password authentication';page.locator('#user_login').fill(user);page.locator('#user_pass').fill(new_password);page.locator('#brendy-submit, #wp-submit').click();page.locator('.b-app').wait_for(timeout=60000);require(any(c['name'].startswith('brendy_session_') for c in ctx.cookies()),'new password creates real administrator session');page.locator('.b-sidefoot a').first.click();page.wait_for_load_state('domcontentloaded');go('admin/');require(page.locator('#loginform').count()==1,'final logout invalidates administrator session')
+            stage='new password authentication';submit_exact_login(page,ctx,user,new_password);authenticated_admin_landing();require(any(c['name'].startswith('brendy_session_') for c in ctx.cookies()),'new password creates real administrator session');page.locator('.b-sidefoot a').first.click();page.wait_for_load_state('domcontentloaded');go('admin/');require(page.locator('#loginform').count()==1,'final logout invalidates administrator session')
             stage='email identity';require(sender_branded(raw),'clean installation uses branded default sender')
             print('FUNCTIONAL STAGING SCENARIOS PASSED (not full security acceptance).',flush=True)
             return 0

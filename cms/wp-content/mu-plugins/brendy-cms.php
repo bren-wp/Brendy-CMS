@@ -10,6 +10,10 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 require_once __DIR__ . '/brendy-cms/brendy-extensions.php';
 require_once __DIR__ . '/brendy-cms/identity.php';
 require_once __DIR__ . '/brendy-cms/access.php';
+require_once __DIR__ . '/brendy-cms/brendy-install.php';
+add_filter( 'wp_installed_email', 'brendy_installed_email', PHP_INT_MAX, 4 );
+add_action( 'wp_loaded', 'brendy_install_site_request_guard', -PHP_INT_MAX );
+add_action( 'wp_loaded', 'brendy_install_database_request_guard', -PHP_INT_MAX );
 
 require_once __DIR__ . '/brendy-cms/administration.php';
 require_once __DIR__ . '/brendy-cms/workspace.php';
@@ -39,3 +43,4 @@ require_once __DIR__ . '/brendy-cms/integrity.php';
 require_once __DIR__ . '/brendy-cms/create.php';
 
 require_once __DIR__ . '/brendy-cms/login-native.php';
+brendy_register_core_login_presentation();

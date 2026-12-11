@@ -89,7 +89,7 @@ function wp_dashboard_setup() {
 	}
 
 	// WordPress Events and News.
-	// Brendy:CMS does not register upstream news or events.
+	wp_add_dashboard_widget( 'dashboard_primary', __( 'WordPress Events and News' ), 'wp_dashboard_events_news' );
 
 	if ( is_network_admin() ) {
 

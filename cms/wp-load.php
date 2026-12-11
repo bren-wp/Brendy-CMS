@@ -72,7 +72,7 @@ if ( file_exists( ABSPATH . 'wp-config.php' ) ) {
 	define( 'WP_CONTENT_DIR', ABSPATH . 'wp-content' );
 	require_once ABSPATH . WPINC . '/functions.php';
 
-	$path = wp_guess_url() . '/admin/setup-config.php';
+	$path = wp_guess_url() . '/wp-admin/setup-config.php';
 
 	// Redirect to setup-config.php.
 	if ( ! str_contains( $_SERVER['REQUEST_URI'], 'setup-config' ) ) {
@@ -91,7 +91,7 @@ if ( file_exists( ABSPATH . 'wp-config.php' ) ) {
 	$die .= '<p>' . sprintf(
 		/* translators: 1: Documentation URL, 2: wp-config.php */
 		__( 'Need more help? <a href="%1$s">Read the support article on %2$s</a>.' ),
-		'https://brendigo.com',
+		__( 'https://developer.wordpress.org/advanced-administration/wordpress/wp-config/' ),
 		'<code>wp-config.php</code>'
 	) . '</p>';
 	$die .= '<p>' . sprintf(
@@ -101,5 +101,5 @@ if ( file_exists( ABSPATH . 'wp-config.php' ) ) {
 	) . '</p>';
 	$die .= '<p><a href="' . $path . '" class="button button-large">' . __( 'Create a Configuration File' ) . '</a></p>';
 
-	wp_die( $die, 'Brendy:CMS — pogreška' );
+	wp_die( $die, __( 'WordPress &rsaquo; Error' ) );
 }

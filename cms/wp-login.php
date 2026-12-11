@@ -518,10 +518,10 @@ if ( defined( 'RELOCATE' ) && RELOCATE ) { // Move flag is set.
 
 // Set a cookie now to see if they are supported by the browser.
 $secure = ( 'https' === parse_url( wp_login_url(), PHP_URL_SCHEME ) );
-setcookie( TEST_COOKIE, 'Brendy Cookie check', 0, COOKIEPATH, COOKIE_DOMAIN, $secure, true );
+setcookie( TEST_COOKIE, 'WP Cookie check', 0, COOKIEPATH, COOKIE_DOMAIN, $secure, true );
 
 if ( SITECOOKIEPATH !== COOKIEPATH ) {
-	setcookie( TEST_COOKIE, 'Brendy Cookie check', 0, SITECOOKIEPATH, COOKIE_DOMAIN, $secure, true );
+	setcookie( TEST_COOKIE, 'WP Cookie check', 0, SITECOOKIEPATH, COOKIE_DOMAIN, $secure, true );
 }
 
 if ( isset( $_GET['wp_lang'] ) ) {
@@ -684,7 +684,21 @@ switch ( $action ) {
 				<?php _e( 'Please verify that the <strong>administration email</strong> for this website is still correct.' ); ?>
 				<?php
 
-				echo esc_html( 'Na ovu adresu stižu važne sigurnosne i administracijske obavijesti.' );
+				/* translators: URL to the WordPress help section about admin email. */
+				$admin_email_help_url = __( 'https://wordpress.org/documentation/article/settings-general-screen/#email-address' );
+
+				$accessibility_text = sprintf(
+					'<span class="screen-reader-text"> %s</span>',
+					/* translators: Hidden accessibility text. */
+					__( '(opens in a new tab)' )
+				);
+
+				printf(
+					'<a href="%s" target="_blank">%s%s</a>',
+					esc_url( $admin_email_help_url ),
+					__( 'Why is this important?' ),
+					$accessibility_text
+				);
 
 				?>
 			</p>
@@ -815,7 +829,7 @@ switch ( $action ) {
 			$errors = retrieve_password();
 
 			if ( ! is_wp_error( $errors ) ) {
-				$redirect_to = ! empty( $_REQUEST['redirect_to'] ) ? $_REQUEST['redirect_to'] : site_url( 'login?checkemail=confirm', 'login' );
+				$redirect_to = ! empty( $_REQUEST['redirect_to'] ) ? $_REQUEST['redirect_to'] : 'wp-login.php?checkemail=confirm';
 				wp_safe_redirect( $redirect_to );
 				exit;
 			}
@@ -849,11 +863,6 @@ switch ( $action ) {
 		 *                         credentials. Note that the error object may not contain any errors.
 		 */
 		do_action( 'lost_password', $errors );
-
-		if ( function_exists( 'brendy_native_login_enabled' ) && brendy_native_login_enabled( $action, false, false ) ) {
-			brendy_native_recovery_render( 'request', $errors, isset( $_POST['user_login'] ) && is_string( $_POST['user_login'] ) ? wp_unslash( $_POST['user_login'] ) : '', $redirect_to );
-			break;
-		}
 
 		login_header(
 			__( 'Lost Password' ),
@@ -919,9 +928,9 @@ switch ( $action ) {
 	case 'resetpass':
 	case 'rp':
 		list( $rp_path ) = explode( '?', wp_unslash( $_SERVER['REQUEST_URI'] ) );
-		$rp_cookie       = 'brendy_reset_' . COOKIEHASH;
+		$rp_cookie       = 'wp-resetpass-' . COOKIEHASH;
 
-		if ( isset( $_GET['key'], $_GET['login'] ) && is_string( $_GET['key'] ) && is_string( $_GET['login'] ) ) {
+		if ( isset( $_GET['key'] ) && isset( $_GET['login'] ) ) {
 			$value = sprintf( '%s:%s', wp_unslash( $_GET['login'] ), wp_unslash( $_GET['key'] ) );
 			setcookie( $rp_cookie, $value, 0, $rp_path, COOKIE_DOMAIN, is_ssl(), true );
 
@@ -929,17 +938,12 @@ switch ( $action ) {
 			exit;
 		}
 
-		if ( isset( $_GET['key'] ) || isset( $_GET['login'] ) ) {
-			wp_safe_redirect( site_url( 'login?action=lostpassword&error=invalidkey' ) );
-			exit;
-		}
-
-		if ( isset( $_COOKIE[ $rp_cookie ] ) && is_string( $_COOKIE[ $rp_cookie ] ) && 0 < strpos( $_COOKIE[ $rp_cookie ], ':' ) ) {
+		if ( isset( $_COOKIE[ $rp_cookie ] ) && 0 < strpos( $_COOKIE[ $rp_cookie ], ':' ) ) {
 			list( $rp_login, $rp_key ) = explode( ':', wp_unslash( $_COOKIE[ $rp_cookie ] ), 2 );
 
 			$user = check_password_reset_key( $rp_key, $rp_login );
 
-			if ( isset( $_POST['pass1'] ) && ( ! is_string( $_POST['pass1'] ) || ! isset( $_POST['pass2'], $_POST['rp_key'] ) || ! is_string( $_POST['pass2'] ) || ! is_string( $_POST['rp_key'] ) || ! hash_equals( $rp_key, $_POST['rp_key'] ) ) ) {
+			if ( isset( $_POST['pass1'] ) && ! hash_equals( $rp_key, $_POST['rp_key'] ) ) {
 				$user = false;
 			}
 		} else {
@@ -986,11 +990,6 @@ switch ( $action ) {
 
 		if ( ( ! $errors->has_errors() ) && isset( $_POST['pass1'] ) && ! empty( $_POST['pass1'] ) ) {
 			reset_password( $user, $_POST['pass1'] );
-			if ( function_exists( 'brendy_native_login_enabled' ) && brendy_native_login_enabled( $action, false, false ) ) {
-				setcookie( $rp_cookie, ' ', time() - YEAR_IN_SECONDS, $rp_path, COOKIE_DOMAIN, is_ssl(), true );
-				brendy_native_recovery_render( 'done', $errors );
-				exit;
-			}
 			login_header(
 				__( 'Password Reset' ),
 				wp_get_admin_notice(
@@ -1003,11 +1002,6 @@ switch ( $action ) {
 			);
 			login_footer();
 			exit;
-		}
-
-		if ( function_exists( 'brendy_native_login_enabled' ) && brendy_native_login_enabled( $action, false, false ) ) {
-			brendy_native_recovery_render( 'reset', $errors, '', '', $rp_key, $user );
-			break;
 		}
 
 		wp_enqueue_script( 'utils' );
@@ -1147,11 +1141,6 @@ switch ( $action ) {
 		 */
 		$redirect_to = apply_filters( 'registration_redirect', $registration_redirect, $errors );
 
-		if ( function_exists( 'brendy_native_login_enabled' ) && brendy_native_login_enabled( $action, false, false ) ) {
-			brendy_native_recovery_render( 'register', $errors, $user_login, $redirect_to, '', null, $user_email );
-			break;
-		}
-
 		login_header(
 			__( 'Registration Form' ),
 			wp_get_admin_notice(
@@ -1240,11 +1229,6 @@ switch ( $action ) {
 		/** This action is documented in wp-login.php */
 		$errors = apply_filters( 'wp_login_errors', $errors, $redirect_to );
 
-		if ( isset( $_GET['checkemail'] ) && in_array( $_GET['checkemail'], array( 'confirm', 'registered' ), true ) && function_exists( 'brendy_native_login_enabled' ) && brendy_native_login_enabled( $action, false, false ) ) {
-			brendy_native_recovery_render( 'registered' === $_GET['checkemail'] ? 'registered' : 'sent', $errors );
-			break;
-		}
-
 		login_header( __( 'Check your email' ), '', $errors );
 		login_footer();
 		break;
@@ -1316,7 +1300,7 @@ switch ( $action ) {
 		if ( isset( $_REQUEST['redirect_to'] ) && is_string( $_REQUEST['redirect_to'] ) ) {
 			$redirect_to = $_REQUEST['redirect_to'];
 			// Redirect to HTTPS if user wants SSL.
-			if ( $secure_cookie && ( str_contains( $redirect_to, 'wp-admin' ) || preg_match( '#/admin(?:/|[?]|$)#', (string) wp_parse_url( $redirect_to, PHP_URL_PATH ) ) ) ) {
+			if ( $secure_cookie && str_contains( $redirect_to, 'wp-admin' ) ) {
 				$redirect_to = preg_replace( '|^http://|', 'https://', $redirect_to );
 			}
 		} else {
@@ -1493,26 +1477,20 @@ switch ( $action ) {
 		}
 
 		// Obtain user from password reset cookie flow before clearing the cookie.
-		$rp_cookie = 'brendy_reset_' . COOKIEHASH;
+		$rp_cookie = 'wp-resetpass-' . COOKIEHASH;
 		if ( isset( $_COOKIE[ $rp_cookie ] ) && is_string( $_COOKIE[ $rp_cookie ] ) ) {
 			$user_login      = sanitize_user( strtok( wp_unslash( $_COOKIE[ $rp_cookie ] ), ':' ) );
 			list( $rp_path ) = explode( '?', wp_unslash( $_SERVER['REQUEST_URI'] ) );
 			setcookie( $rp_cookie, ' ', time() - YEAR_IN_SECONDS, $rp_path, COOKIE_DOMAIN, is_ssl(), true );
 		}
 
+		login_header( __( 'Log In' ), '', $errors );
+
 		if ( isset( $_POST['log'] ) ) {
 			$user_login = ( 'incorrect_password' === $errors->get_error_code() || 'empty_password' === $errors->get_error_code() ) ? wp_unslash( $_POST['log'] ) : '';
 		}
 
 		$rememberme = ! empty( $_POST['rememberme'] );
-
-		// Brendy:CMS: preserve the authentication controller, replace only the clean-site presentation.
-		if ( function_exists( 'brendy_native_login_enabled' ) && brendy_native_login_enabled( $action, $interim_login, $customize_login ) ) {
-			brendy_native_login_render( $errors, $user_login ?? '', $redirect_to, $rememberme );
-			break;
-		}
-
-		login_header( __( 'Log In' ), '', $errors );
 
 		$aria_describedby = '';
 		$has_errors       = $errors->has_errors();

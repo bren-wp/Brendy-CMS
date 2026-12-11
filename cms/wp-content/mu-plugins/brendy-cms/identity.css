@@ -233,3 +233,12 @@ body.wp-admin .brendy-native-brand img {flex:none}
     body.wp-admin:not(.block-editor-page) #wpbody-content > .wrap .form-table td {padding-block:8px 14px}
     body.wp-admin .brendy-native-top {margin-left:-10px;padding:12px}
 }
+
+/* Native controller layout: keep every core form, input, notice and language control. */
+body.login.brendy-access #login{width:min(440px,calc(100% - 32px));padding:clamp(20px,7vh,65px) 0 0}
+body.login.brendy-access #login .brendy-access-title{font-size:clamp(1.4rem,5vw,1.8rem);letter-spacing:-.04em;margin:12px 0 16px;color:#12243a;line-height:1.3}
+body.login.brendy-access #login form{border-radius:20px;padding:clamp(18px,5vw,36px);margin-top:12px}
+body.login.brendy-access #login input[type=text],body.login.brendy-access #login input[type=password],body.login.brendy-access #login input[type=email]{border-radius:8px;max-width:100%;font-size:1rem}
+body.login.brendy-access #login .button-primary{background:#087c80;border-color:#087c80;border-radius:8px}
+body.login.brendy-access .language-switcher{max-width:calc(100% - 32px);margin-inline:auto}
+body.login.brendy-access .brendy-credit{text-align:center}

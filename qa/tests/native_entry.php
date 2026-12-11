@@ -12,7 +12,7 @@ function is_protected_endpoint(){return $GLOBALS['protected'];}
 function wp_recovery_mode(){return new class{function is_initialized(){return $GLOBALS['initialized'];}};}
 function wp_is_recovery_mode(){return $GLOBALS['recovery'];}
 function is_multisite(){return $GLOBALS['multi'];}
-function apply_filters($hook,$value,...$args){return $value;}
+function apply_filters($hook,$value,...$args){foreach($GLOBALS['hooks'][$hook]??[] as $cb){$value=$cb($value,...$args);}return $value;}
 class WP_Error{function __construct(public $code,public $message,public $data){}}
 function wp_die($error,$title,$args){$GLOBALS['captured']=[$error,$title,$args];}
 function check($condition,$name){if(!$condition)throw new RuntimeException('FAIL '.$name);++$GLOBALS['n'];echo "PASS $name\n";}
@@ -85,7 +85,14 @@ foreach([[false,false,false,false],[false,true,true,false],[false,true,true,true
  $recovery=$handled;$captured=null;(new QA_Fatal())->render($handled);
  [$error,$title,$args]=$captured;
  check($args['response']===500&&$args['exit']===false&&$error->code==='internal_server_error','fatal status preserved '.($i+1));
- check(str_contains($error->message,'Brendy:CMS')&&str_contains($error->message,'https://brendigo.com')&&!preg_match('/wordpress|PRIVATE_TEST_ERROR/i',$error->message),'fatal public text branded and no raw error '.($i+1));
+ check(str_contains($error->message,'Brendy:CMS')&&str_contains($error->message,'https://brendigo.com')&&str_contains($error->message,'https://wordpress.org/documentation/article/faq-troubleshooting/')&&!str_contains($error->message,'PRIVATE_TEST_ERROR'),'fatal support retained, branded and no raw error '.($i+1));
+}
+$message_hooks=$hooks['wp_php_error_message'];unset($hooks['wp_php_error_message']);
+$protected=false;$initialized=false;$recovery=false;$multi=false;(new QA_Fatal())->render(false);
+check($captured[2]['response']===500&&str_contains($captured[0]->message,'https://wordpress.org/documentation/article/faq-troubleshooting/')&&!str_contains($captured[0]->message,'PRIVATE_TEST_ERROR'),'unbranded early core fatal fallback remains safe');
+$hooks['wp_php_error_message']=$message_hooks;
+foreach([['0','POST',false,404],['0','GET',true,404],['1','POST',false,200],['1','GET',true,200],['1','GET',false,405],['1','POST',true,405],['1','HEAD',true,405],['1','PUT',false,405]] as [$enabled,$method,$rsd,$expected]){
+ check(brendy_xmlrpc_request_status($enabled,$method,$rsd)===$expected,'XML-RPC transport policy '.$enabled.' '.$method.' '.(int)$rsd);
 }
 check(brendy_release_core_path('wp-includes/class-wp-fatal-error-handler.php'),'fatal handler can be restored by signed core overlay');
 check(brendy_release_core_path('wp-admin/import.php'),'branded importer screen can be restored by signed core overlay');

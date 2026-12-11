@@ -373,7 +373,7 @@ class WP_REST_Server {
 		$this->send_header( 'X-Robots-Tag', 'noindex' );
 
 		$api_root = get_rest_url();
-		if ( ! empty( $api_root ) && apply_filters( 'brendy_rest_discovery_header', true ) ) {
+		if ( ! empty( $api_root ) ) {
 			$this->send_header( 'Link', '<' . sanitize_url( $api_root ) . '>; rel="https://api.w.org/"' );
 		}
 

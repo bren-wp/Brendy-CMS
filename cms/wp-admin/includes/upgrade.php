@@ -135,8 +135,6 @@ if ( ! function_exists( 'wp_install' ) ) :
 		}
 
 		wp_install_defaults( $user_id );
-		update_option( 'show_on_front', 'page' );
-		update_option( 'page_on_front', 2 );
 
 		wp_install_maybe_enable_pretty_permalinks();
 
@@ -234,7 +232,10 @@ if ( ! function_exists( 'wp_install_defaults' ) ) :
 			$first_post = str_replace( 'SITE_URL', esc_url( network_home_url() ), $first_post );
 			$first_post = str_replace( 'SITE_NAME', get_network()->site_name, $first_post );
 		} else {
-			$first_post = '<p>Dobro došli! Ovdje možete objaviti svoj prvi sadržaj.</p>';
+			$first_post = "<!-- wp:paragraph -->\n<p>" .
+			/* translators: First post content. %s: Site link. */
+			__( 'Welcome to WordPress. This is your first post. Edit or delete it, then start writing!' ) .
+			"</p>\n<!-- /wp:paragraph -->";
 		}
 
 		$wpdb->insert(
@@ -245,15 +246,13 @@ if ( ! function_exists( 'wp_install_defaults' ) ) :
 				'post_date_gmt'         => $now_gmt,
 				'post_content'          => $first_post,
 				'post_excerpt'          => '',
-				'post_title'            => 'Dobro došli',
+				'post_title'            => __( 'Hello world!' ),
 				/* translators: Default post slug. */
-				'post_name'             => 'dobro-dosli',
+				'post_name'             => sanitize_title( _x( 'hello-world', 'Default post slug' ) ),
 				'post_modified'         => $now,
 				'post_modified_gmt'     => $now_gmt,
 				'guid'                  => $first_post_guid,
-				'comment_count'         => 0,
-				'comment_status'        => 'closed',
-				'ping_status'           => 'closed',
+				'comment_count'         => 1,
 				'to_ping'               => '',
 				'pinged'                => '',
 				'post_content_filtered' => '',
@@ -272,7 +271,40 @@ if ( ! function_exists( 'wp_install_defaults' ) ) :
 			)
 		);
 
-		// Brendy:CMS does not create sample comments.
+		// Default comment.
+		if ( is_multisite() ) {
+			$first_comment_author = get_site_option( 'first_comment_author' );
+			$first_comment_email  = get_site_option( 'first_comment_email' );
+			$first_comment_url    = get_site_option( 'first_comment_url', network_home_url() );
+			$first_comment        = get_site_option( 'first_comment' );
+		}
+
+		$first_comment_author = ! empty( $first_comment_author ) ? $first_comment_author : __( 'A WordPress Commenter' );
+		$first_comment_email  = ! empty( $first_comment_email ) ? $first_comment_email : 'wapuu@wordpress.example';
+		$first_comment_url    = ! empty( $first_comment_url ) ? $first_comment_url : esc_url( __( 'https://wordpress.org/' ) );
+		$first_comment        = ! empty( $first_comment ) ? $first_comment : sprintf(
+			/* translators: %s: Gravatar URL. */
+			__(
+				'Hi, this is a comment.
+To get started with moderating, editing, and deleting comments, please visit the Comments screen in the dashboard.
+Commenter avatars come from <a href="%s">Gravatar</a>.'
+			),
+			/* translators: The localized Gravatar URL. */
+			esc_url( __( 'https://gravatar.com/' ) )
+		);
+		$wpdb->insert(
+			$wpdb->comments,
+			array(
+				'comment_post_ID'      => 1,
+				'comment_author'       => $first_comment_author,
+				'comment_author_email' => $first_comment_email,
+				'comment_author_url'   => $first_comment_url,
+				'comment_date'         => $now,
+				'comment_date_gmt'     => $now_gmt,
+				'comment_content'      => $first_comment,
+				'comment_type'         => 'comment',
+			)
+		);
 
 		// First page.
 		if ( is_multisite() ) {
@@ -280,7 +312,33 @@ if ( ! function_exists( 'wp_install_defaults' ) ) :
 		}
 
 		if ( empty( $first_page ) ) {
-			$first_page = '<p>Dobro došli na našu web-stranicu.</p>';
+			$first_page = "<!-- wp:paragraph -->\n<p>";
+			/* translators: First page content. */
+			$first_page .= __( "This is an example page. It's different from a blog post because it will stay in one place and will show up in your site navigation (in most themes). Most people start with an About page that introduces them to potential site visitors. It might say something like this:" );
+			$first_page .= "</p>\n<!-- /wp:paragraph -->\n\n";
+
+			$first_page .= "<!-- wp:quote -->\n<blockquote class=\"wp-block-quote\">\n<!-- wp:paragraph -->\n<p>";
+			/* translators: First page content. */
+			$first_page .= __( "Hi there! I'm a bike messenger by day, aspiring actor by night, and this is my website. I live in Los Angeles, have a great dog named Jack, and I like pi&#241;a coladas. (And gettin' caught in the rain.)" );
+			$first_page .= "</p>\n<!-- /wp:paragraph -->\n</blockquote>\n<!-- /wp:quote -->\n\n";
+
+			$first_page .= "<!-- wp:paragraph -->\n<p>";
+			/* translators: First page content. */
+			$first_page .= __( '...or something like this:' );
+			$first_page .= "</p>\n<!-- /wp:paragraph -->\n\n";
+
+			$first_page .= "<!-- wp:quote -->\n<blockquote class=\"wp-block-quote\">\n<!-- wp:paragraph -->\n<p>";
+			/* translators: First page content. */
+			$first_page .= __( 'The XYZ Doohickey Company was founded in 1971, and has been providing quality doohickeys to the public ever since. Located in Gotham City, XYZ employs over 2,000 people and does all kinds of awesome things for the Gotham community.' );
+			$first_page .= "</p>\n<!-- /wp:paragraph -->\n</blockquote>\n<!-- /wp:quote -->\n\n";
+
+			$first_page .= "<!-- wp:paragraph -->\n<p>";
+			$first_page .= sprintf(
+				/* translators: First page content. %s: Site admin URL. */
+				__( 'As a new WordPress user, you should go to <a href="%s">your dashboard</a> to delete this page and create new pages for your content. Have fun!' ),
+				admin_url()
+			);
+			$first_page .= "</p>\n<!-- /wp:paragraph -->";
 		}
 
 		$first_post_guid = get_option( 'home' ) . '/?page_id=2';
@@ -293,9 +351,9 @@ if ( ! function_exists( 'wp_install_defaults' ) ) :
 				'post_content'          => $first_page,
 				'post_excerpt'          => '',
 				'comment_status'        => 'closed',
-				'post_title'            => 'Početna',
+				'post_title'            => __( 'Sample Page' ),
 				/* translators: Default page slug. */
-				'post_name'             => 'pocetna',
+				'post_name'             => __( 'sample-page' ),
 				'post_modified'         => $now,
 				'post_modified_gmt'     => $now_gmt,
 				'guid'                  => $first_post_guid,
@@ -313,12 +371,6 @@ if ( ! function_exists( 'wp_install_defaults' ) ) :
 				'meta_value' => 'default',
 			)
 		);
-
-		// Brendy:Starter opens on the initial editable page on new single-site installations.
-		if ( ! is_multisite() ) {
-			update_option( 'show_on_front', 'page' );
-			update_option( 'page_on_front', 2 );
-		}
 
 		// Privacy Policy page.
 		if ( is_multisite() ) {
@@ -476,18 +528,21 @@ function wp_install_maybe_enable_pretty_permalinks() {
 		$test_url = '';
 
 		// Test against a real WordPress post.
-		$first_post = get_page_by_path( 'dobro-dosli', OBJECT, 'post' );
+		$first_post = get_page_by_path( sanitize_title( _x( 'hello-world', 'Default post slug' ) ), OBJECT, 'post' );
 		if ( $first_post ) {
 			$test_url = get_permalink( $first_post->ID );
 		}
 
-		// Brendy:CMS intentionally suppresses X-Pingback. Verify the actual starter post instead.
-		$pretty_permalinks = false;
-		if ( $test_url && $first_post ) {
-			require_once ABSPATH . 'wp-admin/includes/brendy-install.php';
-			$response = wp_remote_get( $test_url, array( 'timeout' => 5, 'redirection' => 0, 'limit_response_size' => 1048576 ) );
-			$pretty_permalinks = brendy_install_permalink_verified( wp_remote_retrieve_response_code( $response ), wp_remote_retrieve_body( $response ), esc_html( $first_post->post_title ) );
-		}
+		/*
+		 * Send a request to the site, and check whether
+		 * the 'X-Pingback' header is returned as expected.
+		 *
+		 * Uses wp_remote_get() instead of wp_remote_head() because web servers
+		 * can block head requests.
+		 */
+		$response          = wp_remote_get( $test_url, array( 'timeout' => 5 ) );
+		$x_pingback_header = wp_remote_retrieve_header( $response, 'X-Pingback' );
+		$pretty_permalinks = $x_pingback_header && get_bloginfo( 'pingback_url' ) === $x_pingback_header;
 
 		if ( $pretty_permalinks ) {
 			return true;
@@ -529,12 +584,37 @@ if ( ! function_exists( 'wp_new_blog_notification' ) ) :
 		$user      = new WP_User( $user_id );
 		$email     = $user->user_email;
 		$name      = $user->user_login;
-		require_once ABSPATH . 'wp-admin/includes/brendy-install.php';
-		$notification = brendy_install_notification( $blog_url, $name, site_url( 'login', 'login' ) );
+		$login_url = wp_login_url();
+
+		$message = sprintf(
+			/* translators: New site notification email. 1: New site URL, 2: User login, 3: User password or password reset link, 4: Login URL. */
+			__(
+				'Your new WordPress site has been successfully set up at:
+
+%1$s
+
+You can log in to the administrator account with the following information:
+
+Username: %2$s
+Password: %3$s
+Log in here: %4$s
+
+We hope you enjoy your new site. Thanks!
+
+--The WordPress Team
+https://wordpress.org/
+'
+			),
+			$blog_url,
+			$name,
+			$password,
+			$login_url
+		);
+
 		$installed_email = array(
 			'to'      => $email,
-			'subject' => $notification['subject'],
-			'message' => $notification['message'],
+			'subject' => __( 'New WordPress Site' ),
+			'message' => $message,
 			'headers' => '',
 		);
 

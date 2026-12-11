@@ -11,11 +11,18 @@ with sync_playwright() as pw:
  for name in ('database','site'):
   for width in (320,390,1280):
    page=browser.new_page(viewport={'width':width,'height':900});page.route('**/*',lambda route:route.abort());page.set_content((out/f'native-install-{name}.html').read_text())
+   if name=='site':page.locator('body').evaluate("e=>e.classList.add('no-js')")
    check(page.evaluate('document.documentElement.scrollWidth <= innerWidth'),f'{name} responsive {width}')
-   check(page.locator('script,link[rel=stylesheet]').count()==0,f'{name} no external scripts/styles {width}')
-   mark=page.locator('.b-install-mark img')
-   check(mark.count()==1 and mark.evaluate('(e)=>e.complete && e.naturalWidth>0'),f'{name} original mark renders offline {width}')
-   check(page.locator('head link[rel=icon]').get_attribute('href')==mark.get_attribute('src'),f'{name} same mark in browser tab {width}')
+   if name=='database':
+    check(page.locator('script,link[rel=stylesheet]').count()==0,f'{name} no external scripts/styles {width}')
+    mark=page.locator('.b-install-mark img')
+    check(mark.count()==1 and mark.evaluate('(e)=>e.complete && e.naturalWidth>0'),f'{name} original mark renders offline {width}')
+    check(page.locator('head link[rel=icon]').get_attribute('href')==mark.get_attribute('src'),f'{name} same mark in browser tab {width}')
+   else:
+    check(page.locator('link[rel=stylesheet]').count()==1 and page.locator('#brendy-site-install-style').count()==1,f'{name} actual native CSS and Brendy override {width}')
+    icon=page.locator('head link[rel=icon]').get_attribute('href')
+    check(icon.startswith('data:image/svg+xml;base64,') and icon in page.locator('#logo').evaluate('(e)=>getComputedStyle(e).backgroundImage'),f'{name} canonical mark in native logo and browser tab {width}')
+    check(page.locator('#logo').inner_text().strip()=='Brendy:CMS',f'{name} visible brand {width}')
    if name=='database':
     fields={'dbname':'qa_database','uname':'qa_user','pwd':'  exact QA password  ','dbhost':'localhost','prefix':'brendy_'}
     check(page.get_by_label('Lozinka baze',exact=True).input_value()=='',f'database password blank {width}')
