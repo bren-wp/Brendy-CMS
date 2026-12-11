@@ -1,7 +1,7 @@
 <?php
 error_reporting(E_ALL);
 define('ABSPATH',rtrim(getenv('BRENDY_ROOT'),'/').'/');
-require ABSPATH.'wp-admin/includes/brendy-install.php';
+require ABSPATH.'wp-content/mu-plugins/brendy-cms/brendy-install.php';
 $n=0;function check($b,$s){global $n;if(!$b)throw new RuntimeException('FAIL '.$s);echo "PASS $s\n";++$n;}
 $a=brendy_install_secrets();$b=brendy_install_secrets();
 check(count($a)===8 && count(array_unique($a))===8,'eight independent installation keys');

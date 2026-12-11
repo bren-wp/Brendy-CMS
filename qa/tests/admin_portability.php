@@ -26,7 +26,17 @@ brendy_prune_admin_menu();
 check(empty($hooks['admin_head']),'administration does not remove native contextual help');
 $gate=$hooks['admin_init'][0];
 function __return_false(){return false;}
-check($hooks['brendy_import_catalog_enabled'][0](true)===false,'Brendy importer catalogue policy disables remote discovery');
+function get_user_locale(){return 'hr';}
+function network_admin_url($path=''){return 'https://example.test/admin/'.$path;}
+$key='pre_site_transient_popular_importers_'.md5(get_user_locale().wp_get_wp_version());
+check(!isset($hooks[$key]),'import catalog filter does not affect unrelated screens');
+$hooks['load-import.php'][0]();
+check($hooks[$key][0](false)===['translated'=>true,'importers'=>[]],'native importer catalogue bypasses remote fetch');
+$translate=$hooks['gettext'][count($hooks['gettext'])-1];
+check($translate('original','No importers are available.','default')==='Nema aktivnih alata za uvoz sadržaja.','native importer empty state branded');
+check($translate('external','No importers are available.','external')==='external','external importer translation preserved');
+$zip=$hooks['import_filters'][0];ob_start();$zip();$empty=ob_get_clean();check($empty==='','ZIP link requires capability');
+$caps=['install_plugins'];ob_start();$zip();$upload=ob_get_clean();check(str_contains($upload,'tab=upload')&&!str_contains($upload,'tab=search'),'native import ZIP link retained');$caps=[];
 foreach(['import.php','export.php','export-personal-data.php','erase-personal-data.php','edit-comments.php','options-discussion.php','options-writing.php','options-connectors.php','link-manager.php','link-add.php','link.php','edit-tags.php?taxonomy=link_category'] as $page){
     $pagenow=$page;$_REQUEST=[];
     check(!in_array($page,$removed,true)&&outcome($gate)==='allowed','core screen preserved '.$page);

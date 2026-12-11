@@ -65,7 +65,7 @@ require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 
 /** Load WordPress Translation Installation API */
 require_once ABSPATH . 'wp-admin/includes/translation-install.php';
-require_once ABSPATH . 'wp-admin/includes/brendy-install.php';
+require_once ABSPATH . 'wp-content/mu-plugins/brendy-cms/brendy-install.php';
 
 nocache_headers();
 header( 'Referrer-Policy: no-referrer' );

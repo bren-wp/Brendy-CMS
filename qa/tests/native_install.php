@@ -1,7 +1,7 @@
 <?php
 error_reporting(E_ALL);
 define('ABSPATH',rtrim(getenv('BRENDY_ROOT'),'/').'/');
-require ABSPATH.'wp-admin/includes/brendy-install.php';
+require ABSPATH.'wp-content/mu-plugins/brendy-cms/brendy-install.php';
 function esc_html($s){return htmlspecialchars($s,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');}
 function esc_attr($s){return esc_html($s);}
 function language_attributes(){echo 'lang="hr"';}

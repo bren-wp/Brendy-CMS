@@ -484,7 +484,7 @@ function wp_install_maybe_enable_pretty_permalinks() {
 		// Brendy:CMS intentionally suppresses X-Pingback. Verify the actual starter post instead.
 		$pretty_permalinks = false;
 		if ( $test_url && $first_post ) {
-			require_once ABSPATH . 'wp-admin/includes/brendy-install.php';
+			require_once ABSPATH . 'wp-content/mu-plugins/brendy-cms/brendy-install.php';
 			$response = wp_remote_get( $test_url, array( 'timeout' => 5, 'redirection' => 0, 'limit_response_size' => 1048576 ) );
 			$pretty_permalinks = brendy_install_permalink_verified( wp_remote_retrieve_response_code( $response ), wp_remote_retrieve_body( $response ), esc_html( $first_post->post_title ) );
 		}
@@ -529,7 +529,7 @@ if ( ! function_exists( 'wp_new_blog_notification' ) ) :
 		$user      = new WP_User( $user_id );
 		$email     = $user->user_email;
 		$name      = $user->user_login;
-		require_once ABSPATH . 'wp-admin/includes/brendy-install.php';
+		require_once ABSPATH . 'wp-content/mu-plugins/brendy-cms/brendy-install.php';
 		$notification = brendy_install_notification( $blog_url, $name, site_url( 'login', 'login' ) );
 		$installed_email = array(
 			'to'      => $email,
