@@ -117,11 +117,41 @@ echo json_encode(['active'=>in_array('woocommerce/woocommerce.php',(array)get_op
             registration.locator('[name=email]').fill('qa-shop@example.invalid')
             password=secrets.token_urlsafe(27)+'Aa9!'
             registration.locator('[name=password]').fill(password)
-            registration.locator('[name=register]').click()
+            require(registration.locator('[name=woocommerce-register-nonce]').count()==1,'registration core nonce present')
+            # Observe the real POST and verify persistence independently of its
+            # redirect or of a particular account template's rendered markup.
+            with cp.expect_response(lambda response: response.request.method=='POST' and urlsplit(response.url).netloc==u.netloc and 'woocommerce-register-nonce=' in (response.request.post_data or ''),timeout=90000) as submitted:
+                registration.locator('[name=register]').click(timeout=90000)
+            response=submitted.value
             cp.wait_for_load_state('domcontentloaded',timeout=90000)
-            require(cp.locator('.woocommerce-MyAccount-navigation').count()==1,'customer registered and authenticated')
             state=customer_state()
+            signed_in=any(cookie['name'].startswith('brendy_session_') for cookie in customer.cookies())
+            errors=cp.locator('.woocommerce-error, .wc-block-components-notice-banner.is-error')
+            # Never log submitted values, cookie values, notice text or URLs.
+            print('CUSTOMER REGISTRATION: HTTP',response.status,'persisted',bool(state.get('exists')),'session',signed_in,'error notices',errors.count(),'account navigation',cp.locator('.woocommerce-MyAccount-navigation').count(),flush=True)
+            require(response.status in (200,302,303,307,308),'customer registration HTTP response accepted')
             require(state.get('exists') and state.get('roles')==['customer'] and not state.get('admin'),'real customer persisted with limited role')
+            require(signed_in,'customer registration established core authenticated session')
+            response=cp.goto(account_url,wait_until='domcontentloaded')
+            require(response.status==200 and cp.locator('.woocommerce-MyAccount-navigation').count()==1,'registered customer can open account independently')
+            # A new context must authenticate using the actual credentials,
+            # not rely on the automatic session created during registration.
+            login=browser.new_context()
+            try:
+                login.route('**/*',lambda route: route.continue_() if urlsplit(route.request.url).netloc==u.netloc else route.abort())
+                lp=login.new_page()
+                lp.goto(account_url,wait_until='domcontentloaded')
+                login_form=lp.locator('form.woocommerce-form-login')
+                require(login_form.count()==1,'independent customer login form available')
+                login_form.locator('[name=username]').fill('brendyqacustomer')
+                login_form.locator('[name=password]').fill(password)
+                login_form.locator('[name=login]').click(timeout=90000)
+                lp.wait_for_load_state('domcontentloaded',timeout=90000)
+                require(any(cookie['name'].startswith('brendy_session_') for cookie in login.cookies()),'customer credentials establish independent session')
+                lp.goto(account_url,wait_until='domcontentloaded')
+                require(lp.locator('.woocommerce-MyAccount-navigation').count()==1,'customer login opens own account')
+            finally:
+                login.close()
             response=cp.goto(urljoin(base,'admin/admin.php?page=brendy-overview'),wait_until='domcontentloaded')
             require(response.status==403 or cp.locator('.b-app').count()==0,'customer cannot enter Brendy administration')
         finally:
