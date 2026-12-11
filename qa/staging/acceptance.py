@@ -23,6 +23,8 @@ add_action('admin_menu', static function(){add_menu_page('QA integracija','QA in
 add_action('rest_api_init', static function(){register_rest_route('qa-integration/v1','/check',array('methods'=>array('GET','POST'),'permission_callback'=>'__return_true','callback'=>static function($request){return array('qa'=>true,'method'=>$request->get_method());}));});
 add_filter('plugin_action_links_brendy-qa-fixture/fixture.php',static function($links){$links[]='<a href="'.esc_url(admin_url('admin.php?page=qa-integration')).'">QA postavke</a>';return $links;});
 add_filter('manage_posts_columns',static function($columns){$columns['qa_extra']='QA stupac';return $columns;});
+add_filter('admin_footer_text',static function($text){return $text.' <span id="qa-extension-credit">QA licencna napomena</span>';});
+add_filter('update_footer',static function($text){return $text.' <span id="qa-extension-update">QA stanje dodatka</span>';},20);
 // Test-only signals scoped to the disposable notification view; no database mutation.
 add_filter('pre_site_option_auto_core_update_failed',static function($value){
     if (is_admin() && current_user_can('manage_options') && 'brendy-notifications' === ($_GET['page'] ?? null) && '1' === ($_GET['qa_notice'] ?? null)) {
@@ -537,6 +539,17 @@ def run():
 
                 if kind=='plugins':
                     go('admin/index.php?brendy_advanced=1');require(page.locator('#adminmenu').count()==1,'compatibility dashboard renders native menus');require('Brendy:CMS' in page.locator('#wp-admin-bar-wp-logo > .ab-item').inner_text(),'core toolbar visibly branded');require(page.locator('#wp-admin-bar-wp-logo #wp-admin-bar-qa-toolbar-child').count()==1 and page.locator('#wp-admin-bar-wp-logo #wp-admin-bar-qa-toolbar-grouped').count()==1,'third-party toolbar children preserved in real browser');require(page.locator('#wp-admin-bar-wporg').count()==0,'stock promotional toolbar link suppressed');go('');require(page.locator('#wpadminbar #wp-admin-bar-qa-toolbar-child').count()==1,'authenticated frontend extension toolbar preserved');require('Brendy:CMS' in page.locator('#wp-admin-bar-wp-logo > .ab-item').inner_text(),'frontend toolbar visibly branded');anon=browser.new_context();pub=anon.new_page();pub.goto(urljoin(base,''),wait_until='domcontentloaded');require(pub.locator('#wpadminbar').count()==0,'anonymous frontend has no toolbar');anon.close();go('admin/index.php?brendy_advanced=1');page.get_by_role('link',name='QA integracija',exact=True).first.click();page.locator('#qa-integration').wait_for();require(page.locator('#qa-integration').count()==1,'imported plugin own admin page');go('admin/edit.php');require(page.locator('#qa_extra').count()>0,'imported plugin post column preserved');response=ctx.request.get(urljoin(base,'api/qa-integration/v1/check'));require(response.status==200 and response.json().get('qa') is True,'imported plugin REST endpoint works');response=ctx.request.post(urljoin(base,'wp-json/qa-integration/v1/check'),data={'test':True});require(response.status==200 and response.json().get('method')=='POST','legacy REST POST alias works');go('admin/plugins.php');require(page.get_by_role('link',name='QA postavke',exact=True).count()==1,'imported plugin settings action preserved');go('admin/import.php');require(page.locator('.importer-title').filter(has_text='QA prijenos').count()==1,'registered external importer listed');require(page.locator('.wrap .install-now,.wrap a[href*="tab=search"]').count()==0,'remote catalog stays disabled with external plugin');page.locator('.importer-action a[href*="import=brendy-qa"]').click();page.locator('#qa-importer').wait_for();require(page.locator('#qa-importer').inner_text()=='QA importer radi','registered importer callback executes');workspace('plugins')
+                    stage='compatibility branding and extension footer'
+                    go('admin/index.php?brendy_advanced=1')
+                    require('Powered by Brendigo' in page.locator('#footer-left').inner_text() and page.locator('#qa-extension-credit').count()==1,'original Brendy footer and extension credit coexist')
+                    require('Brendy:CMS' in page.locator('#footer-upgrade').inner_text() and page.locator('#qa-extension-update').count()==1,'original Brendy update footer preserves extension status')
+                    go('')
+                    brand=page.locator('#wpadminbar #wp-admin-bar-wp-logo > .ab-item')
+                    require('mark.svg' in brand.evaluate("(e)=>getComputedStyle(e,'::before').backgroundImage"),'frontend toolbar uses original Brendy icon')
+                    page.set_viewport_size({'width':390,'height':844})
+                    require('mark.svg' in brand.evaluate("(e)=>getComputedStyle(e,'::before').backgroundImage") and brand.is_visible(),'mobile compatibility toolbar keeps Brendy mark')
+                    require(page.locator('#wp-admin-bar-qa-toolbar-child').count()==1,'mobile toolbar retains extension menu node')
+                    page.set_viewport_size({'width':1280,'height':720})
                     stage='real notification compatibility and maintenance fixture'
                     go('admin/admin.php?page=brendy-notifications&qa_notice=1')
                     require(page.locator('.b-main h1').inner_text()=='Centar obavijesti','notification center accessible with external package active')

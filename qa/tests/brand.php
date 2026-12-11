@@ -77,6 +77,7 @@ $hooks['admin_bar_menu'][0]($bar);
 check($bar->get_node('qa-direct')->parent==='wp-logo'&&$bar->get_node('qa-nested')->parent==='wp-logo','toolbar branding idempotent');
 // Frontend toolbar and taxonomy discovery must not force-enable disabled preferences.
 $logged_in=true;$toolbar_visible=false;$inline_css=[];
+define('WPMU_PLUGIN_URL','https://example.test:8443/site/wp-content/mu-plugins');
 function is_user_logged_in(){return $GLOBALS['logged_in'];}
 function is_admin_bar_showing(){return $GLOBALS['toolbar_visible'];}
 function wp_add_inline_style($handle,$css){$GLOBALS['inline_css'][]=[$handle,$css];}
@@ -91,6 +92,7 @@ $opts['active_plugins']=[];$theme='imported-block-theme';check($pref(true),'impo
 brendy_frontend_toolbar_style();check($inline_css===[],'hidden toolbar loads no extra styles');
 $toolbar_visible=true;brendy_frontend_toolbar_style();
 check(count($inline_css)===1&&$inline_css[0][0]==='admin-bar'&&str_contains($inline_css[0][1],'#wpadminbar')&&!str_contains($inline_css[0][1],'.wp-core-ui'),'frontend CSS scoped to core toolbar handle');
+check(str_contains($inline_css[0][1],'/brendy-cms/mark.svg')&&str_contains($inline_css[0][1],'max-width:782px')&&str_contains($inline_css[0][1],'::before'),'desktop and mobile toolbar receive original mark without global theme styles');
 foreach(['feed_links_extra_show_category_feed','feed_links_extra_show_tag_feed','feed_links_show_comments_feed','feed_links_extra_show_post_comments_feed'] as $hook){
     $cb=$hooks[$hook][0];check($cb(true)&&!$cb(false),'imported theme feed preference '.$hook);
     $theme='brendy-starter';check(!$cb(true),'clean starter suppresses '.$hook);
@@ -105,13 +107,19 @@ $opts['active_plugins']=[];$multi=true;
 check(brendy_public_identity_headers($headers)===$headers,'multisite headers preserved');
 $multi=false;
 check(!isset(brendy_public_identity_headers($headers)['x-PINGBACK']),'clean starter still suppresses platform headers');
-check(count($hooks['admin_footer_text'])===1 && $hooks['admin_footer_text'][0]()===brendy_brand_credit(),'single branded administration credit');
+$credit_filter=$hooks['admin_footer_text'][0];
+check(count($hooks['admin_footer_text'])===1 && $credit_filter('<span id="footer-thankyou">Core credit</span>')===brendy_brand_credit(),'single branded administration credit');
+check($credit_filter('<span id="custom-credit">External legal credit</span>')==='<span id="custom-credit">External legal credit</span>','extension-owned footer preserved');
+check(brendy_admin_update_footer('')==='Brendy:CMS'&&brendy_admin_update_footer('External update status')==='External update status','brand update footer preserves previous extension output');
+function remove_filter($hook,$callback,$priority=10){$GLOBALS['removed'][]=$hook.':'.$callback.':'.$priority;}
+$removed=[];foreach($hooks['admin_init'] as $callback){$callback();}
+check(in_array('update_footer:core_update_footer:10',$removed,true)&&in_array('brendy_admin_update_footer',$hooks['update_footer'],true),'only core update footer callback replaced');
+
 check(str_contains(brendy_brand_credit(),'Powered by Brendigo') && str_contains(brendy_brand_credit(),'https://brendigo.com') && str_contains(brendy_brand_credit(),'noopener noreferrer'),'official branded credit with safe external link');
 check($hooks['login_headerurl'][0]()==='https://brendigo.com','fallback login uses official brand website');
 ob_start();$hooks['login_footer'][0]();$credit=ob_get_clean();
 check(str_contains($credit,brendy_brand_credit()),'fallback login uses same branded credit');
 // The fallback mark must not override a user-configured icon or extension-owned admin head.
-define('WPMU_PLUGIN_URL','https://example.test:8443/site/wp-content/mu-plugins');
 function has_site_icon(){return $GLOBALS['qa_site_icon'];}
 function esc_url($url){return htmlspecialchars($url,ENT_QUOTES);}
 $opts['siteurl']='https://example.test:8443/site';$theme='brendy-starter';$opts['active_plugins']=[];$qa_site_icon=false;

@@ -91,7 +91,10 @@ add_filter( 'show_admin_bar', 'brendy_frontend_toolbar_preference', 99 );
  * into an imported public theme or change its own form and typography styles. */
 function brendy_frontend_toolbar_style() {
     if ( ! is_admin_bar_showing() ) { return; }
-    wp_add_inline_style( 'admin-bar', '#wpadminbar{background:#12243a}#wpadminbar #wp-admin-bar-wp-logo>.ab-item{font-weight:750;letter-spacing:-.03em;color:#e3fbfa}@media(min-width:783px){#wpadminbar #wp-admin-bar-wp-logo>.ab-item{padding:0 15px}}' );
+    // The existing toolbar handle is shared by imported themes. No admin CSS enters the public document.
+    $mark = json_encode( brendy_route_url( WPMU_PLUGIN_URL . '/brendy-cms/mark.svg' ), JSON_UNESCAPED_SLASHES | JSON_HEX_TAG );
+    if ( ! is_string( $mark ) ) { return; }
+    wp_add_inline_style( 'admin-bar', '#wpadminbar{background:#12243a}#wpadminbar #wp-admin-bar-wp-logo>.ab-item{font-weight:750;letter-spacing:-.03em;color:#e3fbfa}#wpadminbar #wp-admin-bar-wp-logo>.ab-item::before{content:"";display:inline-block;width:20px;height:20px;margin:0 6px 0 0;padding:0;vertical-align:middle;background:url(' . $mark . ') center/contain no-repeat}@media(min-width:783px){#wpadminbar #wp-admin-bar-wp-logo>.ab-item{padding:0 15px}}@media(max-width:782px){#wpadminbar #wp-admin-bar-wp-logo>.ab-item{font-size:0;text-align:center}#wpadminbar #wp-admin-bar-wp-logo>.ab-item::before{width:28px;height:28px;margin:0}}' );
 }
 add_action( 'wp_enqueue_scripts', 'brendy_frontend_toolbar_style', 99 );
 add_action( 'init', static function () {
@@ -141,8 +144,21 @@ add_action( 'admin_bar_menu', 'brendy_brand_admin_toolbar', 999 );
 function brendy_brand_credit() {
     return '<a href="https://brendigo.com" target="_blank" rel="noopener noreferrer"><strong>Powered by Brendigo</strong></a>';
 }
-add_filter( 'admin_footer_text', 'brendy_brand_credit', 10000 );
-add_filter( 'update_footer', static function () { return 'Brendy:CMS'; }, 10000 );
+/** Replace only the core-owned initial footer. Later extension filters retain
+ * their content, notices, legal credits and normal filter semantics. */
+function brendy_admin_footer_credit( $text ) {
+    if ( ! is_string( $text ) || ! str_starts_with( $text, '<span id="footer-thankyou">' ) ) { return $text; }
+    return brendy_brand_credit();
+}
+add_filter( 'admin_footer_text', 'brendy_admin_footer_credit', 1 );
+function brendy_admin_update_footer( $text ) {
+    return '' === $text ? 'Brendy:CMS' : $text;
+}
+add_action( 'admin_init', static function () {
+    // Replace the exact core callback, not all callbacks or extension output.
+    remove_filter( 'update_footer', 'core_update_footer', 10 );
+    add_filter( 'update_footer', 'brendy_admin_update_footer', 10 );
+}, 98 );
 /** The translated core format already supplies our brand. As a fallback,
  * replace only a stock trailing product suffix, never a site or plugin title. */
 function brendy_admin_title( $title ) {
