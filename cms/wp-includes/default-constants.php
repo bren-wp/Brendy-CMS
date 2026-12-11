@@ -259,42 +259,42 @@ function wp_cookie_constants() {
 	 * @since 2.0.0
 	 */
 	if ( ! defined( 'USER_COOKIE' ) ) {
-		define( 'USER_COOKIE', 'brendy_user_' . COOKIEHASH );
+		define( 'USER_COOKIE', 'wordpressuser_' . COOKIEHASH );
 	}
 
 	/**
 	 * @since 2.0.0
 	 */
 	if ( ! defined( 'PASS_COOKIE' ) ) {
-		define( 'PASS_COOKIE', 'brendy_pass_' . COOKIEHASH );
+		define( 'PASS_COOKIE', 'wordpresspass_' . COOKIEHASH );
 	}
 
 	/**
 	 * @since 2.5.0
 	 */
 	if ( ! defined( 'AUTH_COOKIE' ) ) {
-		define( 'AUTH_COOKIE', 'brendy_auth_' . COOKIEHASH );
+		define( 'AUTH_COOKIE', 'wordpress_' . COOKIEHASH );
 	}
 
 	/**
 	 * @since 2.6.0
 	 */
 	if ( ! defined( 'SECURE_AUTH_COOKIE' ) ) {
-		define( 'SECURE_AUTH_COOKIE', 'brendy_secure_' . COOKIEHASH );
+		define( 'SECURE_AUTH_COOKIE', 'wordpress_sec_' . COOKIEHASH );
 	}
 
 	/**
 	 * @since 2.6.0
 	 */
 	if ( ! defined( 'LOGGED_IN_COOKIE' ) ) {
-		define( 'LOGGED_IN_COOKIE', 'brendy_session_' . COOKIEHASH );
+		define( 'LOGGED_IN_COOKIE', 'wordpress_logged_in_' . COOKIEHASH );
 	}
 
 	/**
 	 * @since 2.3.0
 	 */
 	if ( ! defined( 'TEST_COOKIE' ) ) {
-		define( 'TEST_COOKIE', 'brendy_test_cookie' );
+		define( 'TEST_COOKIE', 'wordpress_test_cookie' );
 	}
 
 	/**
@@ -315,15 +315,14 @@ function wp_cookie_constants() {
 	 * @since 2.6.0
 	 */
 	if ( ! defined( 'ADMIN_COOKIE_PATH' ) ) {
-		define( 'ADMIN_COOKIE_PATH', SITECOOKIEPATH . 'admin' );
+		define( 'ADMIN_COOKIE_PATH', SITECOOKIEPATH . 'wp-admin' );
 	}
 
 	/**
 	 * @since 2.6.0
 	 */
 	if ( ! defined( 'PLUGINS_COOKIE_PATH' ) ) {
-		$plugin_cookie_path = (string) preg_replace( '|https?://[^/]+|i', '', WP_PLUGIN_URL );
-		define( 'PLUGINS_COOKIE_PATH', preg_replace( '#/wp-content/plugins(?=/|$)#', '/cms-assets/content/plugins', $plugin_cookie_path ) );
+		define( 'PLUGINS_COOKIE_PATH', (string) preg_replace( '|https?://[^/]+|i', '', WP_PLUGIN_URL ) );
 	}
 
 	/**
@@ -338,7 +337,7 @@ function wp_cookie_constants() {
 		/**
 		 * @since 5.2.0
 		 */
-		define( 'RECOVERY_MODE_COOKIE', 'brendy_recovery_' . COOKIEHASH );
+		define( 'RECOVERY_MODE_COOKIE', 'wordpress_rec_' . COOKIEHASH );
 	}
 }
 
@@ -435,6 +434,6 @@ function wp_templating_constants() {
 	 * @see WP_Theme::get_core_default_theme()
 	 */
 	if ( ! defined( 'WP_DEFAULT_THEME' ) ) {
-		define( 'WP_DEFAULT_THEME', 'brendy-starter' );
+		define( 'WP_DEFAULT_THEME', 'ipsum' );
 	}
 }

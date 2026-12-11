@@ -130,3 +130,70 @@ function brendy_default_mail_sender( $args ) {
     return $args;
 }
 add_filter( 'wp_mail', 'brendy_default_mail_sender', 1 );
+
+// Maintain existing cookie identity without altering upstream bootstrap.
+function brendy_cookie_identity() {
+    if ( ! defined( 'COOKIEHASH' ) ) {
+        $siteurl = get_site_option( 'siteurl' );
+        define( 'COOKIEHASH', $siteurl ? md5( $siteurl ) : '' );
+    }
+    foreach ( array(
+        'USER_COOKIE' => 'brendy_user_' . COOKIEHASH,
+        'PASS_COOKIE' => 'brendy_pass_' . COOKIEHASH,
+        'AUTH_COOKIE' => 'brendy_auth_' . COOKIEHASH,
+        'SECURE_AUTH_COOKIE' => 'brendy_secure_' . COOKIEHASH,
+        'LOGGED_IN_COOKIE' => 'brendy_session_' . COOKIEHASH,
+        'TEST_COOKIE' => 'brendy_test_cookie',
+        'RECOVERY_MODE_COOKIE' => 'brendy_recovery_' . COOKIEHASH,
+    ) as $constant => $value ) {
+        if ( ! defined( $constant ) ) { define( $constant, $value ); }
+    }
+    // Preserve native multisite path and domain rules.
+    if ( ! is_multisite() && ! defined( 'ADMIN_COOKIE_PATH' ) ) {
+        $path = defined( 'SITECOOKIEPATH' ) ? SITECOOKIEPATH : (string) preg_replace( '|https?://[^/]+|i', '', get_option( 'siteurl' ) . '/' );
+        define( 'ADMIN_COOKIE_PATH', $path . 'admin' );
+    }
+    if ( ! defined( 'PLUGINS_COOKIE_PATH' ) ) {
+        $path = (string) preg_replace( '|https?://[^/]+|i', '', WP_PLUGIN_URL );
+        define( 'PLUGINS_COOKIE_PATH', preg_replace( '#/wp-content/plugins(?=/|$)#', '/cms-assets/content/plugins', $path ) );
+    }
+    if ( ! defined( 'WP_DEFAULT_THEME' ) ) { define( 'WP_DEFAULT_THEME', 'brendy-starter' ); }
+}
+add_action( 'muplugins_loaded', 'brendy_cookie_identity', PHP_INT_MAX );
+
+// Run before upstream vars.php initializes the screen globals.
+function brendy_normalize_script_alias() {
+	// Resolve branded administration aliases for internal screen detection only.
+	// The public request URI remains unchanged.
+	if ( ! empty( $_SERVER['SCRIPT_FILENAME'] ) && ! empty( $_SERVER['PHP_SELF'] ) && defined( 'ABSPATH' ) ) {
+		$brendy_script = str_replace( '\\', '/', $_SERVER['SCRIPT_FILENAME'] );
+		$brendy_root = str_replace( '\\', '/', ABSPATH );
+		if ( str_starts_with( $brendy_script, $brendy_root . 'wp-admin/' ) ) {
+			// Match the executed script suffix, not an ancestor directory called admin.
+			$brendy_relative = substr( $brendy_script, strlen( $brendy_root . 'wp-admin/' ) );
+			$brendy_self     = $_SERVER['PHP_SELF'];
+			$brendy_suffix   = '/admin/' . $brendy_relative;
+			$brendy_pathinfo = $_SERVER['PATH_INFO'] ?? '';
+			if ( is_string( $brendy_pathinfo ) && '' !== $brendy_pathinfo && str_ends_with( $brendy_self, $brendy_pathinfo ) ) {
+				$brendy_self = substr( $brendy_self, 0, -strlen( $brendy_pathinfo ) );
+			} else {
+				$brendy_pathinfo = '';
+			}
+			// Directory aliases can execute index.php without including it in PHP_SELF.
+			$brendy_suffixes = array( $brendy_suffix );
+			if ( 'index.php' === basename( $brendy_relative ) ) {
+				$brendy_suffixes[] = substr( $brendy_suffix, 0, -strlen( 'index.php' ) );
+			}
+			foreach ( $brendy_suffixes as $brendy_alias ) {
+				if ( str_ends_with( $brendy_self, $brendy_alias ) ) {
+					$_SERVER['PHP_SELF'] = substr( $brendy_self, 0, -strlen( $brendy_alias ) ) . '/wp-admin/' . substr( $brendy_alias, strlen( '/admin/' ) ) . $brendy_pathinfo;
+					break;
+				}
+			}
+		} elseif ( $brendy_script === $brendy_root . 'wp-login.php' ) {
+			$_SERVER['PHP_SELF'] = preg_replace( '#/login/?$#', '/wp-login.php', $_SERVER['PHP_SELF'] );
+		}
+	}
+    if ( isset( $_SERVER['PHP_SELF'] ) ) { $GLOBALS['PHP_SELF'] = $_SERVER['PHP_SELF']; }
+}
+add_action( 'muplugins_loaded', 'brendy_normalize_script_alias', -PHP_INT_MAX );

@@ -2,6 +2,9 @@
 error_reporting(E_ALL);
 define('ABSPATH', rtrim(getenv('BRENDY_ROOT'), '/').'/');
 require ABSPATH.'wp-includes/load.php';
+function add_action(...$args) {}
+function add_filter(...$args) {}
+require ABSPATH.'wp-content/mu-plugins/brendy-cms/access.php';
 
 $cases = [
     ['wp-admin/plugins.php', '/admin/cms/wp-admin/plugins.php', '/admin/cms/wp-admin/plugins.php', ''],
@@ -20,6 +23,8 @@ foreach ($cases as [$script, $self, $expected, $pathinfo]) {
     $_SERVER = ['SCRIPT_FILENAME'=>ABSPATH.$script, 'PHP_SELF'=>$self, 'REQUEST_URI'=>$self.'?x=1', 'SERVER_SOFTWARE'=>'Apache'];
     if ($pathinfo !== '') { $_SERVER['PATH_INFO'] = $pathinfo; }
     wp_fix_server_vars();
+    brendy_normalize_script_alias();
+    brendy_normalize_script_alias(); // idempotent on subsequent invocation
     if ($_SERVER['PHP_SELF'] !== $expected || $GLOBALS['PHP_SELF'] !== $expected || $_SERVER['REQUEST_URI'] !== $self.'?x=1') {
         throw new RuntimeException('FAIL '.$self.' => '.$_SERVER['PHP_SELF'].'; expected '.$expected);
     }
