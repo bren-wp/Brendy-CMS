@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""Exercise installation packaging without using the production distribution."""
+import hashlib
+import importlib.util
+import pathlib
+import subprocess
+import tempfile
+import unittest
+import zipfile
+
+SPEC = importlib.util.spec_from_file_location("candidate", pathlib.Path(__file__).parents[1] / "build-release-candidate.py")
+CANDIDATE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(CANDIDATE)
+
+
+class CandidateTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.base = pathlib.Path(temp.name)
+        self.root = self.base / "cms"
+        self.root.mkdir()
+        self.output = self.base / "dist"
+        files = {
+            "index.php": b"index",
+            "wp-admin/install.php": b"install",
+            "wp-includes/version.php": b"core",
+            "license.txt": b"license",
+            "wp-content/mu-plugins/brendy-cms.php": b"identity",
+            "wp-content/mu-plugins/brendy-cms/workspace.php": b"const BRENDY_DISTRIBUTION_VERSION = '2.0.2';",
+            "BRENDY-VERIFIKACIJA.md": b"development verification",
+        }
+        for name, data in files.items():
+            path = self.root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+        self.manifest = {"version": "2.0.2", "files": {name: hashlib.sha256(data).hexdigest() for name, data in files.items()}}
+        subprocess.run(["git", "init", "-q", str(self.base)], check=True)
+        subprocess.run(["git", "-C", str(self.base), "add", "cms"], check=True)
+
+    def test_root_installable_deterministic_candidate(self):
+        package = CANDIDATE.build(self.root, self.output, self.manifest)
+        other = CANDIDATE.build(self.root, self.base / "other", self.manifest)
+        self.assertEqual(package.read_bytes(), other.read_bytes())
+        with zipfile.ZipFile(package) as archive:
+            self.assertEqual(set(archive.namelist()), set(self.manifest["files"]) - {"BRENDY-VERIFIKACIJA.md"})
+            self.assertIsNone(archive.testzip())
+        self.assertEqual(package.with_suffix(".zip.sha256").read_text().split()[0], hashlib.sha256(package.read_bytes()).hexdigest())
+
+    def test_modified_input_rejected(self):
+        (self.root / "index.php").write_bytes(b"tampered")
+        with self.assertRaises(ValueError):
+            CANDIDATE.build(self.root, self.output, self.manifest)
+        self.assertFalse(list(self.output.glob("*")))
+
+    def test_existing_package_preserved(self):
+        package = CANDIDATE.build(self.root, self.output, self.manifest)
+        original = package.read_bytes()
+        with self.assertRaises(FileExistsError):
+            CANDIDATE.build(self.root, self.output, self.manifest)
+        self.assertEqual(package.read_bytes(), original)
+
+    def test_mismatched_version_rejected(self):
+        self.manifest["version"] = "2.0.3"
+        with self.assertRaises(ValueError):
+            CANDIDATE.build(self.root, self.output, self.manifest)
+
+    def test_unmanifested_tracked_file_rejected(self):
+        (self.root / "unexpected.php").write_bytes(b"unexpected")
+        subprocess.run(["git", "-C", str(self.base), "add", "cms"], check=True)
+        with self.assertRaises(ValueError):
+            CANDIDATE.build(self.root, self.output, self.manifest)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -86,6 +86,8 @@ jobs:
           persist-credentials: false
       - name: Test independent comparison engine
         run: python3 qa/tests/official_core.py
+      - name: Test installation candidate packaging
+        run: python3 qa/tests/release_candidate.py
       - name: Compare against official localized release
         run: python3 qa/verify-official-core.py cms
 
