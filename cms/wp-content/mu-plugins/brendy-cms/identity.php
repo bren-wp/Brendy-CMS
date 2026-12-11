@@ -36,7 +36,7 @@ function brendy_route_url( $url ) {
     $path = $parts['path'];
     if ( 0 !== strpos( $path, $root . '/' ) ) { return $url; }
     $relative = substr( $path, strlen( $root ) + 1 );
-    $map = array( 'wp-admin' => 'admin', 'wp-includes' => 'cms-assets/core', 'wp-content' => 'cms-assets/content', 'wp-login.php' => 'login', 'wp-cron.php' => 'scheduler', 'wp-comments-post.php' => 'comments/submit' );
+    $map = array( 'wp-admin' => 'admin', 'wp-includes' => 'cms-assets/core', 'wp-content' => 'cms-assets/content', 'wp-login.php' => 'login', 'wp-cron.php' => 'scheduler', 'wp-comments-post.php' => 'comments/submit', 'xmlrpc.php' => 'remote-api' );
     $segments = explode( '/', $relative, 2 );
     if ( ! isset( $map[ $segments[0] ] ) ) { return $url; }
     $new = $root . '/' . $map[ $segments[0] ] . ( isset( $segments[1] ) ? '/' . $segments[1] : '' );

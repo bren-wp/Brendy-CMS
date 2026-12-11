@@ -2,6 +2,7 @@
 """Destructive functional scenarios ONLY for a newly created disposable loopback installation."""
 import os, sys, secrets, zipfile, io, json, subprocess, struct, zlib
 from mail_link import recovery_link, sender_branded
+from xmlrpc.client import dumps as rpc_dumps, loads as rpc_loads, Fault
 from urllib.parse import urlsplit, urljoin, parse_qs
 from playwright.sync_api import sync_playwright
 
@@ -370,6 +371,39 @@ def run():
                     require('extra_saved=rest' in page.url,'administrator restored restricted mode')
                     response=public.request.get(urljoin(base,'api/'+endpoint))
                     require(response.status==404 and response.json().get('code')=='brendy_route_unavailable','restored privacy policy applies')
+                    stage='optional XML-RPC configuration and authentication'
+                    def rpc_call(endpoint, method, params=()):
+                        body=rpc_dumps(params,methodname=method)
+                        return public.request.post(urljoin(base,endpoint),data=body,headers={'Content-Type':'text/xml'})
+                    for endpoint in ('remote-api','xmlrpc.php'):
+                        require(rpc_call(endpoint,'system.listMethods').status==404,'XML-RPC disabled by default '+endpoint)
+                    workspace('settings')
+                    rpc_form=page.locator('form:has(input[name=group][value=rpc])')
+                    require(rpc_form.locator('select[name=brendy_xmlrpc_enabled]').input_value()=='0','native XML-RPC preference defaults off')
+                    rpc_form.locator('select[name=brendy_xmlrpc_enabled]').select_option('1')
+                    rpc_form.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded')
+                    require('extra_saved=rpc' in page.url,'administrator enabled XML-RPC')
+                    for endpoint in ('remote-api','xmlrpc.php'):
+                        response=rpc_call(endpoint,'system.listMethods')
+                        require(response.status==200,'XML-RPC endpoint available '+endpoint)
+                        methods=rpc_loads(response.text())[0][0]
+                        require('wp.getUsersBlogs' in methods and 'pingback.ping' not in methods and 'pingback.extensions.getPingbacks' not in methods,'publishing methods retained and pingbacks absent '+endpoint)
+                        response=rpc_call(endpoint,'wp.getUsersBlogs',(user,password))
+                        require(response.status==200 and len(rpc_loads(response.text())[0][0])>=1,'real authenticated XML-RPC blog listing '+endpoint)
+                    response=rpc_call('remote-api','wp.getUsersBlogs',(user,'wrong-'+secrets.token_hex(8)))
+                    denied=False
+                    try:
+                        rpc_loads(response.text())
+                    except Fault as fault:
+                        denied=fault.faultCode==403
+                    require(denied,'XML-RPC rejects incorrect credentials')
+                    workspace('settings')
+                    rpc_form=page.locator('form:has(input[name=group][value=rpc])')
+                    require(rpc_form.locator('select[name=brendy_xmlrpc_enabled]').input_value()=='1','XML-RPC preference persisted')
+                    rpc_form.locator('select[name=brendy_xmlrpc_enabled]').select_option('0')
+                    rpc_form.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded')
+                    require('extra_saved=rpc' in page.url,'administrator disabled XML-RPC')
+                    require(rpc_call('remote-api','system.listMethods').status==404,'XML-RPC disabled policy restored')
                 finally:
                     public.close()
             finally:

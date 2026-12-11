@@ -2,11 +2,17 @@
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 // Registration follows core site/network settings (disabled by default on new installations).
 // Comment visibility, moderation, registration and post-type support follow core settings.
-// Keep remote publishing and pingbacks disabled pending independent security acceptance.
+// Remote publishing is opt-in. Pingbacks remain disabled independently.
 add_filter( 'pre_option_default_ping_status', static function () { return 'closed'; }, 99 );
 add_filter( 'pings_open', '__return_false', 99 );
-add_filter( 'xmlrpc_enabled', '__return_false', 99 );
-add_filter( 'xmlrpc_methods', '__return_empty_array', 99 );
+add_filter( 'xmlrpc_enabled', static function ( $enabled ) {
+    return $enabled && '1' === (string) get_option( 'brendy_xmlrpc_enabled', '0' );
+}, 99 );
+add_filter( 'xmlrpc_methods', static function ( $methods ) {
+    if ( '1' !== (string) get_option( 'brendy_xmlrpc_enabled', '0' ) ) { return array(); }
+    unset( $methods['pingback.ping'], $methods['pingback.extensions.getPingbacks'] );
+    return $methods;
+}, PHP_INT_MAX );
 /** Remove only our local authentication entries; never discard an unrelated external link. */
 function brendy_local_auth_menu_url( $url ) {
     if ( ! is_string( $url ) || '' === $url ) { return false; }

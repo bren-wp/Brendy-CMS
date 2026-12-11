@@ -52,4 +52,8 @@ foreach(['2','true',[],null] as $v)check(brendy_extra_settings_validate('rest',a
 check(save(array_replace($rest,['brendy_public_rest_api'=>'1']))==='/admin/settings?extra_saved=rest'&&$opts['brendy_public_rest_api']==='1','REST compatibility preference persisted');
 check(save($rest)==='409','stale REST preference rejected');$rest=form('rest');check(save(array_replace($rest,['brendy_public_rest_api'=>'0']))==='/admin/settings?extra_saved=rest'&&$opts['brendy_public_rest_api']==='0','REST privacy preference restored');
 ob_start();brendy_rest_settings_render();$html=ob_get_clean();check(str_contains($html,'name="brendy_public_rest_api"')&&str_contains($html,'name="revision"'),'native REST settings form');
+$rpc=form('rpc');check($rpc['brendy_xmlrpc_enabled']==='0','XML-RPC disabled by default');check(save($rpc)==='/admin/settings?extra_saved=rpc','XML-RPC default no-op');
+check(brendy_extra_settings_validate('rpc',array_replace($rpc,['brendy_xmlrpc_enabled'=>'2']),brendy_extra_settings_snapshot('rpc'))===null,'invalid XML-RPC switch rejected');
+check(save(array_replace($rpc,['brendy_xmlrpc_enabled'=>'1']))==='/admin/settings?extra_saved=rpc'&&$opts['brendy_xmlrpc_enabled']==='1','XML-RPC preference persisted');check(save($rpc)==='409','stale XML-RPC preference rejected');$rpc=form('rpc');check(save(array_replace($rpc,['brendy_xmlrpc_enabled'=>'0']))==='/admin/settings?extra_saved=rpc','XML-RPC disabled again');
+ob_start();brendy_rpc_settings_render();$html=ob_get_clean();check(str_contains($html,'name="brendy_xmlrpc_enabled"'),'native XML-RPC settings form');
 echo "TOTAL $n\n";
