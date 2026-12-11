@@ -116,13 +116,39 @@ echo json_encode(['active'=>in_array('woocommerce/woocommerce.php',(array)get_op
             registration.locator('[name=username]').fill('brendyqacustomer')
             registration.locator('[name=email]').fill('qa-shop@example.invalid')
             password=secrets.token_urlsafe(27)+'Aa9!'
-            registration.locator('[name=password]').fill(password)
             require(registration.locator('[name=woocommerce-register-nonce]').count()==1,'registration core nonce present')
-            # Observe the real POST and verify persistence independently of its
-            # redirect or of a particular account template's rendered markup.
-            with cp.expect_response(lambda response: response.request.method=='POST' and urlsplit(response.url).netloc==u.netloc and 'woocommerce-register-nonce=' in (response.request.post_data or ''),timeout=90000) as submitted:
-                registration.locator('[name=register]').click(timeout=90000)
-            response=submitted.value
+            # The core strength library loads asynchronously. Real key events
+            # and blur are required by the commerce password-strength handler;
+            # fill() alone may leave the native submit button disabled.
+            password_field=registration.locator('[name=password]')
+            submit_button=registration.locator('[name=register]')
+            from playwright.sync_api import expect
+            try:
+                cp.wait_for_function("() => typeof window.zxcvbn === 'function'",timeout=30000)
+                require(True,'customer password strength library ready')
+                password_field.press_sequentially(password)
+                password_field.press('Tab')
+                expect(submit_button).to_be_enabled(timeout=30000)
+            except Exception:
+                # Diagnostics are booleans only; no credentials, nonce values
+                # or browser exception text (which may contain input values).
+                print('CUSTOMER FORM: strength library ready',cp.evaluate("typeof window.zxcvbn === 'function'"),'submit enabled',submit_button.is_enabled(),'form valid',registration.evaluate('(form) => form.checkValidity()'),flush=True)
+                raise
+            require(True,'native customer registration submit enabled')
+            # Match the real form POST, including its nonce field, irrespective
+            # of field order. Never retry the POST or bypass the native button.
+            def is_registration(request):
+                return (request.method=='POST' and urlsplit(request.url).netloc==u.netloc
+                        and 'woocommerce-register-nonce' in parse_qs(request.post_data or '',keep_blank_values=True))
+            posted=[]
+            cp.on('request',lambda request: posted.append(True) if is_registration(request) else None)
+            try:
+                with cp.expect_response(lambda response: is_registration(response.request),timeout=90000) as submitted:
+                    submit_button.click(timeout=30000)
+                response=submitted.value
+            except Exception:
+                print('CUSTOMER REGISTRATION: matching POST observed',bool(posted),flush=True)
+                raise
             cp.wait_for_load_state('domcontentloaded',timeout=90000)
             state=customer_state()
             signed_in=any(cookie['name'].startswith('brendy_session_') for cookie in customer.cookies())
