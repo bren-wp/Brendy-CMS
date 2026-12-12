@@ -11,7 +11,7 @@ add_action( 'after_setup_theme', static function () {
 } );
 /** Keep the parent layout available when a child theme supplies its own stylesheet. */
 function brendy_starter_enqueue_styles() {
-    wp_enqueue_style( 'brendy-starter', get_template_directory_uri() . '/style.css', array(), '2.0.2' );
+    wp_enqueue_style( 'brendy-starter', get_template_directory_uri() . '/style.css', array(), '2.0.3' );
     if ( is_child_theme() ) {
         $version = wp_get_theme()->get( 'Version' );
         wp_enqueue_style( 'brendy-starter-child', get_stylesheet_uri(), array( 'brendy-starter' ), $version ?: null );

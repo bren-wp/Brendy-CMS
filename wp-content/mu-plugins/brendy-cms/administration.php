@@ -1,6 +1,6 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) { exit; }
-/** Minimal branded navigation; preserve core content portability and privacy tools. */
+/** Minimal branded navigation; never block direct access to upstream legal information. */
 function brendy_hidden_admin_pages() {
     return array( 'about.php', 'credits.php', 'freedoms.php', 'privacy.php', 'contribute.php' );
 }
@@ -23,7 +23,8 @@ add_action( 'admin_menu', 'brendy_prune_admin_menu', 9999 );
 add_action( 'network_admin_menu', 'brendy_prune_admin_menu', 9999 );
 add_action( 'admin_init', static function () {
     global $pagenow;
-    if ( in_array( $pagenow, brendy_hidden_admin_pages(), true ) ) { wp_die( 'Ova mogućnost nije dostupna u administraciji.', 'Brendy:CMS', array( 'response' => 404 ) ); }
+    // Hidden promotional menu entries are presentation only. Direct requests to
+    // upstream attribution, privacy and release information retain core authorization.
     $action = isset( $_REQUEST['action'] ) && is_string( $_REQUEST['action'] ) ? $_REQUEST['action'] : '';
     if ( 'update.php' === $pagenow && in_array( $action, array( 'install-plugin', 'install-theme' ), true ) ) { wp_die( 'Koristite vlastiti ZIP paket.', 'Brendy:CMS', array( 'response' => 403 ) ); }
     // Privacy export/erasure must reach core handlers and their capability/nonce checks.

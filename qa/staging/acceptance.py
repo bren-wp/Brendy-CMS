@@ -246,6 +246,14 @@ def run():
             require(page.locator('form[action="options.php"]').count()==1,'standard writing settings available')
             require(page.locator('.form-table').count()>0,'standard settings controls retained')
             stage='clean starter public toolbar';go('');require(page.locator('#wpadminbar').count()==0,'clean starter keeps original public shell for administrator')
+            stage='native legal attribution';workspace('overview')
+            require(page.locator('.b-footer a[href$="freedoms.php"]').count()==1,'workspace exposes upstream licensing')
+            require(page.locator('.b-footer a[href$="credits.php"]').count()==1,'workspace exposes upstream contributor credits')
+            require(page.locator('.b-footer a[href$="privacy.php"]').count()==1,'workspace exposes upstream privacy information')
+            for legal in ('freedoms.php','privacy.php'):
+                go('admin/'+legal)
+                require(page.locator('.about__container').count()==1,'native legal screen accessible '+legal)
+                require('WordPress' in page.locator('.about__container').inner_text(),'upstream name retained in legal screen '+legal)
             stage='installed importer only';go('admin/import.php');require('Nema aktivnih alata za uvoz sadržaja.' in page.locator('.wrap').inner_text(),'clean importer screen has honest empty state');require(page.locator('.wrap .install-now,.wrap a[href*="tab=search"]').count()==0,'no blocked remote catalog links');require(page.locator('.wrap a[href*="tab=upload"]').count()==1,'local ZIP upload link available')
             stage='native ZIP upload compatibility'
             go('admin/plugin-install.php?tab=upload')
@@ -261,9 +269,12 @@ def run():
             stage='optional shop initial state';workspace('shop')
             if os.environ.get('BRENDY_QA_COMMERCE_BUNDLED')=='1':
                 require('Trgovina je isključena.' in page.locator('.b-main').inner_text(),'bundled commerce inactive after fresh installation')
+                require(page.locator('.b-shop-state-inactive').inner_text()=='Trgovina je isključena.','inactive shop has explicit Croatian state presentation')
                 require(page.locator('.b-main form:has(input[name=operation][value=activate])').count()==1,'bundled commerce requires explicit activation')
             else:
                 require('Trgovina nije instalirana.' in page.locator('.b-main').inner_text(),'missing optional commerce engine reported honestly')
+                require(page.locator('.b-shop-state-missing').inner_text()=='Trgovina nije instalirana.','missing shop has explicit Croatian state presentation')
+                require('Paket nije pronađen u ovoj instalaciji' in page.locator('.b-main').inner_text(),'missing package explanation describes current installation')
                 require(page.locator('.b-main form:has(input[name=operation])').count()==0,'no activation action for missing engine')
             stage='workspace views'
             for mod in ('overview','notifications','studio','create','pages','posts','categories','tags','accounts','media','themes','plugins','shop','settings','reading','permalinks','navigation','seo','security','updates'):

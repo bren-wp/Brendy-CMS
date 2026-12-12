@@ -8,6 +8,9 @@ function brendy_identity_text( $text ) {
 /** Only translate platform-owned labels. Imported package text domains may contain
  * product names, translation keys or protocol values; do not rewrite them. */
 function brendy_identity_translation( $translated, $domain ) {
+    // Preserve upstream authorship and privacy statements, including the product name.
+    global $pagenow;
+    if ( in_array( $pagenow ?? '', array( 'about.php', 'credits.php', 'freedoms.php', 'privacy.php', 'contribute.php' ), true ) ) { return $translated; }
     return 'default' === $domain ? brendy_identity_text( $translated ) : $translated;
 }
 add_filter( 'gettext', static function ( $translated, $original, $domain ) {
@@ -239,8 +242,8 @@ add_action( 'wp_dashboard_setup', static function () {
     } );
 }, 999 );
 add_action( 'admin_init', static function () { remove_action( 'welcome_panel', 'wp_welcome_panel' ); } );
-add_action( 'admin_enqueue_scripts', static function () { wp_enqueue_style( 'brendy-identity', brendy_route_url( WPMU_PLUGIN_URL . '/brendy-cms/identity.css' ), array(), '2.0.2' ); }, 99 );
-add_action( 'login_enqueue_scripts', static function () { wp_enqueue_style( 'brendy-identity', brendy_route_url( WPMU_PLUGIN_URL . '/brendy-cms/identity.css' ), array(), '2.0.2' ); }, 99 );
+add_action( 'admin_enqueue_scripts', static function () { wp_enqueue_style( 'brendy-identity', brendy_route_url( WPMU_PLUGIN_URL . '/brendy-cms/identity.css' ), array(), '2.0.3' ); }, 99 );
+add_action( 'login_enqueue_scripts', static function () { wp_enqueue_style( 'brendy-identity', brendy_route_url( WPMU_PLUGIN_URL . '/brendy-cms/identity.css' ), array(), '2.0.3' ); }, 99 );
 add_action( 'admin_menu', static function () {
     foreach ( array( 'about.php', 'credits.php', 'freedoms.php', 'privacy.php', 'contribute.php' ) as $page ) { remove_menu_page( $page ); }
 }, 999 );

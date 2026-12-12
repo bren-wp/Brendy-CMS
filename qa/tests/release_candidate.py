@@ -4,6 +4,7 @@ import hashlib
 import importlib.util
 import json
 import pathlib
+import re
 import subprocess
 import tempfile
 import unittest
@@ -46,6 +47,34 @@ class CandidateTests(unittest.TestCase):
         self.manifest = {"version": "2.0.2", "files": {name: hashlib.sha256(data).hexdigest() for name, data in files.items()}}
         subprocess.run(["git", "init", "-q", str(self.base)], check=True)
         subprocess.run(["git", "-C", str(self.base), "add", "cms"], check=True)
+
+    def test_repository_component_versions_match_distribution(self):
+        repository = pathlib.Path(__file__).resolve().parents[2]
+        manifest = json.loads((repository / "qa/manifest.json").read_text(encoding="utf-8"))
+        version = manifest["version"]
+        self.assertRegex(version, r"^[0-9]+\.[0-9]+\.[0-9]+$")
+        self.assertTrue(manifest["build"].startswith(version + "-development"))
+        modules = repository / "wp-content/mu-plugins"
+        workspace = modules / "brendy-cms/workspace.php"
+        self.assertIn(f"const BRENDY_DISTRIBUTION_VERSION = '{version}';", workspace.read_text(encoding="utf-8"))
+        baseline = (modules / "brendy-cms/integrity-manifest.php").read_text(encoding="utf-8")
+        self.assertIn(f"'version' => '{version}'", baseline)
+        starter = repository / "wp-content/themes/brendy-starter"
+        headers = [modules / "brendy-cms.php", starter / "style.css"]
+        for slug in ("contact", "faq", "hours", "notice", "reading", "sitemap"):
+            headers.append(repository / f"wp-content/plugins/brendy-{slug}/brendy-{slug}.php")
+        for path in headers:
+            with self.subTest(path=path):
+                match = re.search(r"^\s*\*?\s*Version:\s*([0-9]+\.[0-9]+\.[0-9]+)\s*$",
+                                  path.read_text(encoding="utf-8"), re.M)
+                self.assertIsNotNone(match)
+                self.assertEqual(match.group(1), version)
+        for path, handle in ((modules / "brendy-cms/identity.php", "brendy-identity"),
+                             (starter / "functions.php", "brendy-starter")):
+            lines = [line for line in path.read_text(encoding="utf-8").splitlines()
+                     if f"wp_enqueue_style( '{handle}'," in line]
+            self.assertTrue(lines)
+            self.assertTrue(all(f"'{version}'" in line for line in lines), path)
 
     def test_root_installable_deterministic_candidate(self):
         package = CANDIDATE.build(self.root, self.output, self.manifest)
@@ -97,6 +126,66 @@ class CandidateTests(unittest.TestCase):
         (self.output / "unexpected.txt").write_text("extra")
         with self.assertRaises(ValueError):
             evidence(self.output)
+
+    def test_distribution_evidence_rejects_consistently_rehashed_false_member_metadata(self):
+        package = CANDIDATE.build(self.root, self.output, self.manifest)
+        metadata = self.output / "distribution-manifest.json"
+        sums = self.output / "SHA256SUMS.txt"
+        original = json.loads(metadata.read_text(encoding="utf-8"))
+        package_hash = hashlib.sha256(package.read_bytes()).hexdigest()
+        def write_metadata(info):
+            metadata.write_text(json.dumps(info), encoding="utf-8")
+            sums.write_text(
+                f"{package_hash}  {package.name}\n"
+                f"{hashlib.sha256(metadata.read_bytes()).hexdigest()}  {metadata.name}\n",
+                encoding="ascii",
+            )
+        for field, value in (
+            ("schema", 2),
+            ("file_count", original["file_count"] + 1),
+            ("files", {**original["files"], "index.php": "0" * 64}),
+            ("files", {**{k: v for k, v in original["files"].items() if k != "index.php"},
+                       "renamed.php": original["files"]["index.php"]}),
+        ):
+            with self.subTest(field=field, value=value):
+                write_metadata({**original, field: value})
+                with self.assertRaises(ValueError):
+                    evidence(self.output)
+        write_metadata(original)
+        self.assertRegex(evidence(self.output), r"^[0-9a-f]{64}$")
+
+    def test_distribution_evidence_rejects_duplicate_json_keys(self):
+        package = CANDIDATE.build(self.root, self.output, self.manifest)
+        metadata = self.output / "distribution-manifest.json"
+        original = metadata.read_text(encoding="utf-8")
+        metadata.write_text(original.replace('"schema": 1', '"schema": 2, "schema": 1'), encoding="utf-8")
+        (self.output / "SHA256SUMS.txt").write_text(
+            f"{hashlib.sha256(package.read_bytes()).hexdigest()}  {package.name}\n"
+            f"{hashlib.sha256(metadata.read_bytes()).hexdigest()}  {metadata.name}\n", encoding="ascii")
+        with self.assertRaisesRegex(ValueError, "Duplicate JSON key"):
+            evidence(self.output)
+
+    def test_distribution_evidence_rejects_unsafe_zip_even_with_matching_hashes(self):
+        from distribution_evidence import verify_members
+        for entries in (
+            [("../outside.php", 0o100644)],
+            [("folder/../index.php", 0o100644)],
+            [("link.php", 0o120777)],
+            [("Index.php", 0o100644), ("index.php", 0o100644)],
+            [("parent", 0o100644), ("parent/child.php", 0o100644)],
+        ):
+            with self.subTest(entries=entries):
+                package = self.base / "unsafe.zip"
+                with zipfile.ZipFile(package, "w") as archive:
+                    for name, mode in entries:
+                        member = zipfile.ZipInfo(name)
+                        member.create_system = 3
+                        member.external_attr = mode << 16
+                        archive.writestr(member, b"content")
+                info = {"schema": 1, "file_count": len(entries),
+                        "files": {name: hashlib.sha256(b"content").hexdigest() for name, _ in entries}}
+                with self.assertRaises(ValueError):
+                    verify_members(package, info)
 
     def test_distribution_evidence_rejects_symlink(self):
         package = CANDIDATE.build(self.root, self.output, self.manifest)
