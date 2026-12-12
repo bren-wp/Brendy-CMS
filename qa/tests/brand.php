@@ -120,6 +120,11 @@ function remove_filter($hook,$callback,$priority=10){$GLOBALS['removed'][]=$hook
 $removed=[];$hooks['admin_init'][0]();
 check(in_array('update_footer:core_update_footer:10',$removed,true)&&in_array('brendy_admin_update_footer',$hooks['update_footer'],true),'only core update footer callback replaced');
 
+foreach (['about.php','credits.php','freedoms.php','privacy.php','contribute.php'] as $pagenow) {
+    check(brendy_identity_translation('WordPress — GPL', 'default')==='WordPress — GPL','upstream legal attribution preserved '.$pagenow);
+}
+unset($pagenow);
+check(brendy_identity_translation('WordPress post','default')==='Brendy:CMS post','normal branding remains after legal screen');
 check(str_contains(brendy_brand_credit(),'Powered by Brendigo') && str_contains(brendy_brand_credit(),'https://brendigo.com') && str_contains(brendy_brand_credit(),'noopener noreferrer'),'official branded credit with safe external link');
 check($hooks['login_headerurl'][0]()==='https://brendigo.com','fallback login uses official brand website');
 ob_start();$hooks['login_footer'][0]();$credit=ob_get_clean();
