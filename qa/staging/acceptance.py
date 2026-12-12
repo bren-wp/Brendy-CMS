@@ -863,7 +863,11 @@ def run():
                     go('admin/site-editor.php')
                     navigation=page.locator('#site-editor .edit-site-layout__sidebar-region').first
                     navigation.wait_for(state='attached',timeout=60000)
-                    require(navigation.evaluate('(e)=>getComputedStyle(e).boxShadow').startswith('rgb(216, 226, 235)'), 'real site editor uses Brendy navigation chrome')
+                    # Verify the explicit dark administration design contract, not the legacy light token.
+                    stage='block theme site editor dark navigation chrome'
+                    shadow=navigation.evaluate('(e)=>getComputedStyle(e).boxShadow')
+                    require(shadow.startswith('rgb(53, 83, 104)') and 'inset' in shadow, 'real site editor uses Brendy dark navigation chrome')
+                    stage='child and block theme lifecycle'
                     page.wait_for_function("() => !document.title.endsWith('— WordPress')")
                     require('WordPress' not in page.title(),'real site editor browser title has no stock brand')
                     original='%1$s ‹ %2$s ‹ Editor — WordPress'
