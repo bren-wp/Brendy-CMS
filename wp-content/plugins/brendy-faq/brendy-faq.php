@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Brendy:FAQ
  * Description: Pristupačna pitanja i odgovori.
- * Version: 2.0.3
+ * Version: 2.0.4
  * Author: Brendigo
  * Author URI: https://brendigo.com
  * Plugin URI: https://brendigo.com

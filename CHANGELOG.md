@@ -2,6 +2,18 @@
 
 ## Neobjavljeno — cilj v2.0.4
 
+- CI #188 uspješan: potvrđeno točno slanje i pohrana administratorske e-adrese u postavkama web-stranice i računu. Navigacija centra nadogradnji i studija prošla stvarne regresije. Prošireno snimanje na 32 prikaza, uključujući izvornu geometriju 1600 × 1000; neovisna usporedba šest odgovarajućih prikaza bez skaliranja uz eksplicitnu evidenciju svih nepokrivenih referenci. Novi commit tek treba proći CI. README povezuje aktualni stvarni artefakt, trajno umetanje još nije dovršeno.
+
+- CI #187 uspješan na HEAD-u 5b04d706: stvarna instalacija, prikaz administratorske e-adrese, tamni radni prostor i bočna navigacija. Dodana navigacija postojećih odjeljaka centra nadogradnji i vizualnog studija, pojednostavljene korisničke poruke, provjera prazne e-adrese, točnog slanja i pohrane e-adrese na računu i web-stranici. Za snimke se koristi hrvatski browser i neutralni naziv testne stranice. README povezuje aktualne stvarne snimke; neovisna usporedba svih 60 referenci i novi CI tek slijede.
+
+- Tamna paleta izvornog Brendy radnog prostora, instalacije i prijave; brendirani okvir kompatibilne administracije bez prebojivanja vanjskog sadržaja. Spriječeno skupljanje bočne navigacije i preklapanje podnožja. Jasna obvezna e-adresa administratora i dodatne stvarne regresije. Tehničke upute za kopije grupirane u napredni prikaz. Korisnički README pojednostavljen uz poveznicu na stvarne snimke CI #184. Nema izmjena jezgre ni funkcionalnih ugovora. Potrebna je nova staging i neovisna vizualna verifikacija.
+
+- Unified CI #183 za `107c817842c3544b11a0e6c750a3e6b213bb07d9` uspješan: integritet izvora i službene jezgre, lokalni QA, stvarni Apache/MariaDB staging i identičan distribucijski kandidat. Provjerena 24 stvarna PNG prikaza; usporedba s 60 izvornih referenci ostaje otvorena. Kandidat je tada još nosio verziju 2.0.3.
+- Usklađene oznake distribucije, MU dodatka, šest Brendy dodataka, Brendy:Starter teme, predmemorije stilova i oba manifesta na v2.0.4. Novi commit zahtijeva novi CI; objava i svih 27 produkcijskih kriterija nisu potvrđeni. Nema izmjena službene jezgre ni podataka.
+
+- Svih 60 originalnih dizajnerskih PNG referenci premješteno u qa/references/brendy-cms (16 modula), uz izvorni manifest i README. Korijenski ZIP uklonjen nakon CRC provjere svih stavki; reference ostaju izvan distribucije. Neovisna provjera izvornog SHA-256 manifesta, neovisna vizualna usporedba još nije izvršena.
+- Saniran instalacijski prikaz prema dostavljenim stvarnim snimkama: ograničena veličina Caps Lock SVG ikone, samostalne responzivne kontrole i gumbi, hrvatska stranica odbijenog zahtjeva s lokalnim povratkom na obrazac bez reflektiranja lozinke. Izvorni instalacijski kontroler, validacija i skripte ostaju očuvani. Dodane regresije bez izvornog CSS-a i stvarne staging provjere; CI tek treba verificirati izmjene.
+
 - Dodana neovisna provjera vizualnog inventara: točno 24 očekivane PNG snimke, stvarne dimenzije i dekodiranje, SHA-256, zabrana simboličkih poveznica i dupliciranih JSON ključeva, povezivanje s aktualnim CI commitom i staging dokazom distribucije. Devet zasebnih regresijskih testova; potvrda usporedbe s izvornim referencama nije dopuštena bez stvarne usporedbe. CI tek treba verificirati nove izmjene.
 
 - Dodana opcionalna lokalna i obvezna CI snimka stvarne izolirane instalacije: osam postojećih hrvatskih radnih prostora na tri širine (24 PNG), s provjerom dimenzija i SHA-256 manifestom. Snimke nisu neovisna vizualna usporedba s 60 originalnih referenci. Prijenos CI artefakta ovisi o dostupnoj kvoti; funkcionalni gate ostaje obvezan. README povezuje verificirano v2.0.3 predizdanje.

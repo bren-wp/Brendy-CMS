@@ -23,6 +23,15 @@ with sync_playwright() as pw:
     icon=page.locator('head link[rel=icon]').get_attribute('href')
     check(icon.startswith('data:image/svg+xml;base64,') and icon in page.locator('#logo').evaluate('(e)=>getComputedStyle(e).backgroundImage'),f'{name} canonical mark in native logo and browser tab {width}')
     check(page.locator('#logo').inner_text().strip()=='Brendy:CMS',f'{name} visible brand {width}')
+   if name=='site':
+    # Reproduce missing upstream CSS independently of the real network test.
+    page.locator('link[rel=stylesheet]').evaluate('e=>e.remove()')
+    check(page.locator('#admin_email').bounding_box()['height']>=44,f'fallback email field has accessible height {width}')
+    check(page.locator('#submit').bounding_box()['height']>=44,f'fallback submit button has accessible height {width}')
+    page.locator('.password-input-wrapper').evaluate("""e=>e.insertAdjacentHTML('beforeend','<div class="caps-warning" style="display:block"><span class="caps-icon"><svg viewBox="0 0 24 26"><path d="M12 5L19 15H16V19H8V15H5L12 5Z"/></svg></span><span class="caps-warning-text">Caps lock je uključen.</span></div>')""")
+    rect=page.locator('.caps-icon svg').bounding_box()
+    check(rect and rect['width']<=20 and rect['height']<=22,f'fallback Caps Lock icon bounded {width}')
+    check(page.evaluate('document.documentElement.scrollWidth <= innerWidth'),f'fallback site responsive {width}')
    if name=='database':
     fields={'dbname':'qa_database','uname':'qa_user','pwd':'  exact QA password  ','dbhost':'localhost','prefix':'brendy_'}
     check(page.get_by_label('Lozinka baze',exact=True).input_value()=='',f'database password blank {width}')

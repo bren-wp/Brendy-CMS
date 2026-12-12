@@ -277,3 +277,51 @@ body.wp-admin:is(.profile-php, .user-edit-php) #your-profile .user-admin-color-w
         outline-color: Highlight;
     }
 }
+
+/* Brendigo administration frame only; preserve native editor canvases and plugin content. */
+body.wp-admin {--brendy-navy:#0d1d2b;--brendy-line:#355368}
+body.wp-admin #adminmenu .wp-has-current-submenu a.wp-has-current-submenu,
+body.wp-admin #adminmenu li.current a.menu-top {background:#12434b;color:#e7f8f6;box-shadow:inset 3px 0 #00cfc3}
+body.wp-admin .brendy-native-top {background:#102333;border-color:#355368;color:#e7f0f8}
+body.wp-admin .brendy-native-top a {color:#68e0d5}
+body.wp-admin .brendy-native-top a:focus-visible {outline-color:#68e0d5}
+body.login.brendy-access {background:#0b1724;color:#e7f0f8;color-scheme:dark}
+body.login.brendy-access #login .brendy-access-title {color:#e7f0f8}
+body.login.brendy-access #login form {background:#102333;border-color:#355368;color:#e7f0f8}
+body.login.brendy-access #login input:is([type=text],[type=password],[type=email]) {background:#0d1d2b;color:#e7f0f8;border-color:#355368}
+body.login.brendy-access #login .button-primary {background:#00cfc3;border-color:#00cfc3;color:#082129}
+body.login.brendy-access #login :is(#nav,#backtoblog,.brendy-credit) a,body.login.brendy-access .brendy-credit a {color:#68e0d5}
+body.login.brendy-access #login :is(a,button,input,select):focus-visible {outline-color:#68e0d5}
+body.login.brendy-access #login h1 a {background-color:#e7f0f8;border-radius:10px}
+
+/* Native access controls and notices: dark surfaces without altering core form
+   names, password visibility, validation, language selection or submission. */
+body.login.brendy-access #login :is(#login_error,.notice-error) {
+    background:#42282e;color:#ffd2d2;border-color:#995b64;box-shadow:none;
+}
+body.login.brendy-access #login :is(.message,.notice-info,.success,.notice-success):not(.notice-error) {
+    background:#103c3b;color:#b1f5e8;border-color:#276863;box-shadow:none;
+}
+body.login.brendy-access #login :is(#login_error,.notice,.message,.success) a {
+    color:#a5fff2;text-decoration:underline;
+}
+body.login.brendy-access #login :is(.button,.button-primary) {min-height:44px}
+body.login.brendy-access #login .button-primary:is(:hover,:focus) {
+    background:#61e0d6;color:#082129;border-color:#61e0d6;
+}
+body.login.brendy-access #login .wp-hide-pw {color:#68e0d5}
+body.login.brendy-access .language-switcher select {
+    background:#0d1d2b;color:#e7f0f8;border-color:#355368;min-height:44px;max-width:100%;
+}
+body.login.brendy-access .language-switcher .button {
+    background:#142c3d;color:#68e0d5;border-color:#355368;min-height:44px;
+}
+body.login.brendy-access .language-switcher :is(select,button,input):focus-visible {
+    outline:2px solid #68e0d5;outline-offset:3px;
+}
+body.login.brendy-access #login .forgetmenot input {accent-color:#00cfc3}
+body.login.brendy-access #login input::placeholder {color:#a9bfce;opacity:1}
+@media (forced-colors:active) {
+    body.login.brendy-access #login :is(#login_error,.notice,.message,.success) {border:1px solid CanvasText}
+    body.login.brendy-access .language-switcher :is(select,button,input):focus-visible {outline-color:Highlight}
+}

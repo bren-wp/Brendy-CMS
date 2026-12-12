@@ -61,7 +61,9 @@ function brendy_install_mark_uri() {
     return is_string( $svg ) && '' !== $svg ? 'data:image/svg+xml;base64,' . base64_encode( $svg ) : '';
 }
 /** Shared installation shell. No scripts, remote assets, or dependency on an installed database. */
-function brendy_install_header( $title ) {
+function brendy_install_header( $title, $status = 200 ) {
+    // Commit the response status before emitting the potentially unbuffered HTML.
+    http_response_code( $status );
     header( 'Content-Type: text/html; charset=utf-8' );
     header( 'Referrer-Policy: no-referrer' );
     $mark = brendy_install_mark_uri();
@@ -78,6 +80,13 @@ function brendy_install_header( $title ) {
 :root{color-scheme:light;--ink:#12243a;--accent:#087c80;--muted:#526477;--line:#cbd8e2}
 *{box-sizing:border-box}body{margin:0;background:#f3f6f9;color:var(--ink);font:16px/1.6 system-ui,sans-serif;overflow-wrap:anywhere}a{color:#05686c;text-underline-offset:3px}a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #7665a9;outline-offset:3px}
 .b-install{width:min(100% - 32px,780px);margin:32px auto}.b-install-brand{display:flex;align-items:center;gap:12px;margin-bottom:24px}.b-install-mark{display:grid;place-items:center;width:48px;height:48px;flex:none;border-radius:12px;background:var(--ink);color:white;font-size:30px;font-weight:800}.b-install-mark img{display:block;width:48px;height:48px}.b-install-word{font-size:25px;font-weight:750;line-height:1.15;letter-spacing:-.8px}.b-install-sub{display:block;color:var(--muted);font-size:12px;letter-spacing:1px}.b-install-main{background:white;border:1px solid var(--line);border-radius:16px;padding:clamp(16px,4vw,36px)}h1{font-size:clamp(23px,4vw,31px);line-height:1.2;margin:0 0 16px}h2{font-size:20px;line-height:1.3}p{margin:0 0 16px}ol{padding-inline-start:24px}table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{text-align:start;vertical-align:top;padding:12px 0;border-bottom:1px solid #edf1f4}th{width:33%;padding-inline-end:18px}td p,.description{font-size:13px;color:var(--muted);margin:7px 0 0}label{cursor:pointer}input:not([type=checkbox]):not([type=radio]):not([type=submit]),textarea,select{width:100%;max-width:100%;border:1px solid #aebdca;border-radius:7px;background:white;color:var(--ink);font:inherit;padding:10px 12px}input[type=checkbox],input[type=radio]{accent-color:var(--accent);margin-inline-end:6px}fieldset{border:0;padding:0;margin:0;min-width:0}textarea{font:13px/1.5 monospace;resize:vertical}code{overflow-wrap:anywhere}.step{margin:22px 0 0}.button,input[type=submit],button{display:inline-block;background:var(--accent);color:white;border:0;border-radius:7px;text-decoration:none;padding:10px 17px;font:600 15px/1.5 system-ui,sans-serif;cursor:pointer}.message{border-inline-start:4px solid #b45309;background:#fff7ed;padding:12px}.b-install-footer{padding:18px 0;color:var(--muted);font-size:13px}.screen-reader-text{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.b-install-hint{font-size:13px;color:var(--muted)}@media(max-width:600px){.b-install{margin:16px auto;width:calc(100% - 24px)}table,tbody,tr,th,td{display:block;width:100%}th{border:0;padding-bottom:4px}td{padding-top:0;padding-bottom:16px}.b-install-word{font-size:23px}}
+:root{color-scheme:dark;--ink:#e7f0f8;--accent:#00cfc3;--muted:#a9bfce;--line:#355368}
+body{background:#0b1724}a{color:#68e0d5}.b-install-main{background:#102333}
+th,td{border-color:var(--line)}
+input:not([type=checkbox]):not([type=radio]):not([type=submit]),textarea,select{background:#0d1d2b;color:var(--ink);border-color:var(--line);min-height:44px}
+.button,input[type=submit],button{color:#082129;min-height:44px}
+.message{background:#42282e;color:#ffd2d2;border-color:#995b64}
+a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline-color:#68e0d5}
 </style>
 </head>
 <body><div class="b-install"><header class="b-install-brand"><span class="b-install-mark" aria-hidden="true"><?php if ( $mark ) { ?><img src="<?php echo esc_attr( $mark ); ?>" alt="" width="48" height="48"><?php } else { echo 'B'; } ?></span><div><div class="b-install-word">Brendy:CMS</div><span class="b-install-sub">BY BRENDIGO</span></div></header><main class="b-install-main">
@@ -92,8 +101,7 @@ function brendy_install_local_language( $language, array $installed ) {
 }
 
 /** Finish an early installer response without loading compatibility assets. */
-function brendy_install_finish( $html, $status = 200 ) {
-    http_response_code( $status );
+function brendy_install_finish( $html ) {
     echo $html;
     brendy_install_footer();
     exit;
@@ -212,6 +220,13 @@ function brendy_install_site_request_status( $method, array $get, array $request
     if ( isset( $post['blog_public'] ) && ! in_array( $post['blog_public'], array( '0', '1' ), true ) ) { return 400; }
     return 200;
 }
+/** Fixed, local retry page; do not reflect submitted credentials or rely on browser history. */
+function brendy_install_site_error( $message, $status ) {
+    $language = $_REQUEST['language'] ?? '';
+    $language = is_string( $language ) && preg_match( '/^[a-zA-Z0-9_@-]{1,32}$/D', $language ) ? $language : 'hr';
+    brendy_install_header( 'Provjerite podatke za instalaciju', $status );
+    brendy_install_finish( '<h1>Provjerite podatke za instalaciju</h1><p class="message" role="alert">' . esc_html( $message ) . '</p><p>Ponovno otvorite obrazac i unesite podatke. Radi sigurnosti prethodno unesena lozinka nije prenesena.</p><p class="step"><a class="button" href="' . esc_attr( 'install.php?step=1&language=' . rawurlencode( $language ) ) . '">Povratak na instalaciju</a></p>' );
+}
 function brendy_install_site_request_guard() {
     if ( ! wp_installing() || ! brendy_install_site_script( $_SERVER['SCRIPT_FILENAME'] ?? '', ABSPATH ) ) { return; }
     nocache_headers();
@@ -224,7 +239,7 @@ function brendy_install_site_request_guard() {
             $error = brendy_install_site_input_error( $_POST );
             if ( '' !== $error ) {
                 header( 'X-Brendy-Install-Validation: rejected' );
-                wp_die( esc_html( $error ), 'Brendy:CMS', array( 'response' => 400, 'back_link' => true ) );
+                brendy_install_site_error( $error, 400 );
             }
         }
         brendy_install_native_prepare();
@@ -233,7 +248,7 @@ function brendy_install_site_request_guard() {
     if ( 405 === $status ) { header( 'Allow: POST' ); }
     // A fixed response header identifies this early guard in staging; no user input.
     header( 'X-Brendy-Install-Validation: rejected' );
-    wp_die( 'Neispravan zahtjev za instalaciju. Vratite se na obrazac i pokušajte ponovno.', 'Brendy:CMS', array( 'response' => $status, 'back_link' => true ) );
+    brendy_install_site_error( 'Neispravan zahtjev za instalaciju. Vratite se na obrazac i pokušajte ponovno.', $status );
 }
 
 
@@ -264,7 +279,9 @@ function brendy_install_native_label( $translated, $original, $domain ) {
         'Username' => 'Korisničko ime',
         'Password' => 'Lozinka administratora',
         'Repeat Password' => 'Ponovite lozinku',
-        'Your Email' => 'E-adresa administratora',
+        'Your Email' => 'E-adresa administratora (obvezno)',
+        'Double-check your email address before continuing.' => 'Unesite aktivnu e-adresu za oporavak lozinke i važne obavijesti. Provjerite adresu prije nastavka.',
+        'Search engine visibility' => 'Vidljivost u tražilicama',
         'Install WordPress' => 'Instaliraj Brendy:CMS',
         'Already Installed' => 'Instalacija već postoji',
         'You appear to have already installed WordPress. To reinstall please clear your old database tables first.' => 'Brendy:CMS je već instaliran. Nemojte brisati postojeće podatke. Prije promjena izradite sigurnosnu kopiju i provjerite konfiguraciju s administratorom hostinga.',
@@ -278,7 +295,7 @@ function brendy_install_native_head() {
     $mark = brendy_install_mark_uri();
     $icon = $mark ? '<link rel="icon" type="image/svg+xml" href="' . esc_attr( $mark ) . '">' : '';
     $logo = $mark ? 'background-image:url("' . $mark . '")!important;' : 'background-image:none!important;';
-    return $icon . '<style id="brendy-site-install-style">html{background:#f3f6f9;margin:0}body{box-sizing:border-box;width:min(780px,calc(100% - 32px));max-width:none;margin:32px auto;padding:clamp(16px,4vw,36px);border:1px solid #cbd8e2;border-radius:16px;box-shadow:none;background:white;color:#12243a;font:16px/1.6 system-ui,sans-serif;overflow-wrap:anywhere;--wp-admin-theme-color:#087c80}#logo{display:flex;align-items:center;width:auto;height:auto;min-height:48px;margin:0 0 24px;padding:0 0 0 60px;' . $logo . 'background-repeat:no-repeat;background-size:48px 48px;background-position:left center;text-indent:0;text-align:left;overflow:visible;font-size:25px;font-weight:750;color:#12243a}h1,h2{color:#12243a;font-weight:650}p,li,th,td{font-size:15px}.form-table{width:100%;table-layout:fixed}.form-table th{width:33%}.form-table td{min-width:0}.form-table input{box-sizing:border-box;max-width:100%;border-radius:7px}.wp-pwd{flex-wrap:wrap}.form-table .password-input-wrapper{min-width:0}#pass-strength-result{box-sizing:border-box;max-width:100%}.brendy-install-credit{margin-top:24px;padding-top:16px;border-top:1px solid #cbd8e2;color:#526477;font-size:13px}@media(max-width:600px){body{width:calc(100% - 24px);margin:16px auto}table,tbody,tr,th,td{display:block;width:100%!important;box-sizing:border-box}.form-table th,.form-table td{padding:6px 0}.form-table .hide-if-js{display:none}.no-js .form-table .hide-if-js{display:block}}</style>';
+    return $icon . '<style id="brendy-site-install-style">html{background:#f3f6f9;margin:0}body{box-sizing:border-box;width:min(780px,calc(100% - 32px));max-width:none;margin:32px auto;padding:clamp(16px,4vw,36px);border:1px solid #cbd8e2;border-radius:16px;box-shadow:none;background:white;color:#12243a;font:16px/1.6 system-ui,sans-serif;overflow-wrap:anywhere;--wp-admin-theme-color:#087c80}#logo{display:flex;align-items:center;width:auto;height:auto;min-height:48px;margin:0 0 24px;padding:0 0 0 60px;' . $logo . 'background-repeat:no-repeat;background-size:48px 48px;background-position:left center;text-indent:0;text-align:left;overflow:visible;font-size:25px;font-weight:750;color:#12243a}h1,h2{color:#12243a;font-weight:650}p,li,th,td{font-size:15px}a{color:#05686c;text-underline-offset:3px}h1{font-size:clamp(23px,4vw,31px);line-height:1.2}h2{font-size:20px;line-height:1.3}.form-table{width:100%;table-layout:fixed;border-collapse:collapse}.form-table th{width:33%;text-align:start;vertical-align:top;padding:12px 18px 12px 0}.form-table td{min-width:0;vertical-align:top;padding:12px 0}.form-table p{font-size:13px;color:#526477;margin:7px 0 0}.form-table input{box-sizing:border-box;max-width:100%;border-radius:7px}.form-table input[type=text],.form-table input[type=email],.form-table input[type=password],.form-table select{width:100%;min-height:44px;padding:10px 12px;border:1px solid #aebdca;background:#fff;color:#12243a;font:inherit;margin:0}.form-table input[type=checkbox],.form-table input[type=radio]{accent-color:#087c80;margin-inline-end:6px;vertical-align:middle}.form-table fieldset{border:0;padding:0;margin:0;min-width:0}.screen-reader-text{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:-1px;padding:0;border:0}.form-table .wp-pwd{display:flex;align-items:flex-start;gap:6px;flex-wrap:wrap}.form-table .password-input-wrapper{flex:1 1 200px;min-width:0;width:100%}#pass-strength-result{box-sizing:border-box;width:100%;max-width:100%;margin-top:4px;padding:4px 8px;text-align:center;border-radius:4px;font-size:13px}#pass-strength-result:empty{padding:0;margin:0}#pass-strength-result.strong{background:#e5f5ee;color:#17633e}#pass-strength-result.good{background:#edf5e6;color:#415c24}#pass-strength-result.bad,#pass-strength-result.short{background:#fff0eb;color:#992b20}.caps-warning{display:none;font-size:13px;color:#526477;line-height:1.4;margin-top:6px}.caps-warning .caps-icon{display:inline-flex;vertical-align:middle;align-items:center;width:18px;height:20px;margin-inline-end:6px}.caps-warning .caps-icon svg{display:block;width:18px;height:20px;max-width:100%;max-height:100%}.caps-warning-text{vertical-align:middle}.hide-if-no-js,.button.wp-hide-pw.user-new-password-toggle.hide-if-no-js{display:none}.button,input[type=submit],button{box-sizing:border-box;border:1px solid #087c80;border-radius:7px;background:#087c80;color:#fff;padding:10px 17px;min-height:44px;font:600 15px/1.4 system-ui,sans-serif;cursor:pointer;text-decoration:none;max-width:100%;white-space:normal}.button.wp-hide-pw{background:#fff;color:#05686c;border-color:#aebdca;padding:8px 12px;position:static}.button:disabled,input[type=submit]:disabled,button:disabled{opacity:.55;cursor:not-allowed}a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #7665a9;outline-offset:3px}.message{border-inline-start:4px solid #b45309;background:#fff7ed;padding:12px}.step{margin:22px 0 0;text-align:start}.brendy-install-credit{margin-top:24px;padding-top:16px;border-top:1px solid #cbd8e2;color:#526477;font-size:13px}@media(max-width:782px){body{width:calc(100% - 24px);margin:16px auto}.form-table,.form-table tbody,.form-table tr,.form-table th,.form-table td{display:block;width:100%!important;box-sizing:border-box}.form-table th{padding:12px 0 4px}.form-table td{padding:0 0 12px}.form-table .password-input-wrapper{flex-basis:100%}.form-table .wp-pwd #pass1{padding:10px 12px}.form-table .hide-if-js{display:none}.no-js .form-table .hide-if-js{display:block}}@media(forced-colors:active){a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline-color:Highlight}}html{background:#0b1724;color-scheme:dark}body{background:#102333;color:#e7f0f8;border-color:#355368}#logo,h1,h2{color:#e7f0f8}a{color:#68e0d5}.form-table p,.caps-warning,.brendy-install-credit{color:#a9bfce}.form-table input[type=text],.form-table input[type=email],.form-table input[type=password],.form-table select{background:#0d1d2b;color:#e7f0f8;border-color:#355368}.button,input[type=submit],button{background:#00cfc3;color:#082129;border-color:#00cfc3}.button.wp-hide-pw{background:#142c3d;color:#68e0d5;border-color:#355368}.message{background:#42282e;color:#ffd2d2;border-color:#995b64}.brendy-install-credit{border-color:#355368}a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline-color:#68e0d5}@media(forced-colors:active){a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline-color:Highlight}}</style>';
 }
 function brendy_install_native_style_tag( $tag, $handle ) {
     return 'install' === $handle ? $tag . brendy_install_native_head() : $tag;
@@ -409,8 +426,8 @@ function brendy_install_configure_database( $language ) {
         brendy_install_finish( '<h1>Ručno spremanje konfiguracije</h1><p>Spremite sljedeći sadržaj u konfiguracijsku datoteku na poslužitelju. Nemojte ga dijeliti.</p><label for="configuration-text">Konfiguracija baze</label><textarea autocomplete="off" spellcheck="false" id="configuration-text" readonly rows="15">' . esc_html( implode( '', $config ) ) . '</textarea><p class="step"><a class="button" href="' . esc_attr( $install ) . '">Pokreni instalaciju</a></p>' );
     }
     $written = brendy_install_write_config( $directory . '/wp-config.php', $config );
-    brendy_install_header( 'Postavljanje baze podataka' );
-    if ( ! $written ) { brendy_install_finish( '<h1>Konfiguracija nije spremljena</h1><p>Provjerite dozvole mape i postoji li već konfiguracija. Postojeća datoteka nije prepisana.</p>', 409 ); }
+    brendy_install_header( 'Postavljanje baze podataka', $written ? 200 : 409 );
+    if ( ! $written ) { brendy_install_finish( '<h1>Konfiguracija nije spremljena</h1><p>Provjerite dozvole mape i postoji li već konfiguracija. Postojeća datoteka nije prepisana.</p>' ); }
     brendy_install_finish( '<h1>Veza s bazom uspostavljena</h1><p>Konfiguracija je sigurno spremljena.</p><p class="step"><a class="button" href="' . esc_attr( $install ) . '">Pokreni instalaciju</a></p>' );
 }
 /** Brendy database setup presentation, separate from the byte-identical upstream controller. */
