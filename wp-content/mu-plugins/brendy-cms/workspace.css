@@ -116,3 +116,21 @@ body.b-app .b-table td {overflow-wrap:anywhere}
     body.b-app .b-main :is(a,button,input,select,textarea,[contenteditable]):focus-visible,
     body.b-app .b-top :is(a,button):focus-visible {outline-color:Highlight}
 }
+
+/* Brendy:Shop shares the workspace design tokens; state remains explicit text. */
+body.b-app .b-shop-state {
+    display:flex;align-items:center;gap:10px;
+    padding:12px 16px;border:1px solid var(--line);
+    border-radius:calc(var(--radius) - 6px);
+    color:var(--ink);background:var(--bg);font-weight:650;
+    overflow-wrap:anywhere;
+}
+body.b-app .b-shop-state::before {
+    content:"";width:10px;height:10px;border-radius:50%;
+    background:currentColor;flex:none;
+}
+body.b-app .b-shop-state-active {color:var(--accent-dark);background:#eff9f7;border-color:#9bc9c7}
+body.b-app .b-shop-state-unavailable {color:#852d25;background:#fff3f1;border-color:#d5a39d}
+@media (forced-colors:active) {
+    body.b-app .b-shop-state {border-color:CanvasText}
+}
