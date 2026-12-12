@@ -17,6 +17,7 @@ def main():
     p.add_argument('--commerce-sha256',help='Expected SHA-256 from official release metadata.')
     p.add_argument('--original-plugins',type=pathlib.Path,help='Verified test-only original plugin report.')
     p.add_argument('--sibeling-zip',type=pathlib.Path,help='Pinned original Sibeling theme ZIP for inactive installation acceptance only.')
+    p.add_argument('--screenshots',type=pathlib.Path,help='New directory for actual disposable browser screenshots; not reference acceptance.')
     a=p.parse_args()
     if bool(a.commerce_zip)!=bool(a.commerce_sha256): p.error('Commerce ZIP and SHA-256 must be supplied together.')
     if sum(value is not None for value in (a.package, a.source, a.candidate)) != 1: p.error('Odaberite točno jedan izvor: RC3 ZIP, --source ili --candidate.')
@@ -28,6 +29,12 @@ def main():
     with socket.socket() as sock:
         sock.bind(('127.0.0.1',0));port=sock.getsockname()[1]
     project='brendyqa'+secrets.token_hex(7);env=dict(os.environ,BRENDY_QA_PORT=str(port),BRENDY_QA_DB_PASSWORD='  '+secrets.token_hex(24)+'  ',BRENDY_QA_ROOT_PASSWORD=secrets.token_hex(24),BRENDY_QA_URL=f'http://127.0.0.1:{port}/',BRENDY_QA_DISPOSABLE='1')
+    env.pop('BRENDY_QA_SCREENSHOTS',None)
+    if a.screenshots is not None:
+        output=a.screenshots.absolute()
+        if output.exists() or output.is_symlink(): p.error('Screenshot destination must be a new directory.')
+        output.mkdir(mode=0o700)
+        env['BRENDY_QA_SCREENSHOTS']=str(output.resolve(strict=True))
     with tempfile.TemporaryDirectory(prefix='brendy-real-') as tmp:
         root=pathlib.Path(tmp);site=root/'site'
         for f in ('Dockerfile','compose.yaml','start.sh','mail-capture.php'):shutil.copy2(HERE/'staging'/f,root/f)
