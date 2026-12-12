@@ -21,6 +21,9 @@
 - CI #137 potvrdio je standardne native classic/child/block teme, originalne opcionalne dodatke i instalacijski kandidat bez privatne Sibeling ovisnosti.
 - Dodani stvarni HPOS i djelomični ručni refund testovi s neovisnim čitanjem redaka narudžbe i povrata, iznosa, količine i očuvanih zaliha nakon ponovne aktivacije trgovine. Novi testovi čekaju CI verifikaciju; nema stvarne naplate ni povrata preko vanjskog gatewaya.
 
+- CI #138 potvrdio je HPOS i očuvanje djelomičnog povrata nakon ponovne aktivacije trgovine.
+- Poboljšana pristupačnost mobilne Brendy navigacije: fokus aktivne stavke, povrat fokusa tipkom Escape, skrivanje zatvorenog izbornika iz slijeda tipkovnice i reset pri promjeni širine. Zadržani izvorni linkovi, ovlasti i desktop navigacija; dodani stvarni browser regresijski testovi.
+
 Ovo nije objava izdanja. Potpuna verifikacija službene jezgre, stvarna kompatibilnost tema/dodataka, sigurnosni audit, multisite i oporavak ostaju otvoreni. Kandidat nije produkcijsko izdanje.
 
 ## 2.0.2 — postojeća razvojna distribucija

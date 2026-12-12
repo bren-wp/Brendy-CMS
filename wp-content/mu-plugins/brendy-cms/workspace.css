@@ -70,3 +70,18 @@ body.b-app .b-top-context strong {color:var(--ink);font-weight:750;letter-spacin
     body.b-app .b-top > .b-top-context > span {display:block;color:var(--muted)}
     body.b-app .b-top > .b-button {grid-column:1/-1;justify-self:start}
 }
+
+/* Mobile navigation is a disclosure, not a hidden off-screen tab sequence.
+   Keep the desktop navigation visible and all original links and actions intact. */
+@media(max-width:760px){
+    body.b-app .b-sidebar {visibility:hidden}
+    body.b-app .b-sidebar.is-open {visibility:visible}
+    body.b-app .b-menu {min-height:44px;min-width:44px;font-weight:650;color:var(--ink)}
+}
+body.b-app .b-sidebar :is(a,button):focus-visible {
+    outline:2px solid #86e3d8;
+    outline-offset:-3px;
+}
+@media(forced-colors:active){
+    body.b-app .b-sidebar :is(a,button):focus-visible {outline-color:Highlight}
+}
