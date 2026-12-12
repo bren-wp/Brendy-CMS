@@ -75,5 +75,23 @@ with sync_playwright() as pw:
  menu_page.set_viewport_size({'width':390,'height':844})
  check(not menu_page.locator('#b-navigation a').is_visible(),'desktop resize resets mobile disclosure')
  menu_page.close()
+ # Verify actual workspace CSS controls at narrow widths and high contrast.
+ controls=browser.new_page(viewport={'width':320,'height':844})
+ controls.set_content('<body class="b-app"><div class="b-body"><main class="b-main"><section class="b-panel"><label class="b-field">Potvrda<input type="checkbox" name="confirm"></label><label class="b-field">Odabir<input type="radio" name="choice"></label><label class="b-field">Naziv<input type="text" name="title"></label><label class="b-field">Datoteka<input type="file" name="archive"></label><div class="b-toolbar"><button type="button">Formatiranje</button></div><div class="b-actions"><button class="b-button">Spremi promjene</button></div></section></main></div></body>')
+ controls.add_style_tag(content=(r/'workspace.css').read_text())
+ for width in (320,390,768,1280):
+  controls.set_viewport_size({'width':width,'height':844})
+  check(controls.evaluate("document.documentElement.scrollWidth <= innerWidth+1"),'workspace controls fit '+str(width))
+  for selector in ('input[type=checkbox]','input[type=radio]'):
+   check(controls.locator(selector).evaluate("(e)=>e.getBoundingClientRect().width===20&&e.getBoundingClientRect().height===20"),'native choice geometry '+selector+' '+str(width))
+  controls.locator('input[type=checkbox]').focus()
+  controls.keyboard.press('Tab')
+  check(controls.locator('input[type=radio]').evaluate("(e)=>e===document.activeElement&&e.matches(':focus-visible')&&getComputedStyle(e).outlineColor==='rgb(5, 99, 103)'&&parseFloat(getComputedStyle(e).outlineWidth)>=3"),'workspace keyboard focus '+str(width))
+  if width<=760:
+   check(controls.locator('.b-button').evaluate("(e)=>e.getBoundingClientRect().height>=44"),'mobile primary touch target '+str(width))
+   check(controls.locator('.b-toolbar button').evaluate("(e)=>e.getBoundingClientRect().height>=44"),'mobile editor touch target '+str(width))
+ controls.emulate_media(forced_colors='active')
+ check(controls.locator('input[type=radio]').evaluate("(e)=>getComputedStyle(e).outlineStyle==='solid'&&parseFloat(getComputedStyle(e).outlineWidth)>=3"),'forced colors retains keyboard outline')
+ controls.close()
  browser.close()
  print('TOTAL',n)

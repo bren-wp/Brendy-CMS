@@ -32,15 +32,20 @@ def build(root, output, manifest, bundled=None):
     output.mkdir(parents=True, exist_ok=True)
     package = output / f"Brendy-CMS-{version}-development-hr.zip"
     checksum = package.with_suffix(".zip.sha256")
-    if package.exists() or checksum.exists():
-        raise FileExistsError("Refusing to overwrite an existing candidate")
+    metadata = output / "distribution-manifest.json"
+    sums = output / "SHA256SUMS.txt"
+    for path in (package, checksum, metadata, sums):
+        if path.exists() or path.is_symlink():
+            raise FileExistsError("Refusing to overwrite an existing candidate")
     bundled = bundled or {}
     included = {name: value for name, value in candidate_members(manifest, bundled).items() if name not in EXCLUDED}
     required = {"index.php", "wp-admin/install.php", "wp-includes/version.php", "license.txt", "wp-content/mu-plugins/brendy-cms.php"}
     if not required <= included.keys():
         raise ValueError("Incomplete installation package")
+    created = []
     try:
         with zipfile.ZipFile(package, "x", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
+            created.append(package)
             for name, want in sorted(included.items()):
                 parts = name.split("/")
                 if any(part in {"", ".", ".."} for part in parts) or "\\" in name or ":" in name:
@@ -71,11 +76,31 @@ def build(root, output, manifest, bundled=None):
             for name, want in included.items():
                 if digest(archive.read(name)) != want:
                     raise ValueError(f"ZIP entry checksum mismatch: {name}")
+        package_hash = digest(package.read_bytes())
         with checksum.open("x", encoding="ascii") as file:
-            file.write(f"{digest(package.read_bytes())}  {package.name}\n")
+            created.append(checksum)
+            file.write(f"{package_hash}  {package.name}\n")
+        release_manifest = {
+            "schema": 1,
+            "version": version,
+            "channel": "development",
+            "package_type": "FULL",
+            "filename": package.name,
+            "sha256": package_hash,
+            "size_bytes": package.stat().st_size,
+            "file_count": len(included),
+            "files": included,
+        }
+        with metadata.open("x", encoding="utf-8", newline="\n") as file:
+            created.append(metadata)
+            file.write(json.dumps(release_manifest, ensure_ascii=False, sort_keys=True, indent=2) + "\n")
+        with sums.open("x", encoding="ascii") as file:
+            created.append(sums)
+            file.write(f"{package_hash}  {package.name}\n")
+            file.write(f"{digest(metadata.read_bytes())}  {metadata.name}\n")
     except Exception:
-        package.unlink(missing_ok=True)
-        checksum.unlink(missing_ok=True)
+        for path in reversed(created):
+            path.unlink(missing_ok=True)
         raise
     print(f"Verified development candidate: {package} ({len(included)} files)")
     print(checksum.read_text(encoding="ascii").strip())

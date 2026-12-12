@@ -85,3 +85,34 @@ body.b-app .b-sidebar :is(a,button):focus-visible {
 @media(forced-colors:active){
     body.b-app .b-sidebar :is(a,button):focus-visible {outline-color:Highlight}
 }
+
+/* Accessible workspace controls, preserving all native form semantics and actions. */
+body.b-app .b-main :is(a,button,input,select,textarea,[contenteditable]):focus-visible,
+body.b-app .b-top :is(a,button):focus-visible {
+    outline:3px solid var(--accent-dark);
+    outline-offset:3px;
+}
+body.b-app .b-field input:is([type=checkbox],[type=radio]) {
+    width:20px;
+    height:20px;
+    padding:0;
+    margin:4px 0;
+    accent-color:var(--accent-dark);
+}
+body.b-app .b-field input[type=file] {
+    min-width:0;
+    max-width:100%;
+}
+body.b-app .b-toolbar button {min-height:32px;max-width:100%;overflow-wrap:anywhere}
+body.b-app .b-tablewrap {overscroll-behavior-inline:contain}
+body.b-app .b-table td {overflow-wrap:anywhere}
+@media (max-width:760px) {
+    body.b-app .b-main .b-button,
+    body.b-app .b-toolbar button {min-height:44px}
+    body.b-app .b-field :is(input,textarea,select) {font-size:16px}
+    body.b-app .b-field input:is([type=checkbox],[type=radio]) {min-height:20px}
+}
+@media (forced-colors:active) {
+    body.b-app .b-main :is(a,button,input,select,textarea,[contenteditable]):focus-visible,
+    body.b-app .b-top :is(a,button):focus-visible {outline-color:Highlight}
+}

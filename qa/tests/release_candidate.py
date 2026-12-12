@@ -2,6 +2,7 @@
 """Exercise installation packaging without using the production distribution."""
 import hashlib
 import importlib.util
+import json
 import pathlib
 import subprocess
 import tempfile
@@ -11,6 +12,8 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).parents[1]))
 from candidate_install import extract_candidate
+from distribution_evidence import evidence
+from prepare_prerelease import prepare
 from commerce_distribution import commerce_files
 from source_layout import verified_snapshot
 
@@ -52,6 +55,86 @@ class CandidateTests(unittest.TestCase):
             self.assertEqual(set(archive.namelist()), set(self.manifest["files"]) - {"BRENDY-VERIFIKACIJA.md"})
             self.assertIsNone(archive.testzip())
         self.assertEqual(package.with_suffix(".zip.sha256").read_text().split()[0], hashlib.sha256(package.read_bytes()).hexdigest())
+
+    def test_release_metadata_matches_exact_candidate(self):
+        package = CANDIDATE.build(self.root, self.output, self.manifest)
+        other = CANDIDATE.build(self.root, self.base / "other", self.manifest)
+        metadata = self.output / "distribution-manifest.json"
+        sums = self.output / "SHA256SUMS.txt"
+        info = json.loads(metadata.read_text(encoding="utf-8"))
+        self.assertEqual(info["version"], "2.0.2")
+        self.assertEqual(info["channel"], "development")
+        self.assertEqual(info["package_type"], "FULL")
+        self.assertEqual(info["filename"], package.name)
+        self.assertEqual(info["size_bytes"], package.stat().st_size)
+        self.assertEqual(info["sha256"], hashlib.sha256(package.read_bytes()).hexdigest())
+        with zipfile.ZipFile(package) as archive:
+            self.assertEqual(info["file_count"], len(archive.namelist()))
+            self.assertEqual(info["files"], {name: hashlib.sha256(archive.read(name)).hexdigest() for name in archive.namelist()})
+        self.assertEqual(sums.read_text(encoding="ascii").splitlines(), [
+            f"{info['sha256']}  {package.name}",
+            f"{hashlib.sha256(metadata.read_bytes()).hexdigest()}  {metadata.name}",
+        ])
+        self.assertEqual(metadata.read_bytes(), (other.parent / metadata.name).read_bytes())
+        self.assertEqual(sums.read_bytes(), (other.parent / sums.name).read_bytes())
+        subprocess.run(["sha256sum", "--check", sums.name], cwd=self.output, check=True)
+
+    def test_distribution_evidence_binds_all_four_files(self):
+        package = CANDIDATE.build(self.root, self.output, self.manifest)
+        other = CANDIDATE.build(self.root, self.base / "other", self.manifest)
+        verified = evidence(self.output)
+        self.assertRegex(verified, r"^[0-9a-f]{64}$")
+        self.assertEqual(verified, evidence(other.parent))
+        for path in self.output.iterdir():
+            original = path.read_bytes()
+            try:
+                path.write_bytes(original + b"\n")
+                with self.assertRaises((ValueError, KeyError)):
+                    evidence(self.output)
+            finally:
+                path.write_bytes(original)
+        self.assertEqual(verified, evidence(self.output))
+        (self.output / "unexpected.txt").write_text("extra")
+        with self.assertRaises(ValueError):
+            evidence(self.output)
+
+    def test_distribution_evidence_rejects_symlink(self):
+        package = CANDIDATE.build(self.root, self.output, self.manifest)
+        sidecar = package.with_suffix(".zip.sha256")
+        external = self.base / "external"
+        sidecar.rename(external)
+        sidecar.symlink_to(external)
+        with self.assertRaises(ValueError):
+            evidence(self.output)
+
+    def test_prerelease_assets_bind_verified_distribution(self):
+        package = CANDIDATE.build(self.root, self.output, self.manifest)
+        changelog = self.base / "CHANGELOG.md"
+        changelog.write_text("test changelog", encoding="utf-8")
+        destination = self.base / "release"
+        tag = prepare(self.output, destination, changelog, evidence(self.output), "a" * 40, "147")
+        self.assertEqual(tag, "v2.0.2-rc.147")
+        self.assertEqual((destination / package.name).read_bytes(), package.read_bytes())
+        self.assertEqual((destination / "SHA256SUMS.txt").read_bytes(), (self.output / "SHA256SUMS.txt").read_bytes())
+        self.assertIn("nije stabilno", (destination / "RELEASE-NOTES.md").read_text(encoding="utf-8"))
+        self.assertIn("Ne raspakiravati FULL ZIP", (destination / "NADOGRADNJA.md").read_text(encoding="utf-8"))
+        self.assertEqual(len(list(destination.iterdir())), 9)
+        subprocess.run(["sha256sum", "--check", "RELEASE-SHA256SUMS.txt"], cwd=destination, check=True)
+        with self.assertRaises(FileExistsError):
+            prepare(self.output, destination, changelog, evidence(self.output), "a" * 40, "147")
+        rejected = self.base / "rejected-release"
+        with self.assertRaises(ValueError):
+            prepare(self.output, rejected, changelog, "0" * 64, "a" * 40, "147")
+        self.assertFalse(rejected.exists())
+
+    def test_existing_release_metadata_is_never_overwritten(self):
+        self.output.mkdir()
+        metadata = self.output / "distribution-manifest.json"
+        metadata.write_bytes(b"existing")
+        with self.assertRaises(FileExistsError):
+            CANDIDATE.build(self.root, self.output, self.manifest)
+        self.assertEqual(metadata.read_bytes(), b"existing")
+        self.assertEqual(list(self.output.iterdir()), [metadata])
 
     def test_modified_input_rejected(self):
         (self.root / "index.php").write_bytes(b"tampered")
