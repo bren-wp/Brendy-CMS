@@ -2,6 +2,8 @@
 
 ## Neobjavljeno — cilj v2.0.3
 
+- CI #146: stvarni staging scenariji i Local QA prošli su; GitHub Actions kvota za artefakte blokirala je prijenos. Staging i neovisni finalni build sada razmjenjuju SHA-256 dokaz kompletnog skupa četiriju distribucijskih datoteka, uključujući ZIP, oba kontrolna zapisa i manifest. Staging provjerava isti dokaz prije i nakon testiranja; finalni posao obvezno uspoređuje dokaz, bez dvostrukog pohranjivanja artefakata. Dodane negativne regresije. GitHub Release ostaje zaseban obvezni korak, a novi CI tek treba potvrditi izmjene.
+
 - Kandidat FULL dobiva deterministički distribucijski manifest s verzijom, veličinom, SHA-256 i popisom kontrolnih suma svih članova ZIP-a te standardni `SHA256SUMS.txt` za ZIP i manifest. Postojeći izlazi ne prepisuju se. Dodane regresijske provjere; novi CI tek treba potvrditi promjenu. To nije objava izdanja.
 
 - Uspostavljena neovisna provjera jezgre prema službenom hrvatskom WordPress ZIP-u iste verzije. Interni manifest ostaje zasebna provjera distribucijskog integriteta.

@@ -45,6 +45,8 @@ jobs:
     needs: source-integrity
     runs-on: ubuntu-24.04
     timeout-minutes: 35
+    outputs:
+      distribution-digest: ${{ steps.staging-evidence.outputs.digest }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -78,19 +80,20 @@ jobs:
       - name: Generate the installation candidate for real staging
         run: python3 qa/build-release-candidate.py . "$RUNNER_TEMP/brendy-staging-candidate" --commerce-zip "$BRENDY_QA_COMMERCE_ZIP" --commerce-sha256 "$BRENDY_QA_COMMERCE_SHA256"
       - name: Real isolated Apache and MariaDB acceptance from installation ZIP including commerce
+        id: staging-evidence
         shell: bash
         run: |
           set -euo pipefail
           shopt -s nullglob
-          packages=("$RUNNER_TEMP/brendy-staging-candidate"/*.zip)
+          candidate="$RUNNER_TEMP/brendy-staging-candidate"
+          packages=("$candidate"/*.zip)
           test "${#packages[@]}" -eq 1
+          before=$(python3 qa/distribution_evidence.py "$candidate")
           .venv/bin/python qa/run-real.py --candidate "${packages[0]}" --commerce-zip "$BRENDY_QA_COMMERCE_ZIP" --commerce-sha256 "$BRENDY_QA_COMMERCE_SHA256" --original-plugins "$RUNNER_TEMP/brendy-original-plugins.json"
-      - name: Retain the exact staging-tested distribution
-        uses: actions/upload-artifact@v4
-        with:
-          name: brendy-staging-tested-candidate
-          path: ${{ runner.temp }}/brendy-staging-candidate/*
-          if-no-files-found: error
+          after=$(python3 qa/distribution_evidence.py "$candidate")
+          test "$before" = "$after"
+          printf 'digest=%s\n' "$after" >> "$GITHUB_OUTPUT"
+          printf 'Verified staging distribution digest: %s\n' "$after"
 
   official-core-integrity:
     runs-on: ubuntu-24.04
@@ -112,6 +115,8 @@ jobs:
     needs: [source-integrity, local-qa, real-staging, official-core-integrity]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    outputs:
+      distribution-digest: ${{ steps.package-evidence.outputs.digest }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -130,19 +135,16 @@ jobs:
           printf 'BRENDY_QA_COMMERCE_ZIP=%s\nBRENDY_QA_COMMERCE_SHA256=%s\n' "$zip" "$digest" >> "$GITHUB_ENV"
       - name: Build and verify root-installable development candidate
         run: python3 qa/build-release-candidate.py . "$RUNNER_TEMP/brendy-final-dist" --commerce-zip "$BRENDY_QA_COMMERCE_ZIP" --commerce-sha256 "$BRENDY_QA_COMMERCE_SHA256"
-      - name: Download the exact candidate tested in staging
-        uses: actions/download-artifact@v4
-        with:
-          name: brendy-staging-tested-candidate
-          path: ${{ runner.temp }}/brendy-staging-tested
-      - name: Require byte-identical tested and final distribution
+      - name: Require cryptographically identical tested and final distribution
+        id: package-evidence
         shell: bash
+        env:
+          STAGING_DIGEST: ${{ needs.real-staging.outputs.distribution-digest }}
         run: |
           set -euo pipefail
-          diff -r --no-dereference "$RUNNER_TEMP/brendy-staging-tested" "$RUNNER_TEMP/brendy-final-dist"
-      - name: Retain verified candidate and SHA-256 for acceptance
-        uses: actions/upload-artifact@v4
-        with:
-          name: brendy-installation-candidate
-          path: ${{ runner.temp }}/brendy-final-dist/*
-          if-no-files-found: error
+          digest=$(python3 qa/distribution_evidence.py "$RUNNER_TEMP/brendy-final-dist")
+          [[ "$STAGING_DIGEST" =~ ^[0-9a-f]{64}$ ]]
+          test "$digest" = "$STAGING_DIGEST"
+          printf 'digest=%s\n' "$digest" >> "$GITHUB_OUTPUT"
+          printf 'Verified final distribution digest: %s\n' "$digest"
+          cat "$RUNNER_TEMP/brendy-final-dist/SHA256SUMS.txt"

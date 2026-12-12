@@ -12,6 +12,7 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).parents[1]))
 from candidate_install import extract_candidate
+from distribution_evidence import evidence
 from commerce_distribution import commerce_files
 from source_layout import verified_snapshot
 
@@ -76,6 +77,34 @@ class CandidateTests(unittest.TestCase):
         self.assertEqual(metadata.read_bytes(), (other.parent / metadata.name).read_bytes())
         self.assertEqual(sums.read_bytes(), (other.parent / sums.name).read_bytes())
         subprocess.run(["sha256sum", "--check", sums.name], cwd=self.output, check=True)
+
+    def test_distribution_evidence_binds_all_four_files(self):
+        package = CANDIDATE.build(self.root, self.output, self.manifest)
+        other = CANDIDATE.build(self.root, self.base / "other", self.manifest)
+        verified = evidence(self.output)
+        self.assertRegex(verified, r"^[0-9a-f]{64}$")
+        self.assertEqual(verified, evidence(other.parent))
+        for path in self.output.iterdir():
+            original = path.read_bytes()
+            try:
+                path.write_bytes(original + b"\n")
+                with self.assertRaises((ValueError, KeyError)):
+                    evidence(self.output)
+            finally:
+                path.write_bytes(original)
+        self.assertEqual(verified, evidence(self.output))
+        (self.output / "unexpected.txt").write_text("extra")
+        with self.assertRaises(ValueError):
+            evidence(self.output)
+
+    def test_distribution_evidence_rejects_symlink(self):
+        package = CANDIDATE.build(self.root, self.output, self.manifest)
+        sidecar = package.with_suffix(".zip.sha256")
+        external = self.base / "external"
+        sidecar.rename(external)
+        sidecar.symlink_to(external)
+        with self.assertRaises(ValueError):
+            evidence(self.output)
 
     def test_existing_release_metadata_is_never_overwritten(self):
         self.output.mkdir()
