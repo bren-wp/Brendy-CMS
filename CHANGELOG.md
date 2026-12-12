@@ -2,6 +2,8 @@
 
 ## Neobjavljeno — cilj v2.0.4
 
+- CI #188 uspješan: potvrđeno točno slanje i pohrana administratorske e-adrese u postavkama web-stranice i računu. Navigacija centra nadogradnji i studija prošla stvarne regresije. Prošireno snimanje na 32 prikaza, uključujući izvornu geometriju 1600 × 1000; neovisna usporedba šest odgovarajućih prikaza bez skaliranja uz eksplicitnu evidenciju svih nepokrivenih referenci. Novi commit tek treba proći CI. README povezuje aktualni stvarni artefakt, trajno umetanje još nije dovršeno.
+
 - CI #187 uspješan na HEAD-u 5b04d706: stvarna instalacija, prikaz administratorske e-adrese, tamni radni prostor i bočna navigacija. Dodana navigacija postojećih odjeljaka centra nadogradnji i vizualnog studija, pojednostavljene korisničke poruke, provjera prazne e-adrese, točnog slanja i pohrane e-adrese na računu i web-stranici. Za snimke se koristi hrvatski browser i neutralni naziv testne stranice. README povezuje aktualne stvarne snimke; neovisna usporedba svih 60 referenci i novi CI tek slijede.
 
 - Tamna paleta izvornog Brendy radnog prostora, instalacije i prijave; brendirani okvir kompatibilne administracije bez prebojivanja vanjskog sadržaja. Spriječeno skupljanje bočne navigacije i preklapanje podnožja. Jasna obvezna e-adresa administratora i dodatne stvarne regresije. Tehničke upute za kopije grupirane u napredni prikaz. Korisnički README pojednostavljen uz poveznicu na stvarne snimke CI #184. Nema izmjena jezgre ni funkcionalnih ugovora. Potrebna je nova staging i neovisna vizualna verifikacija.

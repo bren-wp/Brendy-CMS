@@ -9,7 +9,7 @@ import sys
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from visual_evidence import EXPECTED, verify
+from visual_evidence import EXPECTED, REFERENCE_SCREENS, compare_references, verify
 
 
 class VisualEvidenceTests(unittest.TestCase):
@@ -35,7 +35,7 @@ class VisualEvidenceTests(unittest.TestCase):
 
     def test_complete_inventory(self):
         receipt = self.verify()
-        self.assertEqual(receipt["screenshot_count"], 24)
+        self.assertEqual(receipt["screenshot_count"], 32)
         self.assertFalse(receipt["reference_comparison"])
         self.assertEqual(receipt["source_sha"], "a" * 40)
 
@@ -82,6 +82,32 @@ class VisualEvidenceTests(unittest.TestCase):
         path.write_text(path.read_text().replace('"kind":', '"kind":"spoof","kind":', 1))
         with self.assertRaises(ValueError):
             self.verify()
+
+    def test_reference_comparison_never_claims_uncaptured_states(self):
+        refs = self.root / "references"
+        refs.mkdir()
+        rows = []
+        for number in range(1, 61):
+            folder = refs / "01-fixture"
+            folder.mkdir(exist_ok=True)
+            file = folder / f"{number:02d}-fixture.png"
+            Image.new("RGB", (1600, 1000), (12, 70, 90)).save(file)
+            rows.append({"broj": number, "datoteka": f"01-fixture/{file.name}",
+                         "sha256": hashlib.sha256(file.read_bytes()).hexdigest()})
+        (refs / "manifest.json").write_text(json.dumps(rows), encoding="utf-8")
+        report = compare_references(self.root, refs)
+        self.assertEqual(report["compared"], len(REFERENCE_SCREENS))
+        self.assertEqual(report["exact_matches"], len(REFERENCE_SCREENS))
+        self.assertEqual(report["not_captured"], 60 - len(REFERENCE_SCREENS))
+        self.assertFalse(report["all_pixel_perfect"])
+        Image.new("RGB", (1600, 1000), (12, 70, 91)).save(self.root / "overview-1600x1000.png")
+        report = compare_references(self.root, refs)
+        self.assertEqual(report["exact_matches"], len(REFERENCE_SCREENS) - 1)
+        self.assertEqual(report["results"][4]["changed_pixels"], 1600000)
+        self.assertFalse(report["all_pixel_perfect"])
+        (refs / rows[0]["datoteka"]).write_bytes(b"tampered")
+        with self.assertRaises(ValueError):
+            compare_references(self.root, refs)
 
     def test_false_reference_claim(self):
         self.manifest["reference_comparison"] = True

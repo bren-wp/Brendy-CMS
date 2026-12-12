@@ -296,7 +296,7 @@ def run():
                 workspace(mod)
                 require(page.locator('#b-navigation .b-nav-group').count()==6,'all authorized navigation groups present '+mod)
                 require(page.locator('#b-navigation a[aria-current=page]').count()==1,'single active navigation destination '+mod)
-                for width,height in ((1280,800),(768,1024),(390,844)):
+                for width,height in ((1600,1000),(1280,800),(768,1024),(390,844)):
                     page.set_viewport_size({'width':width,'height':height})
                     require(page.locator('.b-top-context').is_visible() and 'Brendy:CMS' in page.locator('.b-top-context').inner_text(),'visible branded context '+mod+' '+str(width))
                     require(page.locator('.b-main h1').is_visible(),'visible workspace heading '+mod+' '+str(width))
@@ -321,7 +321,7 @@ def run():
                         capture_records.append({'file':name,'screen':mod,'width':width,'height':height,'sha256':hashlib.sha256(image).hexdigest()})
                 page.set_viewport_size({'width':1280,'height':800})
             if capture_dir is not None:
-                require(len(capture_records)==len(capture_modules)*3,'24 actual screenshots captured; reference comparison not performed')
+                require(len(capture_records)==len(capture_modules)*4,'32 actual screenshots captured for independent comparison')
                 with (capture_dir/'screenshots.json').open('x',encoding='utf-8') as target:
                     json.dump({'kind':'disposable-real-staging','reference_comparison':False,'screenshots':capture_records},target,indent=2)
             workspace('overview')

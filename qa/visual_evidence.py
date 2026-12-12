@@ -5,10 +5,10 @@ import hashlib
 import json
 from pathlib import Path
 import re
-from PIL import Image
+from PIL import Image, ImageChops
 
 SCREENS = ("overview", "studio", "pages", "posts", "media", "themes", "plugins", "shop")
-VIEWPORTS = ((1280, 800), (768, 1024), (390, 844))
+VIEWPORTS = ((1600, 1000), (1280, 800), (768, 1024), (390, 844))
 EXPECTED = {f"{screen}-{width}x{height}.png": (screen, width, height)
             for screen in SCREENS for width, height in VIEWPORTS}
 
@@ -71,6 +71,55 @@ def verify(directory, source_sha, distribution_digest):
             "manifest_sha256": hashlib.sha256(raw).hexdigest(), "reference_comparison": False}
 
 
+# Only comparable screen states are mapped. A studio overview is not the
+# full inline editor, and the optional shop has no supplied original reference.
+REFERENCE_SCREENS = {
+    5: "overview", 8: "posts", 13: "pages", 17: "media", 27: "themes", 35: "plugins",
+}
+
+
+def compare_references(directory, references):
+    root, refs = Path(directory), Path(references)
+    rows = json.loads(read_regular(refs / "manifest.json", 65536), object_pairs_hook=unique_object)
+    if not isinstance(rows, list) or len(rows) != 60:
+        raise ValueError("Expected 60 original references")
+    results = []
+    for number, row in enumerate(rows, 1):
+        name = row["datoteka"]
+        if (row["broj"] != number
+                or not re.fullmatch(r"[0-9]{2}-[a-z-]+/[0-9]{2}-[a-z-]+\.png", name)
+                or not name.split("/")[1].startswith(f"{number:02d}-")):
+            raise ValueError("Invalid reference identity")
+        reference = refs / name
+        if reference.parent.is_symlink():
+            raise ValueError("Unsafe reference parent")
+        data = read_regular(reference, 12 * 1024 * 1024)
+        if hashlib.sha256(data).hexdigest() != row["sha256"]:
+            raise ValueError("Reference SHA-256 mismatch")
+        with Image.open(reference, formats=["PNG"]) as source:
+            if source.size != (1600, 1000):
+                raise ValueError("Reference geometry mismatch")
+            source.verify()
+        screen = REFERENCE_SCREENS.get(number)
+        item = {"reference": name, "status": "not_captured"}
+        if screen is not None:
+            filename = f"{screen}-1600x1000.png"
+            with Image.open(reference, formats=["PNG"]) as source, Image.open(root / filename, formats=["PNG"]) as capture:
+                if capture.size != source.size:
+                    raise ValueError("Capture geometry differs from original")
+                difference = ImageChops.difference(source.convert("RGB"), capture.convert("RGB"))
+                changed = sum(pixel != (0, 0, 0) for pixel in difference.getdata())
+                item.update(capture=filename, changed_pixels=changed, total_pixels=1600000,
+                            status="exact_match" if changed == 0 else "different")
+        results.append(item)
+    exact = sum(item["status"] == "exact_match" for item in results)
+    compared = sum(item["status"] != "not_captured" for item in results)
+    return {"reference_count": len(results), "compared": compared, "exact_matches": exact,
+            "not_captured": len(results) - compared, "all_pixel_perfect": exact == 60,
+            "method": "same-size decoded RGB pixel equality; no scaling or tolerance",
+            "results": results}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
@@ -81,8 +130,16 @@ def main():
     with (args.directory / "verified-evidence.json").open("x", encoding="utf-8") as target:
         json.dump(receipt, target, indent=2)
         target.write("\n")
-    print("VISUAL EVIDENCE: independently verified", receipt["screenshot_count"],
-          "PNG files; original reference comparison not performed.")
+    report = compare_references(args.directory, Path(__file__).with_name("references") / "brendy-cms")
+    report.update(source_sha=args.source_sha, distribution_digest=args.distribution_digest)
+    with (args.directory / "reference-comparison.json").open("x", encoding="utf-8") as target:
+        json.dump(report, target, indent=2)
+        target.write("\n")
+    print("VISUAL EVIDENCE: independently verified", receipt["screenshot_count"], "PNG files.")
+    print("REFERENCE COMPARISON:", report["exact_matches"], "/ 60 exact;",
+          report["compared"], "compared;", report["not_captured"], "not captured.")
+    # Development evidence is not a stable-release acceptance gate. Never
+    # convert a partial or different capture into an acceptance claim.
 
 
 if __name__ == "__main__":
