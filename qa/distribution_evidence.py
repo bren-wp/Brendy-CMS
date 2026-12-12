@@ -5,12 +5,39 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import zipfile
 
 
 def file_hash(path):
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
+
+
+def verify_members(package, info):
+    """Independently verify the manifest's claims about the actual ZIP members."""
+    files = info.get("files")
+    count = info.get("file_count")
+    if (type(info.get("schema")) is not int or info["schema"] != 1
+            or not isinstance(files, dict) or type(count) is not int
+            or count != len(files) or count < 1
+            or any(not isinstance(value, str) or not re.fullmatch(r"[0-9a-f]{64}", value)
+                   for value in files.values())):
+        raise ValueError("Invalid distribution member metadata")
+    try:
+        with zipfile.ZipFile(package) as archive:
+            members = archive.infolist()
+            if (len(members) != count or len({member.filename for member in members}) != count
+                    or {member.filename for member in members} != set(files)
+                    or any(member.is_dir() for member in members)):
+                raise ValueError("ZIP member listing differs from distribution manifest")
+            for member in members:
+                with archive.open(member) as stream:
+                    actual = hashlib.file_digest(stream, "sha256").hexdigest()
+                if actual != files[member.filename]:
+                    raise ValueError(f"ZIP member checksum mismatch: {member.filename}")
+    except (zipfile.BadZipFile, RuntimeError, NotImplementedError) as error:
+        raise ValueError("Invalid distribution ZIP") from error
 
 def evidence(directory):
     directory = Path(directory)
@@ -38,6 +65,7 @@ def evidence(directory):
     sums = package_line + f"{hashes[metadata.name]}  {metadata.name}\n"
     if entries["SHA256SUMS.txt"].read_bytes() != sums.encode("ascii"):
         raise ValueError("Distribution checksums mismatch")
+    verify_members(entries[name], info)
     listing = "".join(f"{hashes[item]}  {item}\n" for item in sorted(hashes))
     return hashlib.sha256(listing.encode("ascii")).hexdigest()
 
