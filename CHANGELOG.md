@@ -1,6 +1,8 @@
 # Dnevnik promjena — Brendy:CMS by Brendigo
 
-## Neobjavljeno — cilj v2.0.3
+## Neobjavljeno — v2.0.3 (razvojni kandidat)
+
+- Usklađena distribucijska verzija 2.0.3, verzije šest izvornih dodataka, Brendy:Starter, MU dodatka, oznake predmemorije stilova i oba manifesta integriteta. Dodana regresija stvarnih verzija komponenti. Ovo nije objavljeno izdanje: potreban je uspješan CI aktualnog commita i post-merge CI. Službena jezgra WordPressa i izvorni WooCommerce ostaju neizmijenjeni.
 
 - Vraćen izravan pristup izvornim administracijskim informacijama o licenci, autorskim zaslugama, privatnosti i izdanju, uz postojeću Brendy navigaciju bez promotivnih stavki. Izvorne izjave na tim zaslonima zadržavaju naziv WordPress. Dodane hrvatske poveznice u podnožju radnog prostora, regresije i stvarne staging provjere. README prikazuje originalni logotip i poveznice na objavljeno razvojno predizdanje v2.0.2-rc.150. Novi CI tek treba potvrditi izmjene.
 
