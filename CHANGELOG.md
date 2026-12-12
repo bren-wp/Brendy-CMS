@@ -2,6 +2,8 @@
 
 ## Neobjavljeno — cilj v2.0.4
 
+- Dodana neovisna provjera vizualnog inventara: točno 24 očekivane PNG snimke, stvarne dimenzije i dekodiranje, SHA-256, zabrana simboličkih poveznica i dupliciranih JSON ključeva, povezivanje s aktualnim CI commitom i staging dokazom distribucije. Devet zasebnih regresijskih testova; potvrda usporedbe s izvornim referencama nije dopuštena bez stvarne usporedbe. CI tek treba verificirati nove izmjene.
+
 - Dodana opcionalna lokalna i obvezna CI snimka stvarne izolirane instalacije: osam postojećih hrvatskih radnih prostora na tri širine (24 PNG), s provjerom dimenzija i SHA-256 manifestom. Snimke nisu neovisna vizualna usporedba s 60 originalnih referenci. Prijenos CI artefakta ovisi o dostupnoj kvoti; funkcionalni gate ostaje obvezan. README povezuje verificirano v2.0.3 predizdanje.
 
 ## v2.0.3-rc.167 — objavljeno 12.12.2026.
