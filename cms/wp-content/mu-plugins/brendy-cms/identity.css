@@ -21,7 +21,7 @@ body.login {background:linear-gradient(145deg,#e5f1f3,#f3f6f9 52%,#edeaf6);color
 .login form {border:1px solid var(--brendy-line);border-radius:14px;box-shadow:0 15px 44px #12243a13;padding:26px}
 .login #nav a,.login #backtoblog a {color:#07696d}
 .login .message,.login .success {border-left-color:var(--brendy-teal)}
-.brendy-credit{text-align:center;margin:20px 0;color:#516477}.brendy-credit a{color:#087c80;text-decoration:none;font-weight:650}.brendy-upload{max-width:900px}.brendy-upload .wp-upload-form{background:#fff;border:1px solid #d8e2eb;border-radius:10px;padding:24px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}.brendy-upload .upload-plugin{display:block!important}.user-edit-php .user-admin-color-wrap,.profile-php .user-admin-color-wrap{display:none!important}
+.brendy-credit{text-align:center;margin:20px 0;color:#516477}.brendy-credit a{color:#087c80;text-decoration:none;font-weight:650}.brendy-upload{max-width:900px}.brendy-upload .wp-upload-form{background:#fff;border:1px solid #d8e2eb;border-radius:10px;padding:24px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}.brendy-upload .upload-plugin{display:block!important}
 .brendy-native-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px;margin:0 0 15px -20px;background:#fff;border-bottom:1px solid #d8e2eb}.brendy-native-top a{color:#056367;text-decoration:none;font-size:14px}.brendy-native-top strong{letter-spacing:-.03em}.brendy-native-top a:focus-visible{outline:2px solid #087c80;outline-offset:3px}
 
 /* Native editor chrome: replace only the stock SVG in the pre-publication site card.
@@ -242,3 +242,38 @@ body.login.brendy-access #login input[type=text],body.login.brendy-access #login
 body.login.brendy-access #login .button-primary{background:#087c80;border-color:#087c80;border-radius:8px}
 body.login.brendy-access .language-switcher{max-width:calc(100% - 32px);margin-inline:auto}
 body.login.brendy-access .brendy-credit{text-align:center}
+
+
+/* Compatibility-first accessibility: retain native control geometry and behavior.
+   Scope focus styling to the core login, profile and administration list controls. */
+body.login.brendy-access #login :is(a, button, input, select):focus-visible,
+body.wp-admin:is(.profile-php, .user-edit-php) #your-profile :is(a, button, input, select, textarea):focus-visible,
+body.wp-admin:not(.block-editor-page) #wpbody-content > .wrap .wp-list-table :is(a, button, input):focus-visible,
+body.wp-admin:not(.block-editor-page) #wpbody-content > .wrap .tablenav .tablenav-pages a:focus-visible {
+    outline: 2px solid #056367;
+    outline-offset: 3px;
+}
+body.login.brendy-access #login form {
+    box-sizing: border-box;
+    overflow-wrap: anywhere;
+}
+body.login.brendy-access #login .brendy-credit a,
+body.login.brendy-access #login #nav a,
+body.login.brendy-access #login #backtoblog a {
+    text-underline-offset: .18em;
+}
+body.wp-admin:is(.profile-php, .user-edit-php) #your-profile .user-admin-color-wrap th {
+    color: var(--brendy-ink);
+}
+@media (max-width: 380px) {
+    body.login.brendy-access #login form { padding-inline: 16px; }
+    body.login.brendy-access #login .brendy-access-title { overflow-wrap: anywhere; }
+}
+@media (forced-colors: active) {
+    body.login.brendy-access #login :is(a, button, input, select):focus-visible,
+    body.wp-admin:is(.profile-php, .user-edit-php) #your-profile :is(a, button, input, select, textarea):focus-visible,
+    body.wp-admin:not(.block-editor-page) #wpbody-content > .wrap .wp-list-table :is(a, button, input):focus-visible,
+    body.wp-admin:not(.block-editor-page) #wpbody-content > .wrap .tablenav .tablenav-pages a:focus-visible {
+        outline-color: Highlight;
+    }
+}
