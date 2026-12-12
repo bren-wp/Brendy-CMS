@@ -40,10 +40,16 @@ with sync_playwright() as pw:
   pub.set_viewport_size({'width':width,'height':844})
   pub.locator('details').evaluate_all("(nodes)=>nodes.forEach(n=>n.open=true)")
   check(pub.evaluate("document.documentElement.scrollWidth <= innerWidth+1"),'starter nested navigation reflows '+str(width))
+  # Enter keyboard modality with real Tab navigation, not pointer-dependent DOM focus.
+  pub.locator('.skip-link').focus()
+  pub.keyboard.press('Tab')
   for selector in ('.site-name','summary'):
    el=pub.locator(selector).first
-   el.focus()
-   check(el.evaluate("(e)=>getComputedStyle(e).outlineStyle==='solid'&&getComputedStyle(e).outlineColor===getComputedStyle(e).color"),'starter visible contrasting focus '+selector+' '+str(width))
+   for _ in range(30):
+    if el.evaluate("(e)=>e===document.activeElement"):
+     break
+    pub.keyboard.press('Tab')
+   check(el.evaluate("(e)=>e===document.activeElement&&e.matches(':focus-visible')&&getComputedStyle(e).outlineStyle==='solid'&&getComputedStyle(e).outlineColor===getComputedStyle(e).color&&parseFloat(getComputedStyle(e).outlineWidth)>=2"),'starter visible contrasting focus '+selector+' '+str(width))
  pub.locator('.skip-link').focus()
  check(pub.locator('.skip-link').evaluate("(e)=>e.getBoundingClientRect().top>=0&&getComputedStyle(e).zIndex==='100001'"),'starter skip link stays visible above header')
  browser.close()
