@@ -2,6 +2,8 @@
 
 ## Neobjavljeno — cilj v2.0.3
 
+- Neovisna distribucijska provjera sada uspoređuje shemu manifesta, stvarni broj i jedinstvenost članova ZIP-a te SHA-256 svakog člana s manifestom. Dodane negativne regresije za netočne metapodatke s ponovno izračunatim kontrolnim sumama. Bez izmjena jezgre, vanjskih paketa ili podataka. Verifikacija novog CI-ja tek slijedi.
+
 - Poboljšani kontrast tipkovničkog fokusa u Brendy radnom prostoru, izvorna geometrija checkbox/radio kontrola, mobilne dodirne površine akcija i alatne trake te podrška za prisilne boje. Zadržani izvorni obrasci, akcije i WordPress jezgra. Dodane browser regresije na četiri širine; verifikacija novog CI-ja tek slijedi.
 
 - Dodan zaseban release posao samo nakon uspješnog post-merge CI-ja na aktualnom main HEAD-u: ponovno gradi identičnu distribuciju, priprema hrvatske release notes, instalacijske i nadogradbene upute, CHANGELOG i kontrolne sume svih priloga. Kreira jedinstveni razvojni SemVer tag bez prepisivanja, učitava draft release, ponovno preuzima i bajtno uspoređuje sve priloge prije objave predizdanja. UPDATE i stabilno izdanje nisu omogućeni bez potpune verifikacije. Izvršavanje stvarne objave još nije potvrđeno.
