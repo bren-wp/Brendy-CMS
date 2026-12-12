@@ -1,5 +1,9 @@
 # Brendy:CMS by Brendigo 2.0.0 — razvojna distribucija
 
+## Aktualni kandidat v2.0.4 — razvojno izdanje
+
+Koristiti FULL ZIP `Brendy-CMS-2.0.4-development-hr.zip` isključivo nakon verificirane objave i provjere SHA-256, u zasebnom testnom web-korijenu s praznom bazom. Ne prepisivati postojeću instalaciju: potpisani UPDATE paket nije potvrđen. Stariji odjeljci ispod povijesni su zapisi i ne predstavljaju upute za nadogradnju na v2.0.4.
+
 Službena stranica: https://brendigo.com. Autor vlastitog dizajna, teme i izmjena: Brendigo.
 
 ## Nova instalacija

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Brendy:Radno vrijeme
  * Description: Prikaz tjednog radnog vremena u čitljivoj tablici.
- * Version: 2.0.3
+ * Version: 2.0.4
  * Author: Brendigo
  * Author URI: https://brendigo.com
  * Plugin URI: https://brendigo.com

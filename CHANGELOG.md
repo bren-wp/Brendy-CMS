@@ -2,6 +2,9 @@
 
 ## Neobjavljeno — cilj v2.0.4
 
+- Unified CI #183 za `107c817842c3544b11a0e6c750a3e6b213bb07d9` uspješan: integritet izvora i službene jezgre, lokalni QA, stvarni Apache/MariaDB staging i identičan distribucijski kandidat. Provjerena 24 stvarna PNG prikaza; usporedba s 60 izvornih referenci ostaje otvorena. Kandidat je tada još nosio verziju 2.0.3.
+- Usklađene oznake distribucije, MU dodatka, šest Brendy dodataka, Brendy:Starter teme, predmemorije stilova i oba manifesta na v2.0.4. Novi commit zahtijeva novi CI; objava i svih 27 produkcijskih kriterija nisu potvrđeni. Nema izmjena službene jezgre ni podataka.
+
 - Svih 60 originalnih dizajnerskih PNG referenci premješteno u qa/references/brendy-cms (16 modula), uz izvorni manifest i README. Korijenski ZIP uklonjen nakon CRC provjere svih stavki; reference ostaju izvan distribucije. Neovisna provjera izvornog SHA-256 manifesta, neovisna vizualna usporedba još nije izvršena.
 - Saniran instalacijski prikaz prema dostavljenim stvarnim snimkama: ograničena veličina Caps Lock SVG ikone, samostalne responzivne kontrole i gumbi, hrvatska stranica odbijenog zahtjeva s lokalnim povratkom na obrazac bez reflektiranja lozinke. Izvorni instalacijski kontroler, validacija i skripte ostaju očuvani. Dodane regresije bez izvornog CSS-a i stvarne staging provjere; CI tek treba verificirati izmjene.
 

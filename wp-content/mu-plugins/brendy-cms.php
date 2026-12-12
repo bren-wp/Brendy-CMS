@@ -3,7 +3,7 @@
  * Plugin Name: Brendy:CMS — identitet i pravila sustava
  * Description: Središnji identitet, administracijski pristup i javna prezentacija.
  * Author: Brendigo
- * Version: 2.0.3
+ * Version: 2.0.4
  * License: GPL-2.0-or-later
  */
 if ( ! defined( 'ABSPATH' ) ) { exit; }

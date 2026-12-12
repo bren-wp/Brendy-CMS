@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Brendy:Vrijeme čitanja
  * Description: Procjena vremena čitanja trenutačne objave.
- * Version: 2.0.3
+ * Version: 2.0.4
  * Author: Brendigo
  * Author URI: https://brendigo.com
  * Plugin URI: https://brendigo.com
