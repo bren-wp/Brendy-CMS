@@ -40,6 +40,7 @@ jobs:
       - name: Integrity, syntax and browser regression gates
         run: |
           python3 qa/source_layout.py . "$RUNNER_TEMP/brendy-clean-source"
+          .venv/bin/python qa/tests/visual_evidence.py
           .venv/bin/python qa/run-qa.py "$RUNNER_TEMP/brendy-clean-source" --full-lint --browser
   real-staging:
     needs: source-integrity
@@ -89,11 +90,24 @@ jobs:
           packages=("$candidate"/*.zip)
           test "${#packages[@]}" -eq 1
           before=$(python3 qa/distribution_evidence.py "$candidate")
-          .venv/bin/python qa/run-real.py --candidate "${packages[0]}" --commerce-zip "$BRENDY_QA_COMMERCE_ZIP" --commerce-sha256 "$BRENDY_QA_COMMERCE_SHA256" --original-plugins "$RUNNER_TEMP/brendy-original-plugins.json"
+          .venv/bin/python qa/run-real.py --candidate "${packages[0]}" --commerce-zip "$BRENDY_QA_COMMERCE_ZIP" --commerce-sha256 "$BRENDY_QA_COMMERCE_SHA256" --original-plugins "$RUNNER_TEMP/brendy-original-plugins.json" --screenshots "$RUNNER_TEMP/brendy-visual-evidence"
           after=$(python3 qa/distribution_evidence.py "$candidate")
           test "$before" = "$after"
+          .venv/bin/python qa/visual_evidence.py "$RUNNER_TEMP/brendy-visual-evidence" "$GITHUB_SHA" "$after"
           printf 'digest=%s\n' "$after" >> "$GITHUB_OUTPUT"
           printf 'Verified staging distribution digest: %s\n' "$after"
+
+      # Screenshot generation is mandatory in staging. Artifact transport alone may
+      # fail due to account storage quota; it never waives the staging gate.
+      - name: Retain verified disposable screenshots for manual visual review
+        if: success()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: brendy-visual-evidence-${{ github.run_id }}
+          path: ${{ runner.temp }}/brendy-visual-evidence/
+          if-no-files-found: error
+          retention-days: 7
 
   official-core-integrity:
     runs-on: ubuntu-24.04

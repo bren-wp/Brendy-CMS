@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Destructive functional scenarios ONLY for a newly created disposable loopback installation."""
-import os, sys, secrets, zipfile, io, json, subprocess, struct, zlib
+import os, sys, secrets, zipfile, io, json, subprocess, struct, zlib, hashlib
+from pathlib import Path
+from PIL import Image
 from mail_link import recovery_link, sender_branded
 from xmlrpc.client import dumps as rpc_dumps, loads as rpc_loads, Fault
 from urllib.parse import urlsplit, urljoin, parse_qs
@@ -277,6 +279,9 @@ def run():
                 require('Paket nije pronađen u ovoj instalaciji' in page.locator('.b-main').inner_text(),'missing package explanation describes current installation')
                 require(page.locator('.b-main form:has(input[name=operation])').count()==0,'no activation action for missing engine')
             stage='workspace views'
+            capture_dir = Path(os.environ['BRENDY_QA_SCREENSHOTS']) if os.environ.get('BRENDY_QA_SCREENSHOTS') else None
+            capture_modules = ('overview','studio','pages','posts','media','themes','plugins','shop')
+            capture_records = []
             for mod in ('overview','notifications','studio','create','pages','posts','categories','tags','accounts','media','themes','plugins','shop','settings','reading','permalinks','navigation','seo','security','updates'):
                 workspace(mod)
                 require(page.locator('#b-navigation .b-nav-group').count()==6,'all authorized navigation groups present '+mod)
@@ -286,7 +291,22 @@ def run():
                     require(page.locator('.b-top-context').is_visible() and 'Brendy:CMS' in page.locator('.b-top-context').inner_text(),'visible branded context '+mod+' '+str(width))
                     require(page.locator('.b-main h1').is_visible(),'visible workspace heading '+mod+' '+str(width))
                     require(page.locator('.b-top').evaluate('(e)=>e.getBoundingClientRect().right<=window.innerWidth+1'),'header fits viewport '+mod+' '+str(width))
+                    if capture_dir is not None and mod in capture_modules:
+                        require(urlsplit(page.url).netloc==u.netloc,'screenshot stays on disposable origin')
+                        require(page.locator('input[type=password]:visible').count()==0,'no password form in screenshot '+mod)
+                        page.evaluate('document.fonts.ready')
+                        image=page.screenshot(animations='disabled',scale='css',timeout=20000)
+                        with Image.open(io.BytesIO(image)) as png:
+                            require(png.format=='PNG' and png.size==(width,height),'actual screenshot geometry '+mod+' '+str(width))
+                            png.verify()
+                        name=f'{mod}-{width}x{height}.png'
+                        with (capture_dir/name).open('xb') as target: target.write(image)
+                        capture_records.append({'file':name,'screen':mod,'width':width,'height':height,'sha256':hashlib.sha256(image).hexdigest()})
                 page.set_viewport_size({'width':1280,'height':800})
+            if capture_dir is not None:
+                require(len(capture_records)==len(capture_modules)*3,'24 actual screenshots captured; reference comparison not performed')
+                with (capture_dir/'screenshots.json').open('x',encoding='utf-8') as target:
+                    json.dump({'kind':'disposable-real-staging','reference_comparison':False,'screenshots':capture_records},target,indent=2)
             workspace('overview')
             page.set_viewport_size({'width':390,'height':844})
             require(not page.locator('#b-navigation a').first.is_visible(),'closed phone navigation is not visible or keyboard reachable')
