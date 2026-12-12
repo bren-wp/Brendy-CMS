@@ -8,6 +8,9 @@ function brendy_identity_text( $text ) {
 /** Only translate platform-owned labels. Imported package text domains may contain
  * product names, translation keys or protocol values; do not rewrite them. */
 function brendy_identity_translation( $translated, $domain ) {
+    // Preserve upstream authorship and privacy statements, including the product name.
+    global $pagenow;
+    if ( in_array( $pagenow ?? '', array( 'about.php', 'credits.php', 'freedoms.php', 'privacy.php', 'contribute.php' ), true ) ) { return $translated; }
     return 'default' === $domain ? brendy_identity_text( $translated ) : $translated;
 }
 add_filter( 'gettext', static function ( $translated, $original, $domain ) {
