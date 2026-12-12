@@ -2,6 +2,7 @@
 """Exercise installation packaging without using the production distribution."""
 import hashlib
 import importlib.util
+import json
 import pathlib
 import subprocess
 import tempfile
@@ -52,6 +53,38 @@ class CandidateTests(unittest.TestCase):
             self.assertEqual(set(archive.namelist()), set(self.manifest["files"]) - {"BRENDY-VERIFIKACIJA.md"})
             self.assertIsNone(archive.testzip())
         self.assertEqual(package.with_suffix(".zip.sha256").read_text().split()[0], hashlib.sha256(package.read_bytes()).hexdigest())
+
+    def test_release_metadata_matches_exact_candidate(self):
+        package = CANDIDATE.build(self.root, self.output, self.manifest)
+        other = CANDIDATE.build(self.root, self.base / "other", self.manifest)
+        metadata = self.output / "distribution-manifest.json"
+        sums = self.output / "SHA256SUMS.txt"
+        info = json.loads(metadata.read_text(encoding="utf-8"))
+        self.assertEqual(info["version"], "2.0.2")
+        self.assertEqual(info["channel"], "development")
+        self.assertEqual(info["package_type"], "FULL")
+        self.assertEqual(info["filename"], package.name)
+        self.assertEqual(info["size_bytes"], package.stat().st_size)
+        self.assertEqual(info["sha256"], hashlib.sha256(package.read_bytes()).hexdigest())
+        with zipfile.ZipFile(package) as archive:
+            self.assertEqual(info["file_count"], len(archive.namelist()))
+            self.assertEqual(info["files"], {name: hashlib.sha256(archive.read(name)).hexdigest() for name in archive.namelist()})
+        self.assertEqual(sums.read_text(encoding="ascii").splitlines(), [
+            f"{info['sha256']}  {package.name}",
+            f"{hashlib.sha256(metadata.read_bytes()).hexdigest()}  {metadata.name}",
+        ])
+        self.assertEqual(metadata.read_bytes(), (other.parent / metadata.name).read_bytes())
+        self.assertEqual(sums.read_bytes(), (other.parent / sums.name).read_bytes())
+        subprocess.run(["sha256sum", "--check", sums.name], cwd=self.output, check=True)
+
+    def test_existing_release_metadata_is_never_overwritten(self):
+        self.output.mkdir()
+        metadata = self.output / "distribution-manifest.json"
+        metadata.write_bytes(b"existing")
+        with self.assertRaises(FileExistsError):
+            CANDIDATE.build(self.root, self.output, self.manifest)
+        self.assertEqual(metadata.read_bytes(), b"existing")
+        self.assertEqual(list(self.output.iterdir()), [metadata])
 
     def test_modified_input_rejected(self):
         (self.root / "index.php").write_bytes(b"tampered")

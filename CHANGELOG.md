@@ -2,6 +2,8 @@
 
 ## Neobjavljeno — cilj v2.0.3
 
+- Kandidat FULL dobiva deterministički distribucijski manifest s verzijom, veličinom, SHA-256 i popisom kontrolnih suma svih članova ZIP-a te standardni `SHA256SUMS.txt` za ZIP i manifest. Postojeći izlazi ne prepisuju se. Dodane regresijske provjere; novi CI tek treba potvrditi promjenu. To nije objava izdanja.
+
 - Uspostavljena neovisna provjera jezgre prema službenom hrvatskom WordPress ZIP-u iste verzije. Interni manifest ostaje zasebna provjera distribucijskog integriteta.
 - Vraćeni službeni WordPress 7.2 aktivacijski i registracijski endpointi te uklonjena njihova bezuvjetna Apache blokada.
 - Usklađeni QA i ugrađeni manifesti integriteta.
