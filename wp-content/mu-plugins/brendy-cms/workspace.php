@@ -1,7 +1,7 @@
 <?php
 /** Original Brendy workspace; the native management screens remain available as adapters. */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
-const BRENDY_DISTRIBUTION_VERSION = '2.0.2';
+const BRENDY_DISTRIBUTION_VERSION = '2.0.3';
 function brendy_workspace_url( $page = 'overview', $args = array() ) {
     // add_query_arg expects new string values to be URL-encoded. Search text is untrusted.
     if ( isset( $args['s'] ) && is_string( $args['s'] ) ) { $args['s'] = rawurlencode( $args['s'] ); }
