@@ -10,6 +10,7 @@ import sys
 import zipfile
 import tempfile
 from commerce_distribution import commerce_files, candidate_members
+from source_layout import tracked_distribution
 
 HERE = pathlib.Path(__file__).resolve().parent
 EXCLUDED = {"BRENDY-VERIFIKACIJA.md"}
@@ -27,13 +28,7 @@ def build(root, output, manifest, bundled=None):
     workspace = (root / "wp-content/mu-plugins/brendy-cms/workspace.php").read_text(encoding="utf-8")
     if f"const BRENDY_DISTRIBUTION_VERSION = '{version}';" not in workspace:
         raise ValueError("Manifest and distribution versions differ")
-    expected = manifest["files"]
-    tracked = subprocess.check_output(
-        ["git", "-C", str(root.parent), "ls-files", "-z", "--", root.name]
-    ).decode("utf-8").split("\0")
-    tracked = {name.split("/", 1)[1] for name in tracked if name}
-    if tracked != set(expected):
-        raise ValueError("Tracked installation files do not match the manifest")
+    tracked_distribution(root, manifest)
     output.mkdir(parents=True, exist_ok=True)
     package = output / f"Brendy-CMS-{version}-development-hr.zip"
     checksum = package.with_suffix(".zip.sha256")

@@ -12,6 +12,7 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).parents[1]))
 from candidate_install import extract_candidate
 from commerce_distribution import commerce_files
+from source_layout import verified_snapshot
 
 SPEC = importlib.util.spec_from_file_location("candidate", pathlib.Path(__file__).parents[1] / "build-release-candidate.py")
 CANDIDATE = importlib.util.module_from_spec(SPEC)
@@ -149,6 +150,35 @@ class CandidateTests(unittest.TestCase):
         bundled["index.php"] = next(iter(bundled.values()))
         with self.assertRaises(ValueError):
             CANDIDATE.build(self.root, self.output, self.manifest, bundled)
+
+    def migrate_fixture_to_root(self):
+        for path in self.root.iterdir():
+            path.rename(self.base / path.name)
+        self.root.rmdir()
+        self.root = self.base
+        (self.root / "qa").mkdir()
+        (self.root / "qa" / "private.php").write_bytes(b"not distribution")
+        (self.root / "README.md").write_bytes(b"repository only")
+        subprocess.run(["git", "-C", str(self.root), "add", "-A"], check=True)
+
+    def test_root_checkout_snapshot_excludes_development_files(self):
+        self.migrate_fixture_to_root()
+        with tempfile.TemporaryDirectory() as output:
+            clean = pathlib.Path(output) / "clean"
+            verified_snapshot(self.root, clean, self.manifest)
+            self.assertEqual({p.relative_to(clean).as_posix() for p in clean.rglob("*") if p.is_file()}, set(self.manifest["files"]))
+            package = CANDIDATE.build(self.root, pathlib.Path(output) / "dist", self.manifest)
+            with zipfile.ZipFile(package) as archive:
+                self.assertNotIn("qa/private.php", archive.namelist())
+                self.assertNotIn("README.md", archive.namelist())
+
+    def test_root_checkout_rejects_unknown_tracked_file(self):
+        self.migrate_fixture_to_root()
+        (self.root / "unknown.php").write_bytes(b"unexpected")
+        subprocess.run(["git", "-C", str(self.root), "add", "unknown.php"], check=True)
+        with tempfile.TemporaryDirectory() as output:
+            with self.assertRaises(ValueError):
+                verified_snapshot(self.root, pathlib.Path(output) / "clean", self.manifest)
 
 
 if __name__ == "__main__":

@@ -6,6 +6,7 @@ from prepare_review import prepare
 from candidate_install import extract_candidate
 from staging.commerce_fixture import prepare_commerce
 from commerce_distribution import commerce_files
+from source_layout import repository_root, verified_snapshot
 
 def main():
     p=argparse.ArgumentParser(description='Disposable local Brendy:CMS installation with a real database (Docker Compose).')
@@ -29,9 +30,15 @@ def main():
         root=pathlib.Path(tmp);site=root/'site'
         for f in ('Dockerfile','compose.yaml','start.sh','mail-capture.php'):shutil.copy2(HERE/'staging'/f,root/f)
         if a.source is not None:
-            subprocess.run([sys.executable,str(HERE/'verify.py'),str(a.source)],check=True)
-            shutil.copytree(a.source.resolve(strict=True),site,symlinks=True)
-            subprocess.run([sys.executable,str(HERE/'verify.py'),str(site)],check=True)
+            if repository_root(a.source):
+                reference=root/'source-reference'
+                manifest=json.loads((HERE/'manifest.json').read_text(encoding='utf-8'))
+                verified_snapshot(a.source,reference,manifest)
+                shutil.copytree(reference,site)
+            else:
+                subprocess.run([sys.executable,str(HERE/'verify.py'),str(a.source)],check=True)
+                shutil.copytree(a.source.resolve(strict=True),site,symlinks=True)
+                subprocess.run([sys.executable,str(HERE/'verify.py'),str(site)],check=True)
         elif a.candidate is not None:
             reference=root/'candidate-reference'
             manifest=json.loads((HERE/'manifest.json').read_text(encoding='utf-8'))
@@ -114,7 +121,7 @@ def main():
                 if result.stdout.splitlines()!=['1\t00FF0A\tC48DC487','2\tNULL\t']: raise RuntimeError('CLI restored values differ.')
                 print('PASS native database restore CLI, active database guard, maintenance guard, repeat import refusal and exact row values',flush=True)
                 print('REAL BACKUP: export, encrypted round trip, private media stage and transactional import into an empty separate MariaDB schema passed.',flush=True);backup=0
-            branding=subprocess.run([sys.executable,str(HERE/'http-check.py'),env['BRENDY_QA_URL'],'--source',str(a.source.resolve() if a.source else reference if a.candidate else site)],env=env,timeout=300).returncode
+            branding=subprocess.run([sys.executable,str(HERE/'http-check.py'),env['BRENDY_QA_URL'],'--source',str(reference if a.candidate or (a.source and repository_root(a.source)) else a.source.resolve() if a.source else site)],env=env,timeout=300).returncode
             return int(bool(functional or branding or backup))
         except (subprocess.CalledProcessError,subprocess.TimeoutExpired,RuntimeError):print('FAIL: Docker build, staging ili scenarij nije završio.');return 1
         finally:

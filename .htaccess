@@ -3,6 +3,9 @@
 Options -Indexes
 <IfModule mod_rewrite.c>
 RewriteEngine On
+# A source checkout is not a deployment package; never serve repository tooling or archives.
+RewriteRule ^(?:qa|tools|dist|staging-tested)(?:/|$) - [R=404,L,NC]
+RewriteRule ^(?:AGENTS\.md|README\.md|CHANGELOG\.md|LICENSE|[^/]+\.(?:zip|tar\.xz|tar\.gz))(?:/|$) - [R=404,L,NC]
 # Deny temporary update files and hidden paths (except certificate validation).
 RewriteRule (^|/)\.(?!well-known(?:/|$)) - [R=404,L,NC]
 # Private distribution tools, metadata and source-only modules.

@@ -14,24 +14,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Require complete source migration
+      - name: Verify root repository distribution and clean snapshot
+        shell: bash
         run: |
-          printf 'Tracked CMS files: '
-          git ls-files cms | wc -l
-          printf 'Tracked QA files: '
-          git ls-files qa | wc -l
-          missing=0
-          for path in cms/index.php cms/wp-includes/version.php cms/wp-content/mu-plugins/brendy-cms/workspace.php qa/manifest.json qa/verify.py qa/run-qa.py qa/run-real.py qa/staging/compose.yaml; do
-            if [ ! -f "$path" ]; then
-              echo "::error file=$path::Required source migration file missing: $path"
-              missing=1
-            fi
-          done
-          if [ "$missing" -ne 0 ]; then
-            echo "::error::Incomplete source migration; functional acceptance cannot run."
-            exit 1
-          fi
-          python3 qa/verify.py cms
+          set -euo pipefail
+          test ! -e cms
+          python3 qa/source_layout.py . "$RUNNER_TEMP/brendy-clean-source"
+          python3 qa/verify.py "$RUNNER_TEMP/brendy-clean-source"
   local-qa:
     needs: source-integrity
     runs-on: ubuntu-24.04
@@ -48,7 +37,9 @@ jobs:
           .venv/bin/pip install playwright Pillow
           .venv/bin/python -m playwright install --with-deps chromium
       - name: Integrity, syntax and browser regression gates
-        run: .venv/bin/python qa/run-qa.py cms --full-lint --browser
+        run: |
+          python3 qa/source_layout.py . "$RUNNER_TEMP/brendy-clean-source"
+          .venv/bin/python qa/run-qa.py "$RUNNER_TEMP/brendy-clean-source" --full-lint --browser
   real-staging:
     needs: source-integrity
     runs-on: ubuntu-24.04
@@ -75,7 +66,7 @@ jobs:
           printf '%s  %s\n' "$digest" "$zip" | sha256sum --check
           printf 'BRENDY_QA_COMMERCE_ZIP=%s\nBRENDY_QA_COMMERCE_SHA256=%s\n' "$zip" "$digest" >> "$GITHUB_ENV"
       - name: Generate the installation candidate for real staging
-        run: python3 qa/build-release-candidate.py cms "$RUNNER_TEMP/brendy-staging-candidate" --commerce-zip "$BRENDY_QA_COMMERCE_ZIP" --commerce-sha256 "$BRENDY_QA_COMMERCE_SHA256"
+        run: python3 qa/build-release-candidate.py . "$RUNNER_TEMP/brendy-staging-candidate" --commerce-zip "$BRENDY_QA_COMMERCE_ZIP" --commerce-sha256 "$BRENDY_QA_COMMERCE_SHA256"
       - name: Real isolated Apache and MariaDB acceptance from installation ZIP including commerce
         shell: bash
         run: |
@@ -103,7 +94,7 @@ jobs:
       - name: Test installation candidate packaging
         run: python3 qa/tests/release_candidate.py
       - name: Compare against official localized release
-        run: python3 qa/verify-official-core.py cms --report-missing-readme
+        run: python3 qa/verify-official-core.py . --report-missing-readme
 
   package-candidate:
     needs: [source-integrity, local-qa, real-staging, official-core-integrity]
@@ -126,20 +117,20 @@ jobs:
           printf '%s  %s\n' "$digest" "$zip" | sha256sum --check
           printf 'BRENDY_QA_COMMERCE_ZIP=%s\nBRENDY_QA_COMMERCE_SHA256=%s\n' "$zip" "$digest" >> "$GITHUB_ENV"
       - name: Build and verify root-installable development candidate
-        run: python3 qa/build-release-candidate.py cms dist --commerce-zip "$BRENDY_QA_COMMERCE_ZIP" --commerce-sha256 "$BRENDY_QA_COMMERCE_SHA256"
+        run: python3 qa/build-release-candidate.py . "$RUNNER_TEMP/brendy-final-dist" --commerce-zip "$BRENDY_QA_COMMERCE_ZIP" --commerce-sha256 "$BRENDY_QA_COMMERCE_SHA256"
       - name: Download the exact candidate tested in staging
         uses: actions/download-artifact@v4
         with:
           name: brendy-staging-tested-candidate
-          path: staging-tested
+          path: ${{ runner.temp }}/brendy-staging-tested
       - name: Require byte-identical tested and final distribution
         shell: bash
         run: |
           set -euo pipefail
-          diff -r --no-dereference staging-tested dist
+          diff -r --no-dereference "$RUNNER_TEMP/brendy-staging-tested" "$RUNNER_TEMP/brendy-final-dist"
       - name: Retain verified candidate and SHA-256 for acceptance
         uses: actions/upload-artifact@v4
         with:
           name: brendy-installation-candidate
-          path: dist/*
+          path: ${{ runner.temp }}/brendy-final-dist/*
           if-no-files-found: error

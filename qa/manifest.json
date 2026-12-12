@@ -2,7 +2,7 @@
   "version": "2.0.2",
   "build": "2.0.2-development-child-theme-compatibility",
   "files": {
-    ".htaccess": "fbf4895b5bf1c9922f3cbbe2158eca1b38beb30b36e8d27ade1b0912f54f1b9e",
+    ".htaccess": "8c9b84f501d7f5f91362f05d8b8c8ab396ac3a15187ce96e30326b5b41d83673",
     "BRENDY-UPUTE.md": "7849774a714287d1edef1088ea2a000713d50f4a6dbee03ee2d0c970e37b8fc3",
     "BRENDY-VERIFIKACIJA.md": "f3c45aac7befa2ad4cef5ee756af37cfe6918c3c123c16282e959c568e9fdaa5",
     "brendy-update.php": "a18addce2caf5e7559bf60689390232af12a832f9d06b25b00933a48841a42f4",

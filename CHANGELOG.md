@@ -8,6 +8,9 @@
 - Dodano generiranje kandidata instalacijskog ZIP-a s verifikacijom sadržaja, CRC-a i SHA-256, uvjetovano svim Unified CI poslovima.
 - Proširena trajna pravila na 27 kriterija, uključujući obvezno verificirano GitHub izdanje nakon svakog dovršenog razvojnog ciklusa.
 
+- Premještene instalacijske datoteke u korijen repozitorija uz očuvane Git objekte službene jezgre. Dodana verifikacija izdvojenog instalacijskog sadržaja i zaštita razvojnih mapa.
+- Uklonjene redundantne polazne arhive WordPressa i WooCommercea iz aktualnog stabla nakon migracije na neovisno provjerenu službenu jezgru i pinirani WooCommerce ZIP; Git povijest ostaje netaknuta.
+
 Ovo nije objava izdanja. Potpuna verifikacija službene jezgre, stvarna kompatibilnost tema/dodataka, sigurnosni audit, multisite i oporavak ostaju otvoreni. Kandidat nije produkcijsko izdanje.
 
 ## 2.0.2 — postojeća razvojna distribucija
