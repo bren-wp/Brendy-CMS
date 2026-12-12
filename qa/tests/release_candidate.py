@@ -13,6 +13,7 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).parents[1]))
 from candidate_install import extract_candidate
 from distribution_evidence import evidence
+from prepare_prerelease import prepare
 from commerce_distribution import commerce_files
 from source_layout import verified_snapshot
 
@@ -105,6 +106,26 @@ class CandidateTests(unittest.TestCase):
         sidecar.symlink_to(external)
         with self.assertRaises(ValueError):
             evidence(self.output)
+
+    def test_prerelease_assets_bind_verified_distribution(self):
+        package = CANDIDATE.build(self.root, self.output, self.manifest)
+        changelog = self.base / "CHANGELOG.md"
+        changelog.write_text("test changelog", encoding="utf-8")
+        destination = self.base / "release"
+        tag = prepare(self.output, destination, changelog, evidence(self.output), "a" * 40, "147")
+        self.assertEqual(tag, "v2.0.2-rc.147")
+        self.assertEqual((destination / package.name).read_bytes(), package.read_bytes())
+        self.assertEqual((destination / "SHA256SUMS.txt").read_bytes(), (self.output / "SHA256SUMS.txt").read_bytes())
+        self.assertIn("nije stabilno", (destination / "RELEASE-NOTES.md").read_text(encoding="utf-8"))
+        self.assertIn("Ne raspakiravati FULL ZIP", (destination / "NADOGRADNJA.md").read_text(encoding="utf-8"))
+        self.assertEqual(len(list(destination.iterdir())), 9)
+        subprocess.run(["sha256sum", "--check", "RELEASE-SHA256SUMS.txt"], cwd=destination, check=True)
+        with self.assertRaises(FileExistsError):
+            prepare(self.output, destination, changelog, evidence(self.output), "a" * 40, "147")
+        rejected = self.base / "rejected-release"
+        with self.assertRaises(ValueError):
+            prepare(self.output, rejected, changelog, "0" * 64, "a" * 40, "147")
+        self.assertFalse(rejected.exists())
 
     def test_existing_release_metadata_is_never_overwritten(self):
         self.output.mkdir()
