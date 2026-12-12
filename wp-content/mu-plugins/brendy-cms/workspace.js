@@ -26,6 +26,8 @@
       if (mobile.matches && nav.classList.contains('is-open') && !nav.contains(e.target) && e.target !== menu) closeMenu();
     });
     mobile.addEventListener('change', () => {
+      // A delayed mobile breakpoint notification must not undo a new user opening.
+      if (mobile.matches && nav.classList.contains('is-open')) return;
       const wasInside = nav.contains(document.activeElement);
       closeMenu(mobile.matches && wasInside);
     });
