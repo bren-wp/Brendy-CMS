@@ -174,3 +174,11 @@ body.b-app .b-preview-body {color:var(--preview-text,#12243a);color-scheme:light
     body.b-app .b-sidebar nav a[aria-current] {border-inline-start:3px solid Highlight}
     body.b-app .b-button {border-color:ButtonText}
 }
+
+/* Brendigo section navigation uses native anchors and never intercepts forms. */
+body.b-app .b-section-links {display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}
+body.b-app .b-section-links a {display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface);text-decoration:none;font-weight:650}
+body.b-app .b-section-links a:hover {background:#1b394b;color:#c3faf4}
+body.b-app .b-panel[id] {scroll-margin-top:16px}
+body.b-app .b-studio-layout .b-grid > * {min-width:0}
+@media(min-width:1050px){body.b-app .b-studio-layout .b-grid {grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}

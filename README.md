@@ -25,7 +25,7 @@ Brendy:CMS objedinjuje uređivanje sadržaja, dizajn web-stranica i upravljanje 
 
 ## 📷 Pogledajte Brendy:CMS
 
-[Stvarne snimke hrvatskog sučelja na računalu, tabletu i mobitelu](https://github.com/bren-wp/Brendy-CMS/actions/runs/49007430879)
+[Stvarne snimke hrvatskog sučelja na računalu, tabletu i mobitelu](https://github.com/bren-wp/Brendy-CMS/actions/runs/49009739380/artifacts/16632460981)
 
 ## ⬇️ Preuzimanje
 

@@ -57,11 +57,11 @@ def run():
     base=os.environ['BRENDY_QA_URL'].rstrip('/')+'/'
     u=urlsplit(base)
     if u.scheme!='http' or u.hostname!='127.0.0.1' or u.path!='/' or os.environ.get('BRENDY_QA_DISPOSABLE')!='1': raise ValueError('Disposable loopback environment required.')
-    password=secrets.token_urlsafe(27)+'Aa9!'; user='brendyqaadmin'; marker='Brendy QA '+secrets.token_hex(5)
+    password=secrets.token_urlsafe(27)+'Aa9!'; user='administrator'; marker='Brendy QA '+secrets.token_hex(5)
     stage='bootstrap'
     with sync_playwright() as pw:
         browser=pw.chromium.launch(executable_path=os.environ.get('BRENDY_QA_CHROMIUM','/usr/bin/chromium'),args=['--no-sandbox'])
-        ctx=browser.new_context();page=ctx.new_page();page.set_default_timeout(20000)
+        ctx=browser.new_context(locale='hr-HR');page=ctx.new_page();page.set_default_timeout(20000)
         # Do not let browser follow external assets or send test data beyond the disposable origin.
         ctx.route('**/*',lambda route: route.continue_() if urlsplit(route.request.url).netloc==u.netloc else route.abort())
         def go(path):
@@ -173,7 +173,7 @@ def run():
             stage='installer semantic validation'
             sentinel='QA-invalid-secret-'+secrets.token_hex(12)
             valid={'weblog_title':'QA','user_name':user,'admin_email':'qa@example.invalid','admin_password':sentinel,'admin_password2':sentinel,'blog_public':'1'}
-            for patch in ({'admin_password2':'mismatch'},{'admin_email':'invalid'},{'user_name':'<invalid>'},{'admin_password':'short','admin_password2':'short'},{'admin_password':' '+sentinel,'admin_password2':' '+sentinel}):
+            for patch in ({'admin_password2':'mismatch'},{'admin_email':'invalid'},{'admin_email':''},{'user_name':'<invalid>'},{'admin_password':'short','admin_password2':'short'},{'admin_password':' '+sentinel,'admin_password2':' '+sentinel}):
                 response=ctx.request.post(urljoin(base,'admin/install.php?step=2'),form=dict(valid,**patch))
                 require(response.status==400 and response.headers.get('x-brendy-install-validation')=='rejected','invalid site installer credentials rejected before native rendering')
                 require(sentinel not in response.text(),'failed installation never reflects submitted secret')
@@ -189,7 +189,7 @@ def run():
                 require(page.locator('label[for=admin_email]').is_visible() and page.locator('#admin_email').get_attribute('type')=='email','visible associated administrator email label '+str(width))
             page.wait_for_function("""() => {const p=document.querySelector('#pass1'),m=document.querySelector('#pass-strength-result');return typeof window.zxcvbn==='function' && p && p.value.length>0 && m && ['strong','good','bad','short'].some(c=>m.classList.contains(c));}""",timeout=20000)
             page.wait_for_timeout(200)
-            page.locator('#weblog_title').fill('Brendy QA Site');page.locator('#user_login').fill(user)
+            page.locator('#weblog_title').fill('Moja web-stranica');page.locator('#user_login').fill(user)
             page.locator('#pass1').fill(password)
             if page.locator('#pass2').is_visible():page.locator('#pass2').fill(password)
             page.locator('#admin_email').fill('qa@example.invalid')
@@ -202,6 +202,7 @@ def run():
                 page.locator('#submit').click(timeout=30000)
             fields=parse_qs(submitted.value.post_data or '',keep_blank_values=True)
             require(fields.get('admin_password')==[password] and fields.get('admin_password2')==[password],'native installer submits both exact password fields')
+            require(fields.get('admin_email')==['qa@example.invalid'],'native installer submits exact administrator email')
             del fields
             page.wait_for_load_state('domcontentloaded',timeout=90000)
             require(page.locator('.install-success').count()==1,'native installation success confirmed')
@@ -227,6 +228,12 @@ def run():
             del fields
             authenticated_admin_landing()
             require(any(c['name'].startswith('brendy_session_') for c in ctx.cookies()),'real administrator session cookie')
+            stage='installed administrator email persistence'
+            go('admin/options-general.php?brendy_advanced=1')
+            require(page.locator('#new_admin_email').input_value()=='qa@example.invalid','site administration email persisted after installation')
+            go('admin/profile.php?brendy_advanced=1')
+            require(page.locator('#email').input_value()=='qa@example.invalid','administrator account email persisted after installation')
+            workspace('overview')
             stage='canonical workspace branding'
             mark=page.locator('.b-brand .b-mark img')
             page.wait_for_function("() => { const e=document.querySelector('.b-brand .b-mark img'); return e && e.complete && e.naturalWidth>0; }")
@@ -293,6 +300,10 @@ def run():
                     page.set_viewport_size({'width':width,'height':height})
                     require(page.locator('.b-top-context').is_visible() and 'Brendy:CMS' in page.locator('.b-top-context').inner_text(),'visible branded context '+mod+' '+str(width))
                     require(page.locator('.b-main h1').is_visible(),'visible workspace heading '+mod+' '+str(width))
+                    if mod in ('studio','updates'):
+                        links=page.locator('.b-section-links a')
+                        require(links.count()>0 and links.evaluate_all("(nodes)=>nodes.every(a=>{const target=document.getElementById(a.hash.slice(1));return target && target.getBoundingClientRect().width>0})"),'section navigation targets available '+mod+' '+str(width))
+                        require(links.evaluate_all("(nodes)=>nodes.every(a=>a.getBoundingClientRect().height>=44)"),'section navigation touch targets '+mod+' '+str(width))
                     require(page.locator('body.b-app').evaluate("(e)=>getComputedStyle(e).backgroundColor==='rgb(11, 23, 36)'"),'Brendy dark workspace '+mod+' '+str(width))
                     if width>=768:
                         require(page.locator('.b-sidefoot').evaluate("(e)=>e.getBoundingClientRect().top>=e.previousElementSibling.getBoundingClientRect().bottom-1"),'sidebar footer does not overlap navigation '+mod+' '+str(width))
