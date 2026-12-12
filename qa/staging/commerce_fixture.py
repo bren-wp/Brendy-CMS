@@ -82,6 +82,8 @@ echo json_encode(['active'=>in_array('woocommerce/woocommerce.php',(array)get_op
         workspace('shop')
         expected_message='Mehanizam trgovine je aktivan.' if expected=='activated' else 'Trgovina je isključena.'
         require(expected_message in page.locator('.b-main').inner_text(),'native workspace confirms commerce '+expected)
+        state_selector='.b-shop-state-active' if expected=='activated' else '.b-shop-state-inactive'
+        require(page.locator(state_selector).inner_text()==expected_message,'Brendy state presentation tracks real commerce '+expected)
     require(engine_state()=={'active':False,'loaded':False},'commerce inactive before activation')
     completed=False
     try:
@@ -114,6 +116,11 @@ echo json_encode(['active'=>in_array('woocommerce/woocommerce.php',(array)get_op
             response=cp.goto(account_url,wait_until='domcontentloaded')
             registration=cp.locator('form.woocommerce-form-register')
             require(response.status==200 and registration.count()==1,'real public customer registration available')
+            original_viewport=cp.viewport_size
+            for width in (320,390,768,1280):
+                cp.set_viewport_size({'width':width,'height':844})
+                require(registration.locator('[name=email]').evaluate('(e)=>e.getBoundingClientRect().width <= e.closest("form").getBoundingClientRect().width+1'),'native shop email field fits form '+str(width))
+            if original_viewport: cp.set_viewport_size(original_viewport)
             registration.locator('[name=username]').fill('brendyqacustomer')
             registration.locator('[name=email]').fill('qa-shop@example.invalid')
             password=secrets.token_urlsafe(27)+'Aa9!'
