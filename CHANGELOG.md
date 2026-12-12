@@ -1,6 +1,12 @@
 # Dnevnik promjena — Brendy:CMS by Brendigo
 
-## Neobjavljeno — v2.0.3 (razvojni kandidat)
+## Neobjavljeno — cilj v2.0.4
+
+- Dodana opcionalna lokalna i obvezna CI snimka stvarne izolirane instalacije: osam postojećih hrvatskih radnih prostora na tri širine (24 PNG), s provjerom dimenzija i SHA-256 manifestom. Snimke nisu neovisna vizualna usporedba s 60 originalnih referenci. Prijenos CI artefakta ovisi o dostupnoj kvoti; funkcionalni gate ostaje obvezan. README povezuje verificirano v2.0.3 predizdanje.
+
+## v2.0.3-rc.167 — objavljeno 12.12.2026.
+
+- Post-merge CI #167 uspješan; objavljeno razvojno predizdanje s devet verificiranih priloga, 9152 datoteke u FULL ZIP-u, bez potpisanog UPDATE paketa. SHA-256 FULL ZIP: `1955ea1e9fd53424249dee3edcb4eefb9ba6cd278d8f97f044577836add27e04`.
 
 - Usklađena distribucijska verzija 2.0.3, verzije šest izvornih dodataka, Brendy:Starter, MU dodatka, oznake predmemorije stilova i oba manifesta integriteta. Dodana regresija stvarnih verzija komponenti. Ovo nije objavljeno izdanje: potreban je uspješan CI aktualnog commita i post-merge CI. Službena jezgra WordPressa i izvorni WooCommerce ostaju neizmijenjeni.
 
