@@ -290,7 +290,8 @@ def run():
                 require(page.locator('.b-main form:has(input[name=operation])').count()==0,'no activation action for missing engine')
             stage='workspace views'
             capture_dir = Path(os.environ['BRENDY_QA_SCREENSHOTS']) if os.environ.get('BRENDY_QA_SCREENSHOTS') else None
-            capture_modules = ('overview','studio','pages','posts','media','themes','plugins','shop')
+            capture_modules = ('overview','studio','pages','posts','media','themes','plugins','shop',
+                               'categories','tags','settings','reading','permalinks','seo','security','updates')
             capture_records = []
             for mod in ('overview','notifications','studio','create','pages','posts','categories','tags','accounts','media','themes','plugins','shop','settings','reading','permalinks','navigation','seo','security','updates'):
                 workspace(mod)
@@ -321,7 +322,7 @@ def run():
                         capture_records.append({'file':name,'screen':mod,'width':width,'height':height,'sha256':hashlib.sha256(image).hexdigest()})
                 page.set_viewport_size({'width':1280,'height':800})
             if capture_dir is not None:
-                require(len(capture_records)==len(capture_modules)*4,'32 actual screenshots captured for independent comparison')
+                require(len(capture_records)==len(capture_modules)*4,'64 actual screenshots captured for independent comparison')
                 with (capture_dir/'screenshots.json').open('x',encoding='utf-8') as target:
                     json.dump({'kind':'disposable-real-staging','reference_comparison':False,'screenshots':capture_records},target,indent=2)
             workspace('overview')

@@ -35,7 +35,7 @@ class VisualEvidenceTests(unittest.TestCase):
 
     def test_complete_inventory(self):
         receipt = self.verify()
-        self.assertEqual(receipt["screenshot_count"], 32)
+        self.assertEqual(receipt["screenshot_count"], 64)
         self.assertFalse(receipt["reference_comparison"])
         self.assertEqual(receipt["source_sha"], "a" * 40)
 
@@ -104,6 +104,16 @@ class VisualEvidenceTests(unittest.TestCase):
         report = compare_references(self.root, refs)
         self.assertEqual(report["exact_matches"], len(REFERENCE_SCREENS) - 1)
         self.assertEqual(report["results"][4]["changed_pixels"], 1600000)
+        self.assertFalse(report["all_pixel_perfect"])
+        # Channel-only changes and a multichannel change each count exactly once.
+        image = Image.new("RGB", (1600, 1000), (12, 70, 90))
+        image.putpixel((0, 0), (13, 70, 90))
+        image.putpixel((1, 0), (12, 71, 90))
+        image.putpixel((2, 0), (12, 70, 91))
+        image.putpixel((3, 0), (13, 71, 91))
+        image.save(self.root / "overview-1600x1000.png")
+        report = compare_references(self.root, refs)
+        self.assertEqual(report["results"][4]["changed_pixels"], 4)
         self.assertFalse(report["all_pixel_perfect"])
         (refs / rows[0]["datoteka"]).write_bytes(b"tampered")
         with self.assertRaises(ValueError):

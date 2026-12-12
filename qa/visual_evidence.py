@@ -7,7 +7,8 @@ from pathlib import Path
 import re
 from PIL import Image, ImageChops
 
-SCREENS = ("overview", "studio", "pages", "posts", "media", "themes", "plugins", "shop")
+SCREENS = ("overview", "studio", "pages", "posts", "media", "themes", "plugins", "shop",
+           "categories", "tags", "settings", "reading", "permalinks", "seo", "security", "updates")
 VIEWPORTS = ((1600, 1000), (1280, 800), (768, 1024), (390, 844))
 EXPECTED = {f"{screen}-{width}x{height}.png": (screen, width, height)
             for screen in SCREENS for width, height in VIEWPORTS}
@@ -74,7 +75,9 @@ def verify(directory, source_sha, distribution_digest):
 # Only comparable screen states are mapped. A studio overview is not the
 # full inline editor, and the optional shop has no supplied original reference.
 REFERENCE_SCREENS = {
-    5: "overview", 8: "posts", 13: "pages", 17: "media", 27: "themes", 35: "plugins",
+    5: "overview", 8: "posts", 11: "categories", 12: "tags", 13: "pages",
+    17: "media", 27: "themes", 35: "plugins", 44: "seo", 47: "security",
+    53: "settings", 54: "reading", 56: "permalinks", 58: "updates",
 }
 
 
@@ -108,7 +111,11 @@ def compare_references(directory, references):
                 if capture.size != source.size:
                     raise ValueError("Capture geometry differs from original")
                 difference = ImageChops.difference(source.convert("RGB"), capture.convert("RGB"))
-                changed = sum(pixel != (0, 0, 0) for pixel in difference.getdata())
+                # A pixel differs if any RGB channel is nonzero. Count once, without
+                # Python-level iteration or the deprecated Pillow getdata API.
+                red, green, blue = difference.split()
+                maximum = ImageChops.lighter(ImageChops.lighter(red, green), blue)
+                changed = source.width * source.height - maximum.histogram()[0]
                 item.update(capture=filename, changed_pixels=changed, total_pixels=1600000,
                             status="exact_match" if changed == 0 else "different")
         results.append(item)
