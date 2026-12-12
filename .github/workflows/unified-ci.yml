@@ -19,6 +19,7 @@ jobs:
         run: |
           set -euo pipefail
           test ! -e cms
+          python3 qa/verify-design-references.py qa/references/brendy-cms
           python3 -c 'import subprocess; paths = subprocess.check_output(["git", "ls-files", "-z"]).split(bytes([0])); assert not any(b"/" not in p and p.lower().endswith((b".zip", b".tar.xz", b".tar.gz")) for p in paths), "Root archives are not permitted"'
           python3 qa/source_layout.py . "$RUNNER_TEMP/brendy-clean-source"
           python3 qa/verify.py "$RUNNER_TEMP/brendy-clean-source"
