@@ -55,7 +55,7 @@ check(brendy_install_database_password(addslashes("  a'b\\c  "))==="  a'b\\c  ",
 $installer=file_get_contents(ABSPATH.'wp-admin/install.php');
 check(str_contains($install_helper,'brendy_install_site_request_status(')&&str_contains($install_helper,'brendy_install_database_request_status('),'native site guard and database controller enforce request shapes');
 check(str_contains($install_helper,"brendy_install_database_password( \$_POST['pwd'] )")&&!str_contains($install_helper,"trim( wp_unslash( \$_POST['pwd'] ) )"),'setup service does not trim DB password');
-check(str_contains($installer,'data-pw=')&&str_contains($install_helper,'brendy_install_site_input_error( $_POST )')&&str_contains($install_helper,"'response' => 400, 'back_link' => true"),'native generated password UI retained and invalid submitted passwords rejected before rendering');
+check(str_contains($installer,'data-pw=')&&str_contains($install_helper,'brendy_install_site_input_error( $_POST )')&&str_contains($install_helper,'brendy_install_site_error( $error, 400 )')&&str_contains($install_helper,'Povratak na instalaciju'),'native generated password UI retained and invalid submitted passwords rejected before rendering');
 check(str_contains($install_helper,'Postojeće datoteke i podatke nemojte brisati.')&&str_contains($install_helper,"'response' => 409"),'configuration warning preserves existing data');
 check(str_contains($install_helper,'Referrer-Policy: no-referrer')&&str_contains($install_helper,'brendy_install_database_view('),'installer referrer protection');
 check(brendy_install_core_request('/admin/install.php?step=2',ABSPATH.'wp-admin/install.php')==='/wp-admin/install.php?step=2','root installer alias canonicalized');
