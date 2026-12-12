@@ -261,9 +261,12 @@ def run():
             stage='optional shop initial state';workspace('shop')
             if os.environ.get('BRENDY_QA_COMMERCE_BUNDLED')=='1':
                 require('Trgovina je isključena.' in page.locator('.b-main').inner_text(),'bundled commerce inactive after fresh installation')
+                require(page.locator('.b-shop-state-inactive').inner_text()=='Trgovina je isključena.','inactive shop has explicit Croatian state presentation')
                 require(page.locator('.b-main form:has(input[name=operation][value=activate])').count()==1,'bundled commerce requires explicit activation')
             else:
                 require('Trgovina nije instalirana.' in page.locator('.b-main').inner_text(),'missing optional commerce engine reported honestly')
+                require(page.locator('.b-shop-state-missing').inner_text()=='Trgovina nije instalirana.','missing shop has explicit Croatian state presentation')
+                require('Paket nije pronađen u ovoj instalaciji' in page.locator('.b-main').inner_text(),'missing package explanation describes current installation')
                 require(page.locator('.b-main form:has(input[name=operation])').count()==0,'no activation action for missing engine')
             stage='workspace views'
             for mod in ('overview','notifications','studio','create','pages','posts','categories','tags','accounts','media','themes','plugins','shop','settings','reading','permalinks','navigation','seo','security','updates'):
