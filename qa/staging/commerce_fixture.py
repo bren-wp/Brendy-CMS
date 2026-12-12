@@ -182,9 +182,75 @@ echo json_encode(['active'=>in_array('woocommerce/woocommerce.php',(array)get_op
             require(response.status==403 or cp.locator('.b-app').count()==0,'customer cannot enter Brendy administration')
         finally:
             customer.close()
+        # Real persisted WooCommerce CRUD, stock and order lifecycle; no live payment.
+        # All data is generated exclusively in the disposable database.
+        records=php("""<?php
+require '/var/www/html/wp-load.php';
+$customer=get_user_by('email','qa-shop@example.invalid');
+if (!$customer || !class_exists('WC_Product_Simple')) exit(2);
+$product=new WC_Product_Simple();
+$product->set_name('Brendy QA stock product');
+$product->set_status('publish');
+$product->set_regular_price('19.90');
+$product->set_manage_stock(true);
+$product->set_stock_quantity(8);
+$product->set_virtual(true);
+$product_id=$product->save();
+$order=wc_create_order(['customer_id'=>$customer->ID,'created_via'=>'brendy-qa']);
+if (is_wp_error($order)) exit(3);
+$item_id=$order->add_product($product,2);
+$order->calculate_totals();
+$order->save();
+if (!$product_id || !$item_id || !$order->get_id()) exit(4);
+wc_reduce_stock_levels($order->get_id());
+echo wp_json_encode(['product'=>(int)$product_id,'order'=>(int)$order->get_id(),'customer'=>(int)$customer->ID]);
+""")
+        require(all(isinstance(records.get(key),int) and records[key]>0 for key in ('product','order','customer')),'real product and order created via WooCommerce CRUD')
+        def persisted_records():
+            ids=json.dumps([records['product'],records['order'],records['customer']])
+            return php("""<?php
+require '/var/www/html/wp-load.php';
+$ids=json_decode('"""+ids+"""',true);
+$product=wc_get_product($ids[0]);
+$order=wc_get_order($ids[1]);
+if (!$product || !$order) exit(5);
+$items=array_values($order->get_items());
+echo wp_json_encode([
+    'product'=>(int)$product->get_id(),
+    'name'=>$product->get_name(),
+    'stock'=>(int)$product->get_stock_quantity(),
+    'price'=>(float)$product->get_regular_price(),
+    'order'=>(int)$order->get_id(),
+    'customer'=>(int)$order->get_customer_id(),
+    'status'=>$order->get_status(),
+    'total'=>(float)$order->get_total(),
+    'items'=>count($items),
+    'item_product'=>count($items)===1?(int)$items[0]->get_product_id():0,
+    'quantity'=>count($items)===1?(int)$items[0]->get_quantity():0,
+]);
+""")
+        before=persisted_records()
+        require(before.get('product')==records['product'] and before.get('order')==records['order']
+                and before.get('customer')==records['customer'] and before.get('name')=='Brendy QA stock product'
+                and before.get('stock')==6 and before.get('price')==19.90
+                and before.get('total')==39.80 and before.get('items')==1
+                and before.get('item_product')==records['product'] and before.get('quantity')==2,
+                'real order totals, item ownership and stock reduction persisted')
         toggle('deactivated')
         state=customer_state()
         require(state.get('exists') and state.get('roles')==['customer'],'customer data retained after deactivation')
+        toggle('activated')
+        require(persisted_records()==before,'products, order, stock and customer survive commerce reactivation')
+        restored=php("""<?php
+require '/var/www/html/wp-load.php';
+$order_id="""+str(records['order'])+""";
+$product_id="""+str(records['product'])+""";
+wc_increase_stock_levels($order_id);
+echo wp_json_encode(['stock'=>(int)wc_get_product($product_id)->get_stock_quantity()]);
+""")
+        require(restored.get('stock')==8,'native stock restoration persisted')
+        toggle('deactivated')
+        require(customer_state().get('exists') is True,'customer remains after second deactivation')
         completed=True
     finally:
         if not completed:
