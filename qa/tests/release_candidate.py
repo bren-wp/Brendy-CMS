@@ -4,6 +4,7 @@ import hashlib
 import importlib.util
 import json
 import pathlib
+import re
 import subprocess
 import tempfile
 import unittest
@@ -46,6 +47,34 @@ class CandidateTests(unittest.TestCase):
         self.manifest = {"version": "2.0.2", "files": {name: hashlib.sha256(data).hexdigest() for name, data in files.items()}}
         subprocess.run(["git", "init", "-q", str(self.base)], check=True)
         subprocess.run(["git", "-C", str(self.base), "add", "cms"], check=True)
+
+    def test_repository_component_versions_match_distribution(self):
+        repository = pathlib.Path(__file__).resolve().parents[2]
+        manifest = json.loads((repository / "qa/manifest.json").read_text(encoding="utf-8"))
+        version = manifest["version"]
+        self.assertRegex(version, r"^[0-9]+\.[0-9]+\.[0-9]+$")
+        self.assertTrue(manifest["build"].startswith(version + "-development"))
+        modules = repository / "wp-content/mu-plugins"
+        workspace = modules / "brendy-cms/workspace.php"
+        self.assertIn(f"const BRENDY_DISTRIBUTION_VERSION = '{version}';", workspace.read_text(encoding="utf-8"))
+        baseline = (modules / "brendy-cms/integrity-manifest.php").read_text(encoding="utf-8")
+        self.assertIn(f"'version' => '{version}'", baseline)
+        starter = repository / "wp-content/themes/brendy-starter"
+        headers = [modules / "brendy-cms.php", starter / "style.css"]
+        for slug in ("contact", "faq", "hours", "notice", "reading", "sitemap"):
+            headers.append(repository / f"wp-content/plugins/brendy-{slug}/brendy-{slug}.php")
+        for path in headers:
+            with self.subTest(path=path):
+                match = re.search(r"^\s*\*?\s*Version:\s*([0-9]+\.[0-9]+\.[0-9]+)\s*$",
+                                  path.read_text(encoding="utf-8"), re.M)
+                self.assertIsNotNone(match)
+                self.assertEqual(match.group(1), version)
+        for path, handle in ((modules / "brendy-cms/identity.php", "brendy-identity"),
+                             (starter / "functions.php", "brendy-starter")):
+            lines = [line for line in path.read_text(encoding="utf-8").splitlines()
+                     if f"wp_enqueue_style( '{handle}'," in line]
+            self.assertTrue(lines)
+            self.assertTrue(all(f"'{version}'" in line for line in lines), path)
 
     def test_root_installable_deterministic_candidate(self):
         package = CANDIDATE.build(self.root, self.output, self.manifest)
