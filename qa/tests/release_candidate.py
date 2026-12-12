@@ -7,6 +7,10 @@ import subprocess
 import tempfile
 import unittest
 import zipfile
+import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).parents[1]))
+from candidate_install import extract_candidate
 
 SPEC = importlib.util.spec_from_file_location("candidate", pathlib.Path(__file__).parents[1] / "build-release-candidate.py")
 CANDIDATE = importlib.util.module_from_spec(SPEC)
@@ -70,6 +74,47 @@ class CandidateTests(unittest.TestCase):
         subprocess.run(["git", "-C", str(self.base), "add", "cms"], check=True)
         with self.assertRaises(ValueError):
             CANDIDATE.build(self.root, self.output, self.manifest)
+
+    def test_extract_exact_candidate(self):
+        package = CANDIDATE.build(self.root, self.output, self.manifest)
+        destination = self.base / "installed"
+        extract_candidate(package, destination, self.manifest)
+        expected = set(self.manifest["files"]) - {"BRENDY-VERIFIKACIJA.md"}
+        self.assertEqual({p.relative_to(destination).as_posix() for p in destination.rglob("*") if p.is_file()}, expected)
+        for name in expected:
+            self.assertEqual((destination / name).read_bytes(), (self.root / name).read_bytes())
+
+    def test_extract_rejects_tampered_sidecar(self):
+        package = CANDIDATE.build(self.root, self.output, self.manifest)
+        package.with_suffix(".zip.sha256").write_text("wrong")
+        destination = self.base / "installed"
+        with self.assertRaises(ValueError):
+            extract_candidate(package, destination, self.manifest)
+        self.assertFalse(destination.exists())
+
+    def test_extract_rejects_changed_member_even_with_valid_sidecar(self):
+        package = CANDIDATE.build(self.root, self.output, self.manifest)
+        with zipfile.ZipFile(package) as archive:
+            members = {name: archive.read(name) for name in archive.namelist()}
+        members["index.php"] = b"changed"
+        with zipfile.ZipFile(package, "w") as archive:
+            for name, data in members.items():
+                archive.writestr(name, data)
+        package.with_suffix(".zip.sha256").write_text(f"{hashlib.sha256(package.read_bytes()).hexdigest()}  {package.name}\n")
+        destination = self.base / "installed"
+        with self.assertRaises(ValueError):
+            extract_candidate(package, destination, self.manifest)
+        self.assertFalse(destination.exists())
+
+    def test_extract_preserves_existing_destination(self):
+        package = CANDIDATE.build(self.root, self.output, self.manifest)
+        destination = self.base / "installed"
+        destination.mkdir()
+        marker = destination / "user-data"
+        marker.write_bytes(b"keep")
+        with self.assertRaises(FileExistsError):
+            extract_candidate(package, destination, self.manifest)
+        self.assertEqual(marker.read_bytes(), b"keep")
 
 
 if __name__ == "__main__":

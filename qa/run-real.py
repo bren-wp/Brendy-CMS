@@ -3,17 +3,19 @@
 import argparse, json, os, pathlib, re, secrets, shutil, socket, subprocess, sys, tempfile, time, urllib.request, urllib.error, zipfile
 HERE=pathlib.Path(__file__).resolve().parent
 from prepare_review import prepare
+from candidate_install import extract_candidate
 from staging.commerce_fixture import prepare_commerce
 
 def main():
     p=argparse.ArgumentParser(description='Disposable local Brendy:CMS installation with a real database (Docker Compose).')
     p.add_argument('package',type=pathlib.Path,nargs='?',help='Izvorni RC3 ZIP za reprodukciju.')
+    p.add_argument('--candidate',type=pathlib.Path,help='Generated installation candidate ZIP with SHA-256 sidecar.')
     p.add_argument('--source',type=pathlib.Path,help='Čista konsolidirana distribucija, provjerena manifestom.')
     p.add_argument('--commerce-zip',type=pathlib.Path,help='Verified test-only commerce ZIP.')
     p.add_argument('--commerce-sha256',help='Expected SHA-256 from official release metadata.')
     a=p.parse_args()
     if bool(a.commerce_zip)!=bool(a.commerce_sha256): p.error('Commerce ZIP and SHA-256 must be supplied together.')
-    if (a.package is None)==(a.source is None): p.error('Odaberite točno jedan izvor: RC3 ZIP ili --source.')
+    if sum(value is not None for value in (a.package, a.source, a.candidate)) != 1: p.error('Odaberite točno jedan izvor: RC3 ZIP, --source ili --candidate.')
     if not shutil.which('docker'):
         print('BLOCKED: Docker nije dostupan. Stvarna baza nije verificirana.');return 2
     if subprocess.run(['docker','compose','version'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode:
@@ -29,6 +31,11 @@ def main():
             subprocess.run([sys.executable,str(HERE/'verify.py'),str(a.source)],check=True)
             shutil.copytree(a.source.resolve(strict=True),site,symlinks=True)
             subprocess.run([sys.executable,str(HERE/'verify.py'),str(site)],check=True)
+        elif a.candidate is not None:
+            reference=root/'candidate-reference'
+            manifest=json.loads((HERE/'manifest.json').read_text(encoding='utf-8'))
+            extract_candidate(a.candidate,reference,manifest)
+            shutil.copytree(reference,site)
         else:
             prepare(a.package,site)
         cmd=['docker','compose','-p',project,'-f',str(root/'compose.yaml')]
@@ -101,7 +108,7 @@ def main():
                 if result.stdout.splitlines()!=['1\t00FF0A\tC48DC487','2\tNULL\t']: raise RuntimeError('CLI restored values differ.')
                 print('PASS native database restore CLI, active database guard, maintenance guard, repeat import refusal and exact row values',flush=True)
                 print('REAL BACKUP: export, encrypted round trip, private media stage and transactional import into an empty separate MariaDB schema passed.',flush=True);backup=0
-            branding=subprocess.run([sys.executable,str(HERE/'http-check.py'),env['BRENDY_QA_URL'],'--source',str(a.source.resolve() if a.source else site)],env=env,timeout=300).returncode
+            branding=subprocess.run([sys.executable,str(HERE/'http-check.py'),env['BRENDY_QA_URL'],'--source',str(a.source.resolve() if a.source else reference if a.candidate else site)],env=env,timeout=300).returncode
             return int(bool(functional or branding or backup))
         except (subprocess.CalledProcessError,subprocess.TimeoutExpired,RuntimeError):print('FAIL: Docker build, staging ili scenarij nije završio.');return 1
         finally:

@@ -74,8 +74,22 @@ jobs:
           curl --fail --silent --show-error --location --retry 3 --proto '=https' --proto-redir '=https' --max-time 180 --max-filesize 104857600 "$url" -o "$zip"
           printf '%s  %s\n' "$digest" "$zip" | sha256sum --check
           printf 'BRENDY_QA_COMMERCE_ZIP=%s\nBRENDY_QA_COMMERCE_SHA256=%s\n' "$zip" "$digest" >> "$GITHUB_ENV"
-      - name: Real isolated Apache and MariaDB acceptance including commerce
-        run: .venv/bin/python qa/run-real.py --source cms --commerce-zip "$BRENDY_QA_COMMERCE_ZIP" --commerce-sha256 "$BRENDY_QA_COMMERCE_SHA256"
+      - name: Generate the installation candidate for real staging
+        run: python3 qa/build-release-candidate.py cms "$RUNNER_TEMP/brendy-staging-candidate"
+      - name: Real isolated Apache and MariaDB acceptance from installation ZIP including commerce
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          packages=("$RUNNER_TEMP/brendy-staging-candidate"/*.zip)
+          test "${#packages[@]}" -eq 1
+          .venv/bin/python qa/run-real.py --candidate "${packages[0]}" --commerce-zip "$BRENDY_QA_COMMERCE_ZIP" --commerce-sha256 "$BRENDY_QA_COMMERCE_SHA256"
+      - name: Retain the exact staging-tested distribution
+        uses: actions/upload-artifact@v4
+        with:
+          name: brendy-staging-tested-candidate
+          path: ${{ runner.temp }}/brendy-staging-candidate/*
+          if-no-files-found: error
 
   official-core-integrity:
     runs-on: ubuntu-24.04
@@ -101,6 +115,16 @@ jobs:
           persist-credentials: false
       - name: Build and verify root-installable development candidate
         run: python3 qa/build-release-candidate.py cms dist
+      - name: Download the exact candidate tested in staging
+        uses: actions/download-artifact@v4
+        with:
+          name: brendy-staging-tested-candidate
+          path: staging-tested
+      - name: Require byte-identical tested and final distribution
+        shell: bash
+        run: |
+          set -euo pipefail
+          diff -r --no-dereference staging-tested dist
       - name: Retain verified candidate and SHA-256 for acceptance
         uses: actions/upload-artifact@v4
         with:
