@@ -98,6 +98,33 @@ class CandidateTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             evidence(self.output)
 
+    def test_distribution_evidence_rejects_consistently_rehashed_false_member_metadata(self):
+        package = CANDIDATE.build(self.root, self.output, self.manifest)
+        metadata = self.output / "distribution-manifest.json"
+        sums = self.output / "SHA256SUMS.txt"
+        original = json.loads(metadata.read_text(encoding="utf-8"))
+        package_hash = hashlib.sha256(package.read_bytes()).hexdigest()
+        def write_metadata(info):
+            metadata.write_text(json.dumps(info), encoding="utf-8")
+            sums.write_text(
+                f"{package_hash}  {package.name}\n"
+                f"{hashlib.sha256(metadata.read_bytes()).hexdigest()}  {metadata.name}\n",
+                encoding="ascii",
+            )
+        for field, value in (
+            ("schema", 2),
+            ("file_count", original["file_count"] + 1),
+            ("files", {**original["files"], "index.php": "0" * 64}),
+            ("files", {**{k: v for k, v in original["files"].items() if k != "index.php"},
+                       "renamed.php": original["files"]["index.php"]}),
+        ):
+            with self.subTest(field=field, value=value):
+                write_metadata({**original, field: value})
+                with self.assertRaises(ValueError):
+                    evidence(self.output)
+        write_metadata(original)
+        self.assertRegex(evidence(self.output), r"^[0-9a-f]{64}$")
+
     def test_distribution_evidence_rejects_symlink(self):
         package = CANDIDATE.build(self.root, self.output, self.manifest)
         sidecar = package.with_suffix(".zip.sha256")
