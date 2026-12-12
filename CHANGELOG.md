@@ -2,6 +2,9 @@
 
 ## Neobjavljeno — cilj v2.0.4
 
+- Svih 60 originalnih dizajnerskih PNG referenci premješteno u qa/references/brendy-cms (16 modula), uz izvorni manifest i README. Korijenski ZIP uklonjen nakon CRC provjere svih stavki; reference ostaju izvan distribucije. Neovisna provjera izvornog SHA-256 manifesta, neovisna vizualna usporedba još nije izvršena.
+- Saniran instalacijski prikaz prema dostavljenim stvarnim snimkama: ograničena veličina Caps Lock SVG ikone, samostalne responzivne kontrole i gumbi, hrvatska stranica odbijenog zahtjeva s lokalnim povratkom na obrazac bez reflektiranja lozinke. Izvorni instalacijski kontroler, validacija i skripte ostaju očuvani. Dodane regresije bez izvornog CSS-a i stvarne staging provjere; CI tek treba verificirati izmjene.
+
 - Dodana neovisna provjera vizualnog inventara: točno 24 očekivane PNG snimke, stvarne dimenzije i dekodiranje, SHA-256, zabrana simboličkih poveznica i dupliciranih JSON ključeva, povezivanje s aktualnim CI commitom i staging dokazom distribucije. Devet zasebnih regresijskih testova; potvrda usporedbe s izvornim referencama nije dopuštena bez stvarne usporedbe. CI tek treba verificirati nove izmjene.
 
 - Dodana opcionalna lokalna i obvezna CI snimka stvarne izolirane instalacije: osam postojećih hrvatskih radnih prostora na tri širine (24 PNG), s provjerom dimenzija i SHA-256 manifestom. Snimke nisu neovisna vizualna usporedba s 60 originalnih referenci. Prijenos CI artefakta ovisi o dostupnoj kvoti; funkcionalni gate ostaje obvezan. README povezuje verificirano v2.0.3 predizdanje.
