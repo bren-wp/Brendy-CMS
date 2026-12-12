@@ -1,0 +1,482 @@
+[
+  {
+    "broj": 1,
+    "modul": "Pristup sustavu",
+    "zaslon": "Prijava",
+    "datoteka": "01-pristup/01-prijava.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "b31b287075a6a974622d5084ba676496068c18ec583b1bc81c132d27368a130d"
+  },
+  {
+    "broj": 2,
+    "modul": "Pristup sustavu",
+    "zaslon": "Registracija",
+    "datoteka": "01-pristup/02-registracija.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "c75af3104fd50c312cd7f205d55b7f478a338b2a04edd2f7c2f1419f5f44a6cc"
+  },
+  {
+    "broj": 3,
+    "modul": "Pristup sustavu",
+    "zaslon": "Oporavak lozinke",
+    "datoteka": "01-pristup/03-oporavak-lozinke.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "bdd169839b1a0e0ee30c970974185c23fafc83c502ae3942f9d7d830d05769b8"
+  },
+  {
+    "broj": 4,
+    "modul": "Pristup sustavu",
+    "zaslon": "Nova lozinka",
+    "datoteka": "01-pristup/04-nova-lozinka.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "6ab193075bc31522599f1e68554dac2cee50cd9ce65fe36c9036aaa2a7d22689"
+  },
+  {
+    "broj": 5,
+    "modul": "Nadzorna ploča",
+    "zaslon": "Nadzorna ploča",
+    "datoteka": "02-nadzorna-ploca/05-nadzorna-ploca.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "bf2415d8927956b491460285022840a4807cec729055801afdab0d23a588b104"
+  },
+  {
+    "broj": 6,
+    "modul": "Nadzorna ploča",
+    "zaslon": "Analitika posjećenosti",
+    "datoteka": "02-nadzorna-ploca/06-analitika-posjecenosti.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "a982cec6576188c63601fccc35306c2cb43be4287de3276b5f72519f14b2639e"
+  },
+  {
+    "broj": 7,
+    "modul": "Nadzorna ploča",
+    "zaslon": "Analitika performansi",
+    "datoteka": "02-nadzorna-ploca/07-analitika-performansi.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "d0b68b6b07de80a26184a38eaa1120cf195170663e6ab7fc2b31b3af8385e8f9"
+  },
+  {
+    "broj": 8,
+    "modul": "Objave",
+    "zaslon": "Sve objave",
+    "datoteka": "03-objave/08-sve-objave.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "385e21efe5892eac4eb4067a50d51059b36c2986957d96aafe102944056c366b"
+  },
+  {
+    "broj": 9,
+    "modul": "Objave",
+    "zaslon": "Nova objava",
+    "datoteka": "03-objave/09-nova-objava.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "a8a0da43b1c4e8810ddabdff1a771c32f2c215fa4d9ec25e034aa1c5f0907e1a"
+  },
+  {
+    "broj": 10,
+    "modul": "Objave",
+    "zaslon": "Uredi objavu",
+    "datoteka": "03-objave/10-uredi-objavu.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "393bb82863758c0c6400861d23dfc0f526cfcc7f5263665758742b776b0b57b0"
+  },
+  {
+    "broj": 11,
+    "modul": "Objave",
+    "zaslon": "Kategorije",
+    "datoteka": "03-objave/11-kategorije.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "14c3bceb093f439544ff16e2daa397b805a659e66f36e942f8cb04b50aae4b65"
+  },
+  {
+    "broj": 12,
+    "modul": "Objave",
+    "zaslon": "Oznake",
+    "datoteka": "03-objave/12-oznake.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "6a1ff4c277bdab8dc304f6abbb17372f5fe8e2d56b1477ec62bb409f195ef1c3"
+  },
+  {
+    "broj": 13,
+    "modul": "Stranice",
+    "zaslon": "Sve stranice",
+    "datoteka": "04-stranice/13-sve-stranice.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "9988329f544ca1507b6272c12baa53e6aeecce4d589004ce9f64d309633b9f61"
+  },
+  {
+    "broj": 14,
+    "modul": "Stranice",
+    "zaslon": "Nova stranica",
+    "datoteka": "04-stranice/14-nova-stranica.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "a1680bc261717d12b6b731a5b5a36258390292645bb945db997f0681afda1807"
+  },
+  {
+    "broj": 15,
+    "modul": "Stranice",
+    "zaslon": "Uredi stranicu",
+    "datoteka": "04-stranice/15-uredi-stranicu.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "8fda9fcd822bdd294874fb83fb4d296095c2a221631abc77b46adb8b7fa6c9c6"
+  },
+  {
+    "broj": 16,
+    "modul": "Stranice",
+    "zaslon": "Hijerarhija stranica",
+    "datoteka": "04-stranice/16-hijerarhija-stranica.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "4ceec0e91a41f5c79c8c8b5edfed7e8203e6fca883e9897a4ef132c5864f5b78"
+  },
+  {
+    "broj": 17,
+    "modul": "Medijska biblioteka",
+    "zaslon": "Medijska biblioteka",
+    "datoteka": "05-mediji/17-medijska-biblioteka.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "f97ad9ffc5d9b8f0134c08a9e95d40f1eb0b540ada42c7ab1b4350ebda1e3dd9"
+  },
+  {
+    "broj": 18,
+    "modul": "Medijska biblioteka",
+    "zaslon": "Dodavanje medija",
+    "datoteka": "05-mediji/18-dodavanje-medija.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "a42e12441ed6a3f5a5edbba4089b1460462dfce84a77eb5f0cb274fb8e480ba5"
+  },
+  {
+    "broj": 19,
+    "modul": "Medijska biblioteka",
+    "zaslon": "Uređivanje slike",
+    "datoteka": "05-mediji/19-uredivanje-slike.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "45d8784a81b646f949f498555f876518a0fc75a73f65b018692d26296ce8a76e"
+  },
+  {
+    "broj": 20,
+    "modul": "Medijska biblioteka",
+    "zaslon": "Mape i organizacija",
+    "datoteka": "05-mediji/20-mape-i-organizacija.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "78bcc41dc6242befc2783bc513842e743cce6707b1ef377aead39bcde2b344f6"
+  },
+  {
+    "broj": 21,
+    "modul": "Vizualni editor",
+    "zaslon": "Izravni vizualni editor",
+    "datoteka": "06-vizualni-editor/21-izravni-vizualni-editor.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "9f5bde1d16f7e410d8a26e80a5300fbdcdcca9dd16d23d4a54f7914e2e053f63"
+  },
+  {
+    "broj": 22,
+    "modul": "Vizualni editor",
+    "zaslon": "Uređivanje teksta i tipografije",
+    "datoteka": "06-vizualni-editor/22-uredivanje-teksta-i-tipografije.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "3bec4c55eb4be8f69d9959a437eae364dadaad689b8f0f029b53c44ce068492c"
+  },
+  {
+    "broj": 23,
+    "modul": "Vizualni editor",
+    "zaslon": "Umetanje elemenata",
+    "datoteka": "06-vizualni-editor/23-umetanje-elemenata.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "72014c17f8bfeada8d984b7557ccc0feb9740d6482317758f2f6a03d2b55c5ba"
+  },
+  {
+    "broj": 24,
+    "modul": "Vizualni editor",
+    "zaslon": "Raspored i Drag & Drop",
+    "datoteka": "06-vizualni-editor/24-raspored-i-drag-drop.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "50fcf882f2ade8a3191df166e57329caed0185c5188eb8b342f05cc0aaf7e02b"
+  },
+  {
+    "broj": 25,
+    "modul": "Vizualni editor",
+    "zaslon": "Responzivni pregled",
+    "datoteka": "06-vizualni-editor/25-responzivni-pregled.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "c7adf31521cdcb79c60c418d62c33a6723a1cce77259acbca0270c9aa7c4cbb9"
+  },
+  {
+    "broj": 26,
+    "modul": "Vizualni editor",
+    "zaslon": "Povijest izmjena",
+    "datoteka": "06-vizualni-editor/26-povijest-izmjena.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "cf0381273ae957ef8bb52d7d9687dc17708de76004bbe65ec55856c356198c9f"
+  },
+  {
+    "broj": 27,
+    "modul": "Izgled i teme",
+    "zaslon": "Instalirane teme",
+    "datoteka": "07-izgled/27-instalirane-teme.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "f425d19c36135d43d920cb7f9ed3cf443c55b8ec55afe0404eac65cef70dc02a"
+  },
+  {
+    "broj": 28,
+    "modul": "Izgled i teme",
+    "zaslon": "Dodavanje tema",
+    "datoteka": "07-izgled/28-dodavanje-tema.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "44cab40201adc9fb3270a0ae5f3b80bd5d1b8b400fdeb1524ec3294178e1ad4f"
+  },
+  {
+    "broj": 29,
+    "modul": "Izgled i teme",
+    "zaslon": "Globalne boje i tipografija",
+    "datoteka": "07-izgled/29-globalne-boje-i-tipografija.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "8a85519d6207ff1b3dc12cc575e043b5d9fa4cce9c12282b52271e09cb493d4a"
+  },
+  {
+    "broj": 30,
+    "modul": "Izgled i teme",
+    "zaslon": "Predlošci stranica",
+    "datoteka": "07-izgled/30-predlosci-stranica.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "5d67b183354e8ea24907ca52bb605043c725f56af7087920525e2c10070791dc"
+  },
+  {
+    "broj": 31,
+    "modul": "Dizajn i navigacija",
+    "zaslon": "Dizajner zaglavlja",
+    "datoteka": "08-navigacija/31-dizajner-zaglavlja.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "58ada1943409ae9891afbf8c21ac485502f44954daa5c62ec721d72f033ba234"
+  },
+  {
+    "broj": 32,
+    "modul": "Dizajn i navigacija",
+    "zaslon": "Dizajner podnožja",
+    "datoteka": "08-navigacija/32-dizajner-podnozja.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "72849e7746fdc959fa4873ab55e18c8de9ee4f0a4e31280df4846da143b6bf3c"
+  },
+  {
+    "broj": 33,
+    "modul": "Dizajn i navigacija",
+    "zaslon": "Navigacijski izbornici",
+    "datoteka": "08-navigacija/33-navigacijski-izbornici.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "eac5934607d01d490a830ec45ac068e850aec24c2fa3a6e3912b569a100dabb5"
+  },
+  {
+    "broj": 34,
+    "modul": "Dizajn i navigacija",
+    "zaslon": "Mobilna navigacija",
+    "datoteka": "08-navigacija/34-mobilna-navigacija.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "9e317e6932a9748205962ab9f02eb50aab0aee5f037a62bb5e1699f79a541528"
+  },
+  {
+    "broj": 35,
+    "modul": "Proširenja",
+    "zaslon": "Instalirana proširenja",
+    "datoteka": "09-prosirenja/35-instalirana-prosirenja.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "77c23f3aba005ecb819588834820ded1d5daa326d7ead98c44f4c96ba2bcb7e7"
+  },
+  {
+    "broj": 36,
+    "modul": "Proširenja",
+    "zaslon": "Katalog proširenja",
+    "datoteka": "09-prosirenja/36-katalog-prosirenja.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "b0bf934ea67db6c8a4adee1f9e171b673578f53cd747dece217b17f72927ba95"
+  },
+  {
+    "broj": 37,
+    "modul": "Proširenja",
+    "zaslon": "Instalacija proširenja",
+    "datoteka": "09-prosirenja/37-instalacija-prosirenja.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "10b4dddf0bcdaddc7cdddbf7e39bb955ef0a8a2bcabe6f996429ba0f47906c12"
+  },
+  {
+    "broj": 38,
+    "modul": "Korisnici",
+    "zaslon": "Svi korisnici",
+    "datoteka": "10-korisnici/38-svi-korisnici.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "332638b33308ba4ada4e7c7dcedf885c0119f416fdac5338b065eda59045a376"
+  },
+  {
+    "broj": 39,
+    "modul": "Korisnici",
+    "zaslon": "Novi korisnik",
+    "datoteka": "10-korisnici/39-novi-korisnik.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "160a7063020971e7d0c955b2b46a131f558a0b78113a23cd0815802a592c3a97"
+  },
+  {
+    "broj": 40,
+    "modul": "Korisnici",
+    "zaslon": "Korisnički profil",
+    "datoteka": "10-korisnici/40-korisnicki-profil.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "43b7a21d5a72b53f99032439610a5d0bb7bc2260d6a7fc2e607da3f1c80680f6"
+  },
+  {
+    "broj": 41,
+    "modul": "Korisnici",
+    "zaslon": "Uloge i dozvole",
+    "datoteka": "10-korisnici/41-uloge-i-dozvole.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "1c1663f6b1121b39a0e8c35dfc10c845506145bee8075f5986b625e0eb04eb3e"
+  },
+  {
+    "broj": 42,
+    "modul": "Komentari",
+    "zaslon": "Svi komentari",
+    "datoteka": "11-komentari/42-svi-komentari.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "c947832308f0a4c7632d9124cc89b0c5f6b03456980189cce43346bfbb1bf1fc"
+  },
+  {
+    "broj": 43,
+    "modul": "Komentari",
+    "zaslon": "Moderiranje komentara",
+    "datoteka": "11-komentari/43-moderiranje-komentara.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "b16d462a9bc1a278be6e9ae6f0c13477f712c49c3de2403669e3125fb2b0af2d"
+  },
+  {
+    "broj": 44,
+    "modul": "SEO centar",
+    "zaslon": "SEO pregled",
+    "datoteka": "12-seo/44-seo-pregled.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "d581eae0085d3b49d5508a1a94541ffc4f08faaad6db1d62c89a2aeac239af91"
+  },
+  {
+    "broj": 45,
+    "modul": "SEO centar",
+    "zaslon": "SEO uređivanje sadržaja",
+    "datoteka": "12-seo/45-seo-uredivanje-sadrzaja.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "8d8c6df67a092ba81afdc4510b8b83f3146b8d310d121967620146266e00eaba"
+  },
+  {
+    "broj": 46,
+    "modul": "SEO centar",
+    "zaslon": "Tehnički SEO i strukturirani podaci",
+    "datoteka": "12-seo/46-tehnicki-seo-i-strukturirani-podaci.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "0219822cb5f83da22cb971439c89c8dbf46c774d513f44fa57ff3fb4c4b372eb"
+  },
+  {
+    "broj": 47,
+    "modul": "Sigurnost",
+    "zaslon": "Sigurnosni centar",
+    "datoteka": "13-sigurnost/47-sigurnosni-centar.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "0c2afa91975e00e5501cb5b22ee27c04c2a0607067577473b412c7cd158ee662"
+  },
+  {
+    "broj": 48,
+    "modul": "Sigurnost",
+    "zaslon": "Zaštita pristupa",
+    "datoteka": "13-sigurnost/48-zastita-pristupa.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "613e65b6b8dcd57178515baa7271bac34b51815fd7056606920d7bf953057340"
+  },
+  {
+    "broj": 49,
+    "modul": "Sigurnost",
+    "zaslon": "Sigurnosni zapisnik",
+    "datoteka": "13-sigurnost/49-sigurnosni-zapisnik.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "d47e236733e252ad0331de8b9c77b6f04584cc899187a03e5777c4edefbca3ff"
+  },
+  {
+    "broj": 50,
+    "modul": "Sigurnosne kopije",
+    "zaslon": "Sigurnosne kopije",
+    "datoteka": "14-sigurnosne-kopije/50-sigurnosne-kopije.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "fa2274fb97537b88ca37b1056f1f6ec335518fc82a84aa0b5618b4467347132c"
+  },
+  {
+    "broj": 51,
+    "modul": "Sigurnosne kopije",
+    "zaslon": "Izrada sigurnosne kopije",
+    "datoteka": "14-sigurnosne-kopije/51-izrada-sigurnosne-kopije.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "aaef975b6ceb22c3bd64f1d654be80e9bb381102e20b258c60245868c85431d6"
+  },
+  {
+    "broj": 52,
+    "modul": "Sigurnosne kopije",
+    "zaslon": "Oporavak web-stranice",
+    "datoteka": "14-sigurnosne-kopije/52-oporavak-web-stranice.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "395a8323c5245b4e65dec3b2abf7e6e3547ccb90e30c59c8430e8e0ba2d8474f"
+  },
+  {
+    "broj": 53,
+    "modul": "Postavke",
+    "zaslon": "Opće postavke",
+    "datoteka": "15-postavke/53-opce-postavke.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "1540c33905be1bb56ebceda6cc530c7840efe9eb96a3b8c21a42f6e175830da6"
+  },
+  {
+    "broj": 54,
+    "modul": "Postavke",
+    "zaslon": "Postavke sadržaja i čitanja",
+    "datoteka": "15-postavke/54-postavke-sadrzaja-i-citanja.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "447c6ab4015afed68af5b12cd8c50c0222815a6123b92e7c6fbf481959a34436"
+  },
+  {
+    "broj": 55,
+    "modul": "Postavke",
+    "zaslon": "Postavke medija",
+    "datoteka": "15-postavke/55-postavke-medija.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "0fb73d70253e1b7df322f23b2db94c21a046bd3878c1c9039a708f586a7d6f0b"
+  },
+  {
+    "broj": 56,
+    "modul": "Postavke",
+    "zaslon": "Trajne poveznice",
+    "datoteka": "15-postavke/56-trajne-poveznice.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "b3f13d17c92717cd415b964f95c4635e10f5b9d72e5b117e4f942a1d518a5ebf"
+  },
+  {
+    "broj": 57,
+    "modul": "Postavke",
+    "zaslon": "Privatnost i kolačići",
+    "datoteka": "15-postavke/57-privatnost-i-kolacici.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "bb1d8bbe1e644f78d79c12a2a165b1cc2a9e002ab8b2aeed88e3375d754b14d1"
+  },
+  {
+    "broj": 58,
+    "modul": "Održavanje",
+    "zaslon": "Nadogradnje sustava",
+    "datoteka": "16-odrzavanje/58-nadogradnje-sustava.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "5b591a7a318b99507bdf3aa4c952225af5dc2b2f4abb8aa137326211d424d3ca"
+  },
+  {
+    "broj": 59,
+    "modul": "Održavanje",
+    "zaslon": "Zdravlje sustava",
+    "datoteka": "16-odrzavanje/59-zdravlje-sustava.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "fc8a3ff575f453d03f9bb23a178aa411dee74bab8f07dbfb177288f86e874ae7"
+  },
+  {
+    "broj": 60,
+    "modul": "Održavanje",
+    "zaslon": "Održavanje sustava",
+    "datoteka": "16-odrzavanje/60-odrzavanje-sustava.png",
+    "dimenzije": "1600 × 1000",
+    "sha256": "08242cf2639e6e631f962cdd9ff9c545983e784ca8104d9fc37a982a65b96c39"
+  }
+]
