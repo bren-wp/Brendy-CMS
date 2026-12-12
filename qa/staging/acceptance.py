@@ -168,7 +168,7 @@ def run():
                 ('admin/install.php?step=2','POST',{'weblog_title':'QA','user_name':user},400),
             ):
                 response=ctx.request.fetch(urljoin(base,path),method=method,form=data,max_redirects=0)
-                require(response.status==status and response.headers.get('x-brendy-install-validation')=='rejected','MU-plugin rejects malformed installer request before controller')
+                require(response.status==status and response.headers.get('x-brendy-install-validation')=='rejected',f'MU-plugin rejects malformed installer request before controller: {method}, expected={status}, actual={response.status}, guard={response.headers.get("x-brendy-install-validation")=="rejected"}')
                 require(response.headers.get('referrer-policy')=='no-referrer','rejected installer request retains referrer protection')
             stage='installer semantic validation'
             sentinel='QA-invalid-secret-'+secrets.token_hex(12)

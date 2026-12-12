@@ -61,7 +61,9 @@ function brendy_install_mark_uri() {
     return is_string( $svg ) && '' !== $svg ? 'data:image/svg+xml;base64,' . base64_encode( $svg ) : '';
 }
 /** Shared installation shell. No scripts, remote assets, or dependency on an installed database. */
-function brendy_install_header( $title ) {
+function brendy_install_header( $title, $status = 200 ) {
+    // Commit the response status before emitting the potentially unbuffered HTML.
+    http_response_code( $status );
     header( 'Content-Type: text/html; charset=utf-8' );
     header( 'Referrer-Policy: no-referrer' );
     $mark = brendy_install_mark_uri();
@@ -92,8 +94,7 @@ function brendy_install_local_language( $language, array $installed ) {
 }
 
 /** Finish an early installer response without loading compatibility assets. */
-function brendy_install_finish( $html, $status = 200 ) {
-    http_response_code( $status );
+function brendy_install_finish( $html ) {
     echo $html;
     brendy_install_footer();
     exit;
@@ -216,8 +217,8 @@ function brendy_install_site_request_status( $method, array $get, array $request
 function brendy_install_site_error( $message, $status ) {
     $language = $_REQUEST['language'] ?? '';
     $language = is_string( $language ) && preg_match( '/^[a-zA-Z0-9_@-]{1,32}$/D', $language ) ? $language : 'hr';
-    brendy_install_header( 'Provjerite podatke za instalaciju' );
-    brendy_install_finish( '<h1>Provjerite podatke za instalaciju</h1><p class="message" role="alert">' . esc_html( $message ) . '</p><p>Ponovno otvorite obrazac i unesite podatke. Radi sigurnosti prethodno unesena lozinka nije prenesena.</p><p class="step"><a class="button" href="' . esc_attr( 'install.php?step=1&language=' . rawurlencode( $language ) ) . '">Povratak na instalaciju</a></p>', $status );
+    brendy_install_header( 'Provjerite podatke za instalaciju', $status );
+    brendy_install_finish( '<h1>Provjerite podatke za instalaciju</h1><p class="message" role="alert">' . esc_html( $message ) . '</p><p>Ponovno otvorite obrazac i unesite podatke. Radi sigurnosti prethodno unesena lozinka nije prenesena.</p><p class="step"><a class="button" href="' . esc_attr( 'install.php?step=1&language=' . rawurlencode( $language ) ) . '">Povratak na instalaciju</a></p>' );
 }
 function brendy_install_site_request_guard() {
     if ( ! wp_installing() || ! brendy_install_site_script( $_SERVER['SCRIPT_FILENAME'] ?? '', ABSPATH ) ) { return; }
@@ -416,8 +417,8 @@ function brendy_install_configure_database( $language ) {
         brendy_install_finish( '<h1>Ručno spremanje konfiguracije</h1><p>Spremite sljedeći sadržaj u konfiguracijsku datoteku na poslužitelju. Nemojte ga dijeliti.</p><label for="configuration-text">Konfiguracija baze</label><textarea autocomplete="off" spellcheck="false" id="configuration-text" readonly rows="15">' . esc_html( implode( '', $config ) ) . '</textarea><p class="step"><a class="button" href="' . esc_attr( $install ) . '">Pokreni instalaciju</a></p>' );
     }
     $written = brendy_install_write_config( $directory . '/wp-config.php', $config );
-    brendy_install_header( 'Postavljanje baze podataka' );
-    if ( ! $written ) { brendy_install_finish( '<h1>Konfiguracija nije spremljena</h1><p>Provjerite dozvole mape i postoji li već konfiguracija. Postojeća datoteka nije prepisana.</p>', 409 ); }
+    brendy_install_header( 'Postavljanje baze podataka', $written ? 200 : 409 );
+    if ( ! $written ) { brendy_install_finish( '<h1>Konfiguracija nije spremljena</h1><p>Provjerite dozvole mape i postoji li već konfiguracija. Postojeća datoteka nije prepisana.</p>' ); }
     brendy_install_finish( '<h1>Veza s bazom uspostavljena</h1><p>Konfiguracija je sigurno spremljena.</p><p class="step"><a class="button" href="' . esc_attr( $install ) . '">Pokreni instalaciju</a></p>' );
 }
 /** Brendy database setup presentation, separate from the byte-identical upstream controller. */
