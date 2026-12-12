@@ -16,6 +16,7 @@ def main():
     p.add_argument('--commerce-zip',type=pathlib.Path,help='Verified official commerce ZIP; bundled for --candidate, test-only for legacy source modes.')
     p.add_argument('--commerce-sha256',help='Expected SHA-256 from official release metadata.')
     p.add_argument('--original-plugins',type=pathlib.Path,help='Verified test-only original plugin report.')
+    p.add_argument('--sibeling-zip',type=pathlib.Path,help='Pinned original Sibeling theme ZIP for inactive installation acceptance only.')
     a=p.parse_args()
     if bool(a.commerce_zip)!=bool(a.commerce_sha256): p.error('Commerce ZIP and SHA-256 must be supplied together.')
     if sum(value is not None for value in (a.package, a.source, a.candidate)) != 1: p.error('Odaberite točno jedan izvor: RC3 ZIP, --source ili --candidate.')
@@ -60,6 +61,9 @@ def main():
         if a.original_plugins:
             env['BRENDY_QA_ORIGINAL_PLUGINS']=str(a.original_plugins.resolve(strict=True))
             env['BRENDY_QA_PLUGIN_PHP']=json.dumps(cmd+['exec','-T','-u','www-data','web','php'])
+        if a.sibeling_zip:
+            env['BRENDY_QA_SIBELING_ZIP']=str(a.sibeling_zip.resolve(strict=True))
+            env['BRENDY_QA_SIBELING_PHP']=json.dumps(cmd+['exec','-T','-u','www-data','web','php'])
         try:
             subprocess.run(cmd+['up','--build','-d'],cwd=root,env=env,check=True,timeout=900)
             for _ in range(60):

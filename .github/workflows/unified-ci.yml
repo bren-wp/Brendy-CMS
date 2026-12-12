@@ -75,6 +75,14 @@ jobs:
             curl --fail --silent --show-error --location --retry 3 --proto '=https' --proto-redir '=https' --max-time 120 --max-filesize 20971520 "https://downloads.wordpress.org/plugin/$name" -o "$RUNNER_TEMP/brendy-official-plugins/$name"
           done
           python3 qa/staging/plugin_provenance.py "$RUNNER_TEMP/brendy-official-plugins" "$RUNNER_TEMP/brendy-original-plugins.json"
+      - name: Fetch and verify original Sibeling release for inactive installation acceptance
+        shell: bash
+        run: |
+          set -euo pipefail
+          url='https://github.com/bren-wp/Sibeling-Tema/releases/download/v1.0.68-dev.8e5e8cacd734/Sibeling-WordPress-1.0.68.zip'
+          zip="$RUNNER_TEMP/Sibeling-WordPress-1.0.68.zip"
+          curl --fail --silent --show-error --location --retry 3 --proto '=https' --proto-redir '=https' --max-time 180 --max-filesize 20971520 "$url" -o "$zip"
+          python3 qa/staging/sibeling_fixture.py "$zip"
       - name: Generate the installation candidate for real staging
         run: python3 qa/build-release-candidate.py . "$RUNNER_TEMP/brendy-staging-candidate" --commerce-zip "$BRENDY_QA_COMMERCE_ZIP" --commerce-sha256 "$BRENDY_QA_COMMERCE_SHA256"
       - name: Real isolated Apache and MariaDB acceptance from installation ZIP including commerce
@@ -84,7 +92,7 @@ jobs:
           shopt -s nullglob
           packages=("$RUNNER_TEMP/brendy-staging-candidate"/*.zip)
           test "${#packages[@]}" -eq 1
-          .venv/bin/python qa/run-real.py --candidate "${packages[0]}" --commerce-zip "$BRENDY_QA_COMMERCE_ZIP" --commerce-sha256 "$BRENDY_QA_COMMERCE_SHA256" --original-plugins "$RUNNER_TEMP/brendy-original-plugins.json"
+          .venv/bin/python qa/run-real.py --candidate "${packages[0]}" --commerce-zip "$BRENDY_QA_COMMERCE_ZIP" --commerce-sha256 "$BRENDY_QA_COMMERCE_SHA256" --original-plugins "$RUNNER_TEMP/brendy-original-plugins.json" --sibeling-zip "$RUNNER_TEMP/Sibeling-WordPress-1.0.68.zip"
       - name: Retain the exact staging-tested distribution
         uses: actions/upload-artifact@v4
         with:

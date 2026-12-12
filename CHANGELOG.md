@@ -15,6 +15,9 @@
 
 - Preostale tri polazne ZIP arhive uklonjene su iz aktualnog stabla. CI preuzima službene verzionirane pakete i zahtijeva točan SHA-256 prethodno verificiranih arhiva; promjena bajtova zaustavlja test. Povijest i korisničke instalacije nisu mijenjane.
 
+- CI #134 potvrdio je uklanjanje svih redundantnih korijenskih arhiva, fiksne SHA-256 vrijednosti i instalaciju sva tri službena dodatka.
+- Dodana provjera originalnog Sibeling ZIP-a 1.0.68 i neaktivne instalacije kroz nativno upravljanje temama, uz usporedbu instaliranih datoteka, sadržaja baze, usmjeravanja i stanja importera. Automatska aktivacija i uvoz nisu dopušteni u ovom testu; tema još nije dio instalacijskog kandidata.
+
 Ovo nije objava izdanja. Potpuna verifikacija službene jezgre, stvarna kompatibilnost tema/dodataka, sigurnosni audit, multisite i oporavak ostaju otvoreni. Kandidat nije produkcijsko izdanje.
 
 ## 2.0.2 — postojeća razvojna distribucija
