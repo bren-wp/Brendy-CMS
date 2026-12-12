@@ -24,6 +24,9 @@
 - CI #138 potvrdio je HPOS i očuvanje djelomičnog povrata nakon ponovne aktivacije trgovine.
 - Poboljšana pristupačnost mobilne Brendy navigacije: fokus aktivne stavke, povrat fokusa tipkom Escape, skrivanje zatvorenog izbornika iz slijeda tipkovnice i reset pri promjeni širine. Zadržani izvorni linkovi, ovlasti i desktop navigacija; dodani stvarni browser regresijski testovi.
 
+- CI #139 potvrdio je mobilnu administracijsku navigaciju, tipkovnički fokus, Escape i prilagodbu širini.
+- Poboljšan Brendy:Starter prikaz dugih naziva stranica i ugniježđene navigacije, kontrast fokusa i vidljivost poveznice za preskakanje na sadržaj. Dodane provjere generiranog izbornika na pet širina, bez promjene WordPress hookova ili korisničkih postavki.
+
 Ovo nije objava izdanja. Potpuna verifikacija službene jezgre, stvarna kompatibilnost tema/dodataka, sigurnosni audit, multisite i oporavak ostaju otvoreni. Kandidat nije produkcijsko izdanje.
 
 ## 2.0.2 — postojeća razvojna distribucija

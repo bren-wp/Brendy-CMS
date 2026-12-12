@@ -30,5 +30,21 @@ with sync_playwright() as pw:
  page.locator('select[name="layout[font]"]').select_option('serif');page.locator('input[name="layout[font_size]"]').fill('20');page.locator('input[name="layout[body_color]"]').fill('#123456');page.locator('input[name="layout[page_color]"]').fill('#ffffff');page.locator('input[name="layout[content_width]"]').fill('1120');check(page.locator('#b-preview').evaluate("el=>getComputedStyle(el).fontSize==='20px'&&getComputedStyle(el).fontFamily.includes('Georgia')"),'live font preview');check(page.locator('.b-preview-body').evaluate("el=>getComputedStyle(el).backgroundColor==='rgb(255, 255, 255)'&&getComputedStyle(el).color==='rgb(18, 52, 86)'"),'live color preview');check(page.locator('#b-preview').evaluate("el=>el.style.getPropertyValue('--preview-width')==='100%'"),'live content width preview')
  check(not errors,'no JS exceptions')
  # Real theme-generated HTML, no JS required for native details
- pub=browser.new_page(viewport={'width':390,'height':844});pub.set_content('<nav class="site-nav">'+(Path(os.environ['BRENDY_QA_OUTPUT'])/'public-nav.html').read_text()+'</nav>');pub.add_style_tag(content=(Path(os.environ['BRENDY_ROOT'])/'wp-content/themes/brendy-starter/style.css').read_text());check(pub.locator('details[open]').count()==0,'collapsed native submenu');pub.locator('summary').first.click();check(pub.locator('details[open]').count()==1,'native submenu opens on mobile');pub.locator('summary').nth(1).click();check(pub.locator('details[open]').count()==2,'second-level submenu opens');check(pub.locator('a[aria-current=page]').count()==1,'current page semantic marker');browser.close()
+ pub=browser.new_page(viewport={'width':390,'height':844});pub.set_content('<nav class="site-nav">'+(Path(os.environ['BRENDY_QA_OUTPUT'])/'public-nav.html').read_text()+'</nav>');pub.add_style_tag(content=(Path(os.environ['BRENDY_ROOT'])/'wp-content/themes/brendy-starter/style.css').read_text());check(pub.locator('details[open]').count()==0,'collapsed native submenu');pub.locator('summary').first.click();check(pub.locator('details[open]').count()==1,'native submenu opens on mobile');pub.locator('summary').nth(1).click();check(pub.locator('details[open]').count()==2,'second-level submenu opens');check(pub.locator('a[aria-current=page]').count()==1,'current page semantic marker')
+ # Preserve generated hierarchy and stress real theme styling at narrow widths.
+ pub.set_content('<body class="brendy-site"><a class="skip-link" href="#content">Preskoči na sadržaj</a><header class="site-header"><div class="shell"><div><a class="site-name" href="#">Brendy test</a></div><nav class="site-nav">'+(Path(os.environ['BRENDY_QA_OUTPUT'])/'public-nav.html').read_text()+'</nav></div></header><main id="content">Sadržaj</main></body>')
+ pub.add_style_tag(content=(Path(os.environ['BRENDY_ROOT'])/'wp-content/themes/brendy-starter/style.css').read_text())
+ pub.locator('.site-name').evaluate("(e)=>e.textContent='DugačakNazivStranice'.repeat(12)")
+ pub.locator('summary').first.evaluate("(e)=>e.textContent='DugačakNazivNavigacije'.repeat(12)")
+ for width in (320,390,600,768,1280):
+  pub.set_viewport_size({'width':width,'height':844})
+  pub.locator('details').evaluate_all("(nodes)=>nodes.forEach(n=>n.open=true)")
+  check(pub.evaluate("document.documentElement.scrollWidth <= innerWidth+1"),'starter nested navigation reflows '+str(width))
+  for selector in ('.site-name','summary'):
+   el=pub.locator(selector).first
+   el.focus()
+   check(el.evaluate("(e)=>getComputedStyle(e).outlineStyle==='solid'&&getComputedStyle(e).outlineColor===getComputedStyle(e).color"),'starter visible contrasting focus '+selector+' '+str(width))
+ pub.locator('.skip-link').focus()
+ check(pub.locator('.skip-link').evaluate("(e)=>e.getBoundingClientRect().top>=0&&getComputedStyle(e).zIndex==='100001'"),'starter skip link stays visible above header')
+ browser.close()
  print('TOTAL',n)
