@@ -27,7 +27,8 @@ try {
     check(locate_template(['header-shop.php','header.php'])===$parent.'/header.php','named shop header falls back to original Brendy header');
     check(locate_template(['footer-shop.php','footer.php'])===$parent.'/footer.php','named shop footer falls back to original Brendy footer');
     brendy_starter_enqueue_styles();
-    check(count($styles)===1&&$styles[0]===['brendy-starter',get_template_directory_uri().'/style.css',[],'2.0.2'],'parent stylesheet queued once');
+    check(preg_match('/^Version:\\s*([0-9]+\\.[0-9]+\\.[0-9]+)\\s*$/m', file_get_contents($parent.'/style.css'), $theme_version)===1,'parent stylesheet has semantic version');
+    check(count($styles)===1&&$styles[0]===['brendy-starter',get_template_directory_uri().'/style.css',[],$theme_version[1]],'parent stylesheet queued once with current theme version');
     $styles=[];$child_active=true;wp_set_template_globals();
     check(locate_template(['header.php'])===$parent.'/header.php','child inherits branded header');
     check(locate_template(['footer.php'])===$parent.'/footer.php','child inherits branded footer');
