@@ -8,6 +8,8 @@ import re
 import subprocess
 import sys
 import zipfile
+import tempfile
+from commerce_distribution import commerce_files, candidate_members
 
 HERE = pathlib.Path(__file__).resolve().parent
 EXCLUDED = {"BRENDY-VERIFIKACIJA.md"}
@@ -18,7 +20,7 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def build(root, output, manifest):
+def build(root, output, manifest, bundled=None):
     version = manifest["version"]
     if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
         raise ValueError("Invalid Brendy version")
@@ -37,7 +39,8 @@ def build(root, output, manifest):
     checksum = package.with_suffix(".zip.sha256")
     if package.exists() or checksum.exists():
         raise FileExistsError("Refusing to overwrite an existing candidate")
-    included = {name: value for name, value in expected.items() if name not in EXCLUDED}
+    bundled = bundled or {}
+    included = {name: value for name, value in candidate_members(manifest, bundled).items() if name not in EXCLUDED}
     required = {"index.php", "wp-admin/install.php", "wp-includes/version.php", "license.txt", "wp-content/mu-plugins/brendy-cms.php"}
     if not required <= included.keys():
         raise ValueError("Incomplete installation package")
@@ -45,13 +48,21 @@ def build(root, output, manifest):
         with zipfile.ZipFile(package, "x", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
             for name, want in sorted(included.items()):
                 parts = name.split("/")
-                if any(part in {"", ".", ".."} or part.lower() in FORBIDDEN_PARTS for part in parts) or "\\" in name:
+                if any(part in {"", ".", ".."} for part in parts) or "\\" in name or ":" in name:
                     raise ValueError(f"Forbidden distribution entry: {name}")
-                path = root
-                for part in parts:
-                    path /= part
-                    if path.is_symlink():
-                        raise ValueError(f"Symlink not permitted: {name}")
+                if name in bundled:
+                    # Preserve every byte of the verified upstream plugin, including licenses.
+                    path = bundled[name][0]
+                    if path.is_symlink() or not path.is_file():
+                        raise ValueError(f"Invalid bundled source: {name}")
+                else:
+                    if any(part.lower() in FORBIDDEN_PARTS for part in parts):
+                        raise ValueError(f"Forbidden distribution entry: {name}")
+                    path = root
+                    for part in parts:
+                        path /= part
+                        if path.is_symlink():
+                            raise ValueError(f"Symlink not permitted: {name}")
                 data = path.read_bytes()
                 if digest(data) != want:
                     raise ValueError(f"Manifest mismatch: {name}")
@@ -80,14 +91,20 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=pathlib.Path)
     parser.add_argument("output", type=pathlib.Path)
+    parser.add_argument("--commerce-zip", type=pathlib.Path)
+    parser.add_argument("--commerce-sha256")
     args = parser.parse_args()
+    if bool(args.commerce_zip) != bool(args.commerce_sha256):
+        parser.error("Commerce ZIP and SHA-256 must be supplied together")
     try:
         root = args.root.resolve(strict=True)
         output = args.output.resolve()
         if output == root or root in output.parents:
             raise ValueError("Output must be outside the public web root")
         manifest = json.loads((HERE / "manifest.json").read_text(encoding="utf-8"))
-        build(root, output, manifest)
+        with tempfile.TemporaryDirectory(prefix="brendy-bundle-") as temp:
+            bundled = commerce_files(args.commerce_zip, args.commerce_sha256, pathlib.Path(temp) / "commerce") if args.commerce_zip else None
+            build(root, output, manifest, bundled)
     except (OSError, ValueError, KeyError, subprocess.CalledProcessError, zipfile.BadZipFile) as error:
         print(f"Candidate packaging failed: {error}", file=sys.stderr)
         return 1

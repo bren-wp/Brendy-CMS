@@ -5,6 +5,7 @@ import re
 import shutil
 import stat
 import zipfile
+from commerce_distribution import candidate_members
 
 EXCLUDED = {"BRENDY-VERIFIKACIJA.md"}
 
@@ -17,7 +18,7 @@ def file_digest(path):
     return digest.hexdigest()
 
 
-def extract_candidate(package, destination, manifest):
+def extract_candidate(package, destination, manifest, bundled=None):
     package = pathlib.Path(package)
     destination = pathlib.Path(destination)
     version = manifest["version"]
@@ -28,7 +29,7 @@ def extract_candidate(package, destination, manifest):
     checksum = package.with_suffix(".zip.sha256")
     if package.is_symlink() or checksum.is_symlink():
         raise ValueError("Symlink candidate or checksum")
-    expected = {name: digest for name, digest in manifest["files"].items() if name not in EXCLUDED}
+    expected = {name: digest for name, digest in candidate_members(manifest, bundled).items() if name not in EXCLUDED}
     if checksum.read_text(encoding="ascii") != f"{file_digest(package)}  {package.name}\n":
         raise ValueError("Candidate SHA-256 mismatch")
     with zipfile.ZipFile(package) as archive:

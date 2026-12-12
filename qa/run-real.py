@@ -5,13 +5,14 @@ HERE=pathlib.Path(__file__).resolve().parent
 from prepare_review import prepare
 from candidate_install import extract_candidate
 from staging.commerce_fixture import prepare_commerce
+from commerce_distribution import commerce_files
 
 def main():
     p=argparse.ArgumentParser(description='Disposable local Brendy:CMS installation with a real database (Docker Compose).')
     p.add_argument('package',type=pathlib.Path,nargs='?',help='Izvorni RC3 ZIP za reprodukciju.')
     p.add_argument('--candidate',type=pathlib.Path,help='Generated installation candidate ZIP with SHA-256 sidecar.')
     p.add_argument('--source',type=pathlib.Path,help='Čista konsolidirana distribucija, provjerena manifestom.')
-    p.add_argument('--commerce-zip',type=pathlib.Path,help='Verified test-only commerce ZIP.')
+    p.add_argument('--commerce-zip',type=pathlib.Path,help='Verified official commerce ZIP; bundled for --candidate, test-only for legacy source modes.')
     p.add_argument('--commerce-sha256',help='Expected SHA-256 from official release metadata.')
     a=p.parse_args()
     if bool(a.commerce_zip)!=bool(a.commerce_sha256): p.error('Commerce ZIP and SHA-256 must be supplied together.')
@@ -34,14 +35,19 @@ def main():
         elif a.candidate is not None:
             reference=root/'candidate-reference'
             manifest=json.loads((HERE/'manifest.json').read_text(encoding='utf-8'))
-            extract_candidate(a.candidate,reference,manifest)
+            bundled=commerce_files(a.commerce_zip,a.commerce_sha256,root/'commerce') if a.commerce_zip else None
+            extract_candidate(a.candidate,reference,manifest,bundled)
             shutil.copytree(reference,site)
         else:
             prepare(a.package,site)
         cmd=['docker','compose','-p',project,'-f',str(root/'compose.yaml')]
         if a.commerce_zip:
-            plugin=prepare_commerce(a.commerce_zip,a.commerce_sha256,root/'commerce')
-            env['BRENDY_QA_COMMERCE_COPY']=json.dumps(cmd+['cp',str(plugin),'web:/var/www/html/wp-content/plugins/woocommerce'])
+            if a.candidate is not None:
+                env['BRENDY_QA_COMMERCE_BUNDLED']='1'
+                env.pop('BRENDY_QA_COMMERCE_COPY',None)
+            else:
+                plugin=prepare_commerce(a.commerce_zip,a.commerce_sha256,root/'commerce')
+                env['BRENDY_QA_COMMERCE_COPY']=json.dumps(cmd+['cp',str(plugin),'web:/var/www/html/wp-content/plugins/woocommerce'])
             env['BRENDY_QA_COMMERCE_PHP']=json.dumps(cmd+['exec','-T','-u','www-data','web','php'])
         try:
             subprocess.run(cmd+['up','--build','-d'],cwd=root,env=env,check=True,timeout=900)

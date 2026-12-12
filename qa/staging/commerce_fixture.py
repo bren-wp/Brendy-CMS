@@ -1,4 +1,4 @@
-"""Test-only official commerce package provisioning and customer acceptance."""
+"""Official commerce archive verification and disposable customer acceptance."""
 import hashlib, json, os, re, secrets, stat, subprocess, zipfile
 from urllib.parse import urlsplit, urljoin, parse_qs
 
@@ -48,7 +48,8 @@ def prepare_commerce(archive, expected, target):
 def accept_commerce(browser,page,workspace,require,base,u):
     if os.environ.get('BRENDY_QA_DISPOSABLE')!='1' or u.hostname!='127.0.0.1':
         raise ValueError('Disposable commerce environment required.')
-    subprocess.run(json.loads(os.environ['BRENDY_QA_COMMERCE_COPY']),check=True,capture_output=True,timeout=120)
+    if os.environ.get('BRENDY_QA_COMMERCE_BUNDLED')!='1':
+        subprocess.run(json.loads(os.environ['BRENDY_QA_COMMERCE_COPY']),check=True,capture_output=True,timeout=120)
     workspace('shop')
     require('Trgovina je isključena.' in page.locator('.b-main').inner_text(),'real commerce package detected inactive')
     def php(source):

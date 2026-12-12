@@ -11,6 +11,7 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).parents[1]))
 from candidate_install import extract_candidate
+from commerce_distribution import commerce_files
 
 SPEC = importlib.util.spec_from_file_location("candidate", pathlib.Path(__file__).parents[1] / "build-release-candidate.py")
 CANDIDATE = importlib.util.module_from_spec(SPEC)
@@ -115,6 +116,39 @@ class CandidateTests(unittest.TestCase):
         with self.assertRaises(FileExistsError):
             extract_candidate(package, destination, self.manifest)
         self.assertEqual(marker.read_bytes(), b"keep")
+
+    def commerce_archive(self):
+        archive = self.base / "commerce.zip"
+        with zipfile.ZipFile(archive, "w") as z:
+            z.writestr("woocommerce/woocommerce.php", "<?php\n/*\nVersion: 11.3.2\n*/\n")
+            z.writestr("woocommerce/LICENSE", b"Original upstream license fixture")
+        return archive, hashlib.sha256(archive.read_bytes()).hexdigest()
+
+    def test_exact_bundled_commerce_distribution(self):
+        archive, sha = self.commerce_archive()
+        bundled = commerce_files(archive, sha, self.base / "bundle")
+        package = CANDIDATE.build(self.root, self.output, self.manifest, bundled)
+        destination = self.base / "installed"
+        independent = commerce_files(archive, sha, self.base / "second-bundle")
+        extract_candidate(package, destination, self.manifest, independent)
+        with zipfile.ZipFile(archive) as upstream:
+            for name in upstream.namelist():
+                self.assertEqual((destination / "wp-content/plugins" / name).read_bytes(), upstream.read(name))
+        self.assertFalse((destination / "wp-config.php").exists())
+        with self.assertRaises(ValueError):
+            extract_candidate(package, self.base / "untrusted", self.manifest)
+
+    def test_bundled_commerce_bad_digest_rejected(self):
+        archive, _ = self.commerce_archive()
+        with self.assertRaises(ValueError):
+            commerce_files(archive, "0" * 64, self.base / "bundle")
+
+    def test_bundled_commerce_cannot_overwrite_source(self):
+        archive, sha = self.commerce_archive()
+        bundled = commerce_files(archive, sha, self.base / "bundle")
+        bundled["index.php"] = next(iter(bundled.values()))
+        with self.assertRaises(ValueError):
+            CANDIDATE.build(self.root, self.output, self.manifest, bundled)
 
 
 if __name__ == "__main__":

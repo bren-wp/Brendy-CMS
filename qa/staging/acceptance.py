@@ -258,7 +258,13 @@ def run():
             require(page.locator('form.wp-upload-form input[name="_wpnonce"]').count()==1,'native theme ZIP nonce retained')
             require('action=upload-theme' in page.locator('form.wp-upload-form').get_attribute('action'),'native theme ZIP action retained')
             require(page.locator('.wrap > .theme-browser:visible,.wrap > .wp-filter:visible').count()==0,'stock theme catalogue hidden')
-            stage='optional shop absence';workspace('shop');require('Trgovina nije instalirana.' in page.locator('.b-main').inner_text(),'missing optional commerce engine reported honestly');require(page.locator('.b-main form:has(input[name=operation])').count()==0,'no activation action for missing engine')
+            stage='optional shop initial state';workspace('shop')
+            if os.environ.get('BRENDY_QA_COMMERCE_BUNDLED')=='1':
+                require('Trgovina je isključena.' in page.locator('.b-main').inner_text(),'bundled commerce inactive after fresh installation')
+                require(page.locator('.b-main form:has(input[name=operation][value=activate])').count()==1,'bundled commerce requires explicit activation')
+            else:
+                require('Trgovina nije instalirana.' in page.locator('.b-main').inner_text(),'missing optional commerce engine reported honestly')
+                require(page.locator('.b-main form:has(input[name=operation])').count()==0,'no activation action for missing engine')
             stage='workspace views'
             for mod in ('overview','notifications','studio','create','pages','posts','categories','tags','accounts','media','themes','plugins','shop','settings','reading','permalinks','navigation','seo','security','updates'):
                 workspace(mod)
@@ -786,7 +792,7 @@ def run():
                     go('')
                     require(page.get_by_role('heading',name='Brendy QA Block Theme').count()==1,'site editor branding preserves public block theme')
                 workspace('themes');f=page.locator('form:has(input[name=package_id][value="brendy-starter"])');f.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded');require('package_status=activated' in page.url,'restore Brendy:Starter after '+kind)
-            if os.environ.get('BRENDY_QA_COMMERCE_COPY'):
+            if os.environ.get('BRENDY_QA_COMMERCE_COPY') or os.environ.get('BRENDY_QA_COMMERCE_BUNDLED')=='1':
                 stage='real commerce customer acceptance'
                 from commerce_fixture import accept_commerce
                 accept_commerce(browser,page,workspace,require,base,u)
