@@ -90,3 +90,20 @@ body{font-size:var(--font-size,16px)}body[data-font="serif"]{font-family:Georgia
 @media(forced-colors:active){
     .site-header :is(a,summary):focus-visible,.skip-link:focus {outline-color:Highlight}
 }
+
+/* Brendy:Starter commerce presentation. Native WooCommerce layout, actions,
+   checkout fields and extension markup remain owned by the commerce engine. */
+body.brendy-site .entry.brendy-shop,
+body.brendy-site .entry .woocommerce {min-width:0;max-width:100%;overflow-wrap:anywhere}
+body.brendy-site .brendy-shop .woocommerce-breadcrumb {font-size:.875em;line-height:1.55}
+body.brendy-site .brendy-shop .woocommerce-loop-product__title {line-height:1.35;overflow-wrap:anywhere}
+body.brendy-site .brendy-shop .woocommerce-ordering select,
+body.brendy-site .entry .woocommerce :is(input,select,textarea) {max-width:100%;box-sizing:border-box}
+body.brendy-site .brendy-shop :is(a,button,input,select):focus-visible,
+body.brendy-site .entry .woocommerce :is(a,button,input,select,textarea):focus-visible {
+    outline:2px solid currentColor;outline-offset:3px;
+}
+@media (forced-colors:active) {
+    body.brendy-site .brendy-shop :is(a,button,input,select):focus-visible,
+    body.brendy-site .entry .woocommerce :is(a,button,input,select,textarea):focus-visible {outline-color:Highlight}
+}
