@@ -134,3 +134,43 @@ body.b-app .b-shop-state-unavailable {color:#852d25;background:#fff3f1;border-co
 @media (forced-colors:active) {
     body.b-app .b-shop-state {border-color:CanvasText}
 }
+
+/* Brendigo dark workspace; the editable page preview keeps its own palette. */
+body.b-app {
+    --ink:#e7f0f8;--nav:#0d1d2b;--navlight:#173449;--accent:#00cfc3;
+    --accent-dark:#68e0d5;--surface:#102333;--bg:#0b1724;--line:#253d50;
+    --muted:#a9bfce;--violet:#b8a6f2;--radius:10px;color-scheme:dark;
+}
+body.b-app .b-top {background:#0d1d2b}
+body.b-app .b-sidebar {border-inline-end:1px solid var(--line);overscroll-behavior:contain}
+body.b-app .b-sidebar nav,body.b-app .b-sidebar .b-brand,body.b-app .b-sidebar .b-sidefoot {flex-shrink:0}
+body.b-app .b-sidebar nav {min-height:auto}
+body.b-app .b-sidebar nav a[aria-current] {background:#12434b;color:#e7f8f6;box-shadow:inset 3px 0 var(--accent)}
+body.b-app .b-sidebar nav a[aria-current] svg {color:var(--accent)}
+body.b-app .b-sidebar .b-nav-heading {color:#9ab4c6}
+body.b-app .b-sidefoot {border-top:1px solid var(--line);padding-top:12px}
+body.b-app .b-button {background:var(--accent);border-color:var(--accent);color:#082129}
+body.b-app .b-button:hover {background:#61e0d6;color:#082129}
+body.b-app .b-secondary {background:#142c3d;color:var(--accent-dark);border-color:#355368}
+body.b-app .b-secondary:hover {background:#1b394b;color:#c3faf4}
+body.b-app .b-menu,body.b-app .b-skip {background:var(--surface);color:var(--ink)}
+body.b-app .b-field :is(input:not([type=checkbox]):not([type=radio]),textarea,select),
+body.b-app .b-editor,body.b-app .b-dialog {background:#0d1d2b;border-color:#355368;color:var(--ink)}
+body.b-app .b-field input[type=file]::file-selector-button {background:#1b394b;color:var(--ink);border:1px solid #355368;border-radius:6px;padding:6px 10px;margin-inline-end:8px}
+body.b-app .b-field :is(input,textarea)::placeholder {color:#a9bfce;opacity:1}
+body.b-app .b-toolbar,body.b-app .b-code {background:#0d1d2b;border-color:#355368;color:var(--ink)}
+body.b-app .b-toolbar button {background:#142c3d;color:var(--ink);border-color:#355368}
+body.b-app .b-dialog::backdrop {background:#030b13b8}
+body.b-app .b-notice,body.b-app .b-shop-state-active {background:#103c3b;border-color:#276863;color:#b1f5e8}
+body.b-app .b-notice-error,body.b-app .b-shop-state-unavailable {background:#42282e;border-color:#995b64;color:#ffd2d2}
+body.b-app .b-nav-order>[data-nav-item],body.b-app .b-media-card {border-color:var(--line)}
+body.b-app .b-field input[type=color] {background:var(--surface)}
+body.b-app :is(button,input[type=submit]):disabled {opacity:.55;cursor:not-allowed}
+body.b-app .b-panel details {margin:16px 0;padding:12px;border:1px solid var(--line);border-radius:8px}
+body.b-app .b-panel details summary {cursor:pointer;font-weight:650;color:var(--accent-dark)}
+body.b-app .b-panel details[open] summary {margin-bottom:14px}
+body.b-app .b-preview-body {color:var(--preview-text,#12243a);color-scheme:light}
+@media (forced-colors:active) {
+    body.b-app .b-sidebar nav a[aria-current] {border-inline-start:3px solid Highlight}
+    body.b-app .b-button {border-color:ButtonText}
+}

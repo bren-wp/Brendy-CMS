@@ -185,7 +185,8 @@ def run():
             for width in (320,390,1280):
                 page.set_viewport_size({'width':width,'height':900})
                 require(page.evaluate('document.documentElement.scrollWidth <= innerWidth'),'native installer responsive '+str(width))
-                require(page.locator('#admin_email').bounding_box()['height']>=44 and page.locator('#submit').bounding_box()['height']>=44,'native installer readable fields and button '+str(width))
+                require(page.locator('#admin_email').is_visible() and page.locator('#admin_email').bounding_box()['height']>=44 and page.locator('#submit').bounding_box()['height']>=44,'native installer readable email field and button '+str(width))
+                require(page.locator('label[for=admin_email]').is_visible() and page.locator('#admin_email').get_attribute('type')=='email','visible associated administrator email label '+str(width))
             page.wait_for_function("""() => {const p=document.querySelector('#pass1'),m=document.querySelector('#pass-strength-result');return typeof window.zxcvbn==='function' && p && p.value.length>0 && m && ['strong','good','bad','short'].some(c=>m.classList.contains(c));}""",timeout=20000)
             page.wait_for_timeout(200)
             page.locator('#weblog_title').fill('Brendy QA Site');page.locator('#user_login').fill(user)
@@ -292,6 +293,9 @@ def run():
                     page.set_viewport_size({'width':width,'height':height})
                     require(page.locator('.b-top-context').is_visible() and 'Brendy:CMS' in page.locator('.b-top-context').inner_text(),'visible branded context '+mod+' '+str(width))
                     require(page.locator('.b-main h1').is_visible(),'visible workspace heading '+mod+' '+str(width))
+                    require(page.locator('body.b-app').evaluate("(e)=>getComputedStyle(e).backgroundColor==='rgb(11, 23, 36)'"),'Brendy dark workspace '+mod+' '+str(width))
+                    if width>=768:
+                        require(page.locator('.b-sidefoot').evaluate("(e)=>e.getBoundingClientRect().top>=e.previousElementSibling.getBoundingClientRect().bottom-1"),'sidebar footer does not overlap navigation '+mod+' '+str(width))
                     require(page.locator('.b-top').evaluate('(e)=>e.getBoundingClientRect().right<=window.innerWidth+1'),'header fits viewport '+mod+' '+str(width))
                     if capture_dir is not None and mod in capture_modules:
                         require(urlsplit(page.url).netloc==u.netloc,'screenshot stays on disposable origin')

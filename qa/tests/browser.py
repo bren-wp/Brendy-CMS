@@ -86,7 +86,7 @@ with sync_playwright() as pw:
    check(controls.locator(selector).evaluate("(e)=>e.getBoundingClientRect().width===20&&e.getBoundingClientRect().height===20"),'native choice geometry '+selector+' '+str(width))
   controls.locator('input[type=checkbox]').focus()
   controls.keyboard.press('Tab')
-  check(controls.locator('input[type=radio]').evaluate("(e)=>e===document.activeElement&&e.matches(':focus-visible')&&getComputedStyle(e).outlineColor==='rgb(5, 99, 103)'&&parseFloat(getComputedStyle(e).outlineWidth)>=3"),'workspace keyboard focus '+str(width))
+  check(controls.locator('input[type=radio]').evaluate("(e)=>e===document.activeElement&&e.matches(':focus-visible')&&getComputedStyle(e).outlineColor==='rgb(104, 224, 213)'&&parseFloat(getComputedStyle(e).outlineWidth)>=3"),'workspace keyboard focus '+str(width))
   if width<=760:
    check(controls.locator('.b-button').evaluate("(e)=>e.getBoundingClientRect().height>=44"),'mobile primary touch target '+str(width))
    check(controls.locator('.b-toolbar button').evaluate("(e)=>e.getBoundingClientRect().height>=44"),'mobile editor touch target '+str(width))

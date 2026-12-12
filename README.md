@@ -1,38 +1,44 @@
+<div align="center">
+
+<img src="wp-content/mu-plugins/brendy-cms/mark.svg" width="72" alt="Brendy:CMS">
+
 # Brendy:CMS by Brendigo
 
-![Brendy:CMS by Brendigo](wp-content/mu-plugins/brendy-cms/brand.svg)
+**Vaša web-stranica. Vaš sadržaj. Vaš identitet.**
 
-**Vlastiti identitet. Otvoreni ekosustav.**
+[Preuzimanje](https://github.com/bren-wp/Brendy-CMS/releases) · [Brendigo](https://brendigo.com)
 
-Brendy:CMS je sustav za upravljanje sadržajem s originalnim korisničkim iskustvom, zadanom temom Brendy:Starter i podrškom za kompatibilne WordPress teme i dodatke.
+</div>
 
-## Što možete koristiti
+Brendy:CMS objedinjuje uređivanje sadržaja, dizajn web-stranica i upravljanje kompatibilnim temama i dodacima u hrvatskom radnom prostoru.
 
-- Hrvatsko administracijsko sučelje i vizualno uređivanje sadržaja.
-- Brendy:Starter, prilagodljivu početnu temu.
-- Opcionalnu integraciju Brendy:Shop s izvornim WooCommerceom.
-- Šest originalnih Brendy dodataka.
-- Instalaciju kompatibilnih tema i dodataka iz originalnih ZIP paketa.
+## ✨ Sve na jednom mjestu
 
-## Preuzimanje
+| | Mogućnosti |
+|---|---|
+| 📝 | Stranice, objave, kategorije i oznake |
+| 🖼️ | Medijska zbirka i vizualno uređivanje sadržaja |
+| 🎨 | Brendy:Starter — prilagodljiva početna tema |
+| 🧩 | Instalacija kompatibilnih WordPress tema i dodataka iz ZIP paketa |
+| 🛒 | Brendy:Shop — opcionalna integracija s WooCommerceom |
+| 🔐 | Korisnički računi, oporavak lozinke i provjera sigurnosnih kopija |
 
-**v2.0.3-rc.167 — verificirano razvojno predizdanje.** Namijenjeno je isključivo testiranju u odvojenom okruženju, ne produkcijskoj nadogradnji.
+## 📷 Pogledajte Brendy:CMS
 
-[Preuzmi instalacijski ZIP](https://github.com/bren-wp/Brendy-CMS/releases/download/v2.0.3-rc.167/Brendy-CMS-2.0.3-development-hr.zip) · [Kontrolne sume i upute](https://github.com/bren-wp/Brendy-CMS/releases/tag/v2.0.3-rc.167) · [Sva izdanja](https://github.com/bren-wp/Brendy-CMS/releases)
+[Stvarne snimke hrvatskog sučelja na računalu, tabletu i mobitelu](https://github.com/bren-wp/Brendy-CMS/actions/runs/49007430879)
 
-## Instalacija
+## ⬇️ Preuzimanje
 
-1. Preuzmite instalacijski FULL ZIP i provjerite SHA-256 prema objavljenim kontrolnim sumama.
-2. Pripremite zasebnu testnu MariaDB/MySQL bazu i PHP web-hosting.
-3. Raspakirajte ZIP u prazan web-korijen testne instalacije.
-4. Otvorite stranicu i slijedite instalacijski postupak na hrvatskom.
+[Sva dostupna izdanja](https://github.com/bren-wp/Brendy-CMS/releases)
 
-Ne raspakiravajte FULL ZIP preko postojeće instalacije. Prije nadogradnje potrebna je provjerena sigurnosna kopija i kompatibilan UPDATE paket.
+Razvojna izdanja koristite isključivo u zasebnoj testnoj instalaciji. Za novu instalaciju pripremite PHP hosting i praznu MariaDB/MySQL bazu, provjerite kontrolne sume paketa, raspakirajte ga u prazan web-korijen i slijedite instalaciju na hrvatskom. Ne prepisujte postojeću instalaciju punim instalacijskim paketom.
 
-## Kompatibilnost i licence
+## 🤝 Otvoreni ekosustav
 
-Brendy:CMS koristi izvornu hrvatsku WordPress 7.2 jezgru. Izvorne teme i dodaci zadržavaju svoje nazive, postavke i standardne kompatibilne radne tokove. Potpuna kompatibilnost svih vanjskih proizvoda i stabilna produkcijska spremnost još nisu potvrđene.
+Brendy:CMS temelji se na izvornoj WordPress jezgri i podržava kompatibilne teme i dodatke. Kompatibilnost pojedinačnih vanjskih proizvoda ovisi o njihovim zahtjevima i verzijama. Primjenjive [licence i autorska prava](license.txt) ostaju očuvani.
 
-Brendy:CMS zadržava primjenjive GPL licence i autorske obavijesti izvornih komponenti, uključujući [licencu jezgre](license.txt). Korijenska licenca ne mijenja licencne uvjete tih komponenti.
+<div align="center">
 
-[Brendigo](https://brendigo.com) · Powered by Brendigo
+**Powered by [Brendigo](https://brendigo.com)**
+
+</div>

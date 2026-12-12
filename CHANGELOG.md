@@ -2,6 +2,8 @@
 
 ## Neobjavljeno — cilj v2.0.4
 
+- Tamna paleta izvornog Brendy radnog prostora, instalacije i prijave; brendirani okvir kompatibilne administracije bez prebojivanja vanjskog sadržaja. Spriječeno skupljanje bočne navigacije i preklapanje podnožja. Jasna obvezna e-adresa administratora i dodatne stvarne regresije. Tehničke upute za kopije grupirane u napredni prikaz. Korisnički README pojednostavljen uz poveznicu na stvarne snimke CI #184. Nema izmjena jezgre ni funkcionalnih ugovora. Potrebna je nova staging i neovisna vizualna verifikacija.
+
 - Unified CI #183 za `107c817842c3544b11a0e6c750a3e6b213bb07d9` uspješan: integritet izvora i službene jezgre, lokalni QA, stvarni Apache/MariaDB staging i identičan distribucijski kandidat. Provjerena 24 stvarna PNG prikaza; usporedba s 60 izvornih referenci ostaje otvorena. Kandidat je tada još nosio verziju 2.0.3.
 - Usklađene oznake distribucije, MU dodatka, šest Brendy dodataka, Brendy:Starter teme, predmemorije stilova i oba manifesta na v2.0.4. Novi commit zahtijeva novi CI; objava i svih 27 produkcijskih kriterija nisu potvrđeni. Nema izmjena službene jezgre ni podataka.
 
