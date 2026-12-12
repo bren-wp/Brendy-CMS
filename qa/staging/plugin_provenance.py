@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare retained plugin ZIP payloads with independently obtained official archives."""
+"""Verify pinned official optional plugin ZIPs before disposable staging acceptance."""
 import argparse
 import hashlib
 import json
@@ -13,6 +13,29 @@ PACKAGES = (
     ("contact-form-7.6.2.6.zip", "contact-form-7/wp-contact-form-7.php", "6.2.6", True),
     ("litespeed-cache.7.9.5.zip", "litespeed-cache/litespeed-cache.php", "7.9.5", False),
 )
+
+
+# CI #132 independently compared every retained file with the official distribution.
+# Pin the retained ZIP bytes; a repacked upstream archive requires explicit review.
+PINNED_SHA256 = {
+    "classic-editor.1.7.0.zip": "7cc7799b0b7d820fbb7528dbff8027c736e52513992416cb37279f44d3d9dd77",
+    "contact-form-7.6.2.6.zip": "888061ac9498860ea6576ef1f82548e2ecbf55bb8dfaa0631f16149605d1247a",
+    "litespeed-cache.7.9.5.zip": "2d3b9ae6055b39ef26417984788daa9d4032deac3db9427062bfd3136d82437a"
+}
+
+
+def verify_pinned(path, entrypoint, version, expected):
+    if path.is_symlink() or not path.is_file() or path.stat().st_size > 20 * 1024 * 1024:
+        raise ValueError(f"Invalid plugin ZIP: {path.name}")
+    if not re.fullmatch(r"[0-9a-f]{64}", expected):
+        raise ValueError("Invalid pinned SHA-256")
+    with path.open("rb") as stream:
+        digest = hashlib.file_digest(stream, "sha256").hexdigest()
+    if digest != expected:
+        raise ValueError(f"Pinned official archive differs: {path.name}")
+    files = inventory(path, entrypoint, version)
+    print(f"PASS pinned official plugin {path.name}: {len(files)} files; SHA-256 {digest}", flush=True)
+    return digest
 
 
 def inventory(path, entrypoint, version):
@@ -67,14 +90,13 @@ def compare(retained, official, entrypoint, version):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("retained", type=Path)
     parser.add_argument("official", type=Path)
     parser.add_argument("report", type=Path)
     args = parser.parse_args()
     result = []
     for filename, entrypoint, version, activate in PACKAGES:
-        path = (args.retained / filename).resolve(strict=True)
-        digest = compare(path, args.official / filename, entrypoint, version)
+        path = (args.official / filename).absolute()
+        digest = verify_pinned(path, entrypoint, version, PINNED_SHA256[filename])
         result.append(dict(path=str(path), sha256=digest, entrypoint=entrypoint, version=version, activate=activate))
     with args.report.open("x", encoding="utf-8") as stream:
         json.dump(result, stream, indent=2)

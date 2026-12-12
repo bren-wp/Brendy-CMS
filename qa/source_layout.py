@@ -9,7 +9,6 @@ import subprocess
 
 ROOT_METADATA = {
     ".gitattributes", ".gitignore", "AGENTS.md", "README.md", "CHANGELOG.md", "LICENSE",
-    "classic-editor.1.7.0.zip", "contact-form-7.6.2.6.zip", "litespeed-cache.7.9.5.zip",
 }
 DEV_DIRECTORIES = {".github", "qa", "tools"}
 
