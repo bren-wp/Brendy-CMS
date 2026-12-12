@@ -706,6 +706,18 @@ def run():
             stage='native admin fallback identity'
             go('admin/index.php?brendy_advanced=1')
             require(page.locator('head link[rel="icon"][href*="/brendy-cms/mark.svg"]').count()==1,'native compatibility dashboard has Brendy fallback favicon')
+            stage='package archive security acceptance'
+            workspace('plugins')
+            archive=io.BytesIO()
+            with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED) as z:
+                z.writestr('brendy-qa-unsafe/fixture.php','<?php /* Plugin Name: Brendy QA Unsafe Fixture */')
+                z.writestr('brendy-qa-unsafe/nonportable?.txt','test only')
+            upload=page.locator('form:has(input[name=operation][value=upload])')
+            upload.locator('input[type=file]').set_input_files({'name':'brendy-qa-unsafe.zip','mimeType':'application/zip','buffer':archive.getvalue()})
+            upload.locator('button[type=submit]').click(timeout=90000)
+            page.wait_for_load_state('domcontentloaded',timeout=90000)
+            require(parse_qs(urlsplit(page.url).query).get('package_status')==['failed'],'native uploader refuses nonportable ZIP before installation')
+            require(page.locator('.b-package-library tbody tr').filter(has_text='Brendy QA Unsafe Fixture').count()==0,'rejected package absent from native library')
             stage='package lifecycle'
             for kind,key in [('plugins','brendy-qa-fixture/fixture.php'),('themes','brendy-qa-theme')]:
                 if kind=='themes':

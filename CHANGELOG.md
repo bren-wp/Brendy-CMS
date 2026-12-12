@@ -27,6 +27,9 @@
 - CI #139 potvrdio je mobilnu administracijsku navigaciju, tipkovnički fokus, Escape i prilagodbu širini.
 - Poboljšan Brendy:Starter prikaz dugih naziva stranica i ugniježđene navigacije, kontrast fokusa i vidljivost poveznice za preskakanje na sadržaj. Dodane provjere generiranog izbornika na pet širina, bez promjene WordPress hookova ili korisničkih postavki.
 
+- CI #142 potvrdio je responsive Brendy:Starter provjere na svih pet širina i 43 browser provjere.
+- Ojačana nativna ZIP validacija: neportabilni znakovi, podaci u direktorijskom zapisu i neusklađen Unix tip zapisa odbijaju se prije instalacije. Dodani stvarni ZIP regresijski testovi i negativna browser provjera; Unicode nazivi i standardni direktoriji ostaju podržani. Novi CI tek treba potvrditi izmjene.
+
 Ovo nije objava izdanja. Potpuna verifikacija službene jezgre, stvarna kompatibilnost tema/dodataka, sigurnosni audit, multisite i oporavak ostaju otvoreni. Kandidat nije produkcijsko izdanje.
 
 ## 2.0.2 — postojeća razvojna distribucija

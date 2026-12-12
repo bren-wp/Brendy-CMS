@@ -2,7 +2,7 @@
 /** Brendigo — local package management; no public catalogue. */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 function brendy_zip_entry_safe( $name ) {
-    if ( ! is_string( $name ) || '' === $name || strlen( $name ) > 512 || preg_match( '/[\x00-\x1f\x7f:]/', $name ) || false !== strpos( $name, chr(92) ) || '/' === $name[0] || str_contains( $name, '//' ) ) { return false; }
+    if ( ! is_string( $name ) || '' === $name || strlen( $name ) > 512 || preg_match( '/[\x00-\x1f\x7f:<>\"|?*]/', $name ) || false !== strpos( $name, chr(92) ) || '/' === $name[0] || str_contains( $name, '//' ) ) { return false; }
     foreach ( explode( '/', rtrim( $name, '/' ) ) as $part ) { if ( '' === $part || '.' === $part || '..' === $part || rtrim( $part, " ." ) !== $part || preg_match( '/^(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\.|$)/iD', $part ) ) { return false; } }
     return true;
 }
@@ -27,10 +27,13 @@ function brendy_zip_check( $path ) {
             $stat = $zip->statIndex( $i ); $name = $stat['name'] ?? '';
             $canonical = strtolower( rtrim( $name, '/' ) );
             if ( ! brendy_zip_entry_safe( $name ) || isset( $seen[$canonical] ) || ! isset( $stat['size'] ) || $stat['size'] < 0 || $stat['size'] > 64 * 1024 * 1024 || ( $total += $stat['size'] ) > 128 * 1024 * 1024 || ! empty( $stat['encryption_method'] ) ) { throw new RuntimeException( 'Nedopušten sadržaj ili veličina ZIP paketa.' ); }
-            $seen[$canonical] = '/' === substr( $name, -1 ) ? 'directory' : 'file';
+            $directory = str_ends_with( $name, '/' );
+            if ( $directory && 0 !== $stat['size'] ) { throw new RuntimeException( 'ZIP mapa ne smije sadržavati podatke.' ); }
+            $seen[$canonical] = $directory ? 'directory' : 'file';
             if ( $zip->getExternalAttributesIndex( $i, $opsys, $attributes ) && 3 === $opsys ) {
                 $kind = ( $attributes >> 16 ) & 0170000;
                 if ( ! in_array( $kind, array( 0, 0100000, 0040000 ), true ) ) { throw new RuntimeException( 'ZIP sadrži simboličku poveznicu ili posebnu datoteku.' ); }
+                if ( 0 !== $kind && $kind !== ( $directory ? 0040000 : 0100000 ) ) { throw new RuntimeException( 'ZIP naziv i vrsta zapisa nisu usklađeni.' ); }
             }
         }
         if ( ! brendy_zip_hierarchy_safe( $seen ) ) { throw new RuntimeException( 'ZIP sadrži konflikt datoteke i mape.' ); }
