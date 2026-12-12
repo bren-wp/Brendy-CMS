@@ -79,3 +79,8 @@ Dodana eksplicitna kompatibilna administracija za vanjske teme i dodatke, očuva
 - 18 novih lokalnih testova izvornog učitavača predložaka i izoliranih API ugovora; 21 prethodni test kompatibilnosti teme.
 - Dodani neizvršeni staging scenariji za uvezene child i blokovske teme. Nije stabilno produkcijsko izdanje.
 - Dodatnih devet provjera iscrtavanja PHP predložaka i white-label skeniranje generiranog čistog HTML uzorka (ukupno 27 novih provjera).
+
+## CI stabilizacija — uklanjanje privatne Sibeling ovisnosti
+- Prema odluci vlasnika uklonjen je obvezni dohvat privatnog Sibeling ZIP-a i dodatni Actions secret iz Unified CI-ja. Sibeling nije uključen u instalacijski kandidat; standardna ručna instalacija tema ostaje dostupna.
+- Zadržani su stvarni classic/child/block staging scenariji, originalni dodaci, WooCommerce, službena jezgra, backup/restore i identičnost testiranog i završnog ZIP-a. Proširen je test neaktivne instalacije, odbijanja ponovnog uploada i očuvanja objavljenog sadržaja.
+- Izvorni Sibeling scenarij ostaje opcionalna lokalna provjera s točnim verificiranim ZIP-om. Ne tvrdi se da je originalna tema verificirana u novom CI ciklusu. Novo stabilno izdanje nije potvrđeno.

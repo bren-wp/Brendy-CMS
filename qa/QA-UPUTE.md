@@ -144,3 +144,7 @@ Dodatna stvarna provjera usmjeravanja, bez baze: `python3 tests/apache_alias.py 
 
 `BRENDY_ROOT=/putanja/do/raspakiranog-cms php tests/starter_templates.php` pokreće 18 provjera izvornog učitavača predložaka i izoliranih CSS ugovora. `run-qa.py` uključuje ovaj test. `staging/acceptance.py` dodatno sadrži uvoz i aktivaciju child i blokovske testne teme, provjeru naslijeđenog prikaza i učitanih stilova te povrat na Brendy:Starter. Staging scenariji nisu izvršeni u ovom ciklusu zbog nedostupnog Dockera.
 `tests/starter_render.php` dodatno izvršava devet provjera stvarnih PHP predložaka uz izolirane CMS hookove; `run-qa.py` skenira i tako generirani čisti HTML uzorak.
+
+## CI bez privatne ovisnosti o temi Sibeling
+
+Obvezni Unified CI koristi standardne lokalne classic/child/block testne teme, originalne javno dostupne dodatke i provjereni WooCommerce paket. Ne zahtijeva dodatne pristupne tokene ni Actions secrets za Sibeling. Brendy:Starter ostaje zadana tema; Sibeling nije dio distribucije. Dodatno lokalno testiranje izvornog Sibeling paketa moguće je postojećim argumentom `--sibeling-zip /put/do/Sibeling-WordPress-1.0.68.zip` pri pozivu `run-real.py` s odgovarajućim izvorom ili kandidatom. Provjera izvornog ZIP-a ostaje obvezna ako se taj argument koristi; bez njega nema tvrdnje o prihvatljivosti originalnog Sibeling izdanja. Svi ostali funkcionalni i sigurnosni kriteriji ostaju obvezni.

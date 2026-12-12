@@ -694,7 +694,25 @@ def run():
             require(page.locator('head link[rel="icon"][href*="/brendy-cms/mark.svg"]').count()==1,'native compatibility dashboard has Brendy fallback favicon')
             stage='package lifecycle'
             for kind,key in [('plugins','brendy-qa-fixture/fixture.php'),('themes','brendy-qa-theme')]:
+                if kind=='themes':
+                    go('?page_id='+qid)
+                    content_before_theme=page.locator('#entry-content').inner_text()
+                    require(marker+' sadržaj' in content_before_theme,'existing published content before theme installation')
                 workspace(kind);f=page.locator('form:has(input[name=operation][value=upload])');f.locator('input[type=file]').set_input_files({'name':'brendy-qa.zip','mimeType':'application/zip','buffer':fixture(kind)});f.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded',timeout=90000);require('package_status=installed' in page.url,'real ZIP install '+kind)
+                if kind=='themes':
+                    require(page.locator('form:has(input[name=package_id][value="brendy-qa-theme"]) input[name=operation]').input_value()=='activate','uploaded classic theme remains inactive')
+                    require(page.locator('.b-package-library tbody tr').filter(has_text='Brendy:Starter').locator('.b-package-state.is-active').count()==1,'default theme remains active after upload')
+                    go('?page_id='+qid)
+                    require(page.locator('#entry-content').inner_text()==content_before_theme,'inactive theme upload preserves published page')
+                    workspace('themes')
+                    f=page.locator('form:has(input[name=operation][value=upload])')
+                    f.locator('input[type=file]').set_input_files({'name':'brendy-qa.zip','mimeType':'application/zip','buffer':fixture(kind)})
+                    f.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded',timeout=90000)
+                    require(parse_qs(urlsplit(page.url).query).get('package_status')==['failed'],'duplicate inactive classic theme upload rejected')
+                    require(page.locator('form:has(input[name=package_id][value="brendy-qa-theme"]) input[name=operation]').input_value()=='activate','duplicate upload leaves theme inactive')
+                    go('?page_id='+qid)
+                    require(page.locator('#entry-content').inner_text()==content_before_theme,'duplicate theme upload preserves published page')
+                    workspace('themes')
                 f=page.locator(f'form:has(input[name=package_id][value="{key}"])');f.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded');require('package_status=activated' in page.url,'real activation '+kind)
                 require(page.locator('#brendy-package-library-title svg').count()==1,'native package brand icon '+kind)
                 require(page.locator('#brendy-package-upload-title svg').count()==1,'native package upload brand icon '+kind)
