@@ -125,6 +125,39 @@ class CandidateTests(unittest.TestCase):
         write_metadata(original)
         self.assertRegex(evidence(self.output), r"^[0-9a-f]{64}$")
 
+    def test_distribution_evidence_rejects_duplicate_json_keys(self):
+        package = CANDIDATE.build(self.root, self.output, self.manifest)
+        metadata = self.output / "distribution-manifest.json"
+        original = metadata.read_text(encoding="utf-8")
+        metadata.write_text(original.replace('"schema": 1', '"schema": 2, "schema": 1'), encoding="utf-8")
+        (self.output / "SHA256SUMS.txt").write_text(
+            f"{hashlib.sha256(package.read_bytes()).hexdigest()}  {package.name}\n"
+            f"{hashlib.sha256(metadata.read_bytes()).hexdigest()}  {metadata.name}\n", encoding="ascii")
+        with self.assertRaisesRegex(ValueError, "Duplicate JSON key"):
+            evidence(self.output)
+
+    def test_distribution_evidence_rejects_unsafe_zip_even_with_matching_hashes(self):
+        from distribution_evidence import verify_members
+        for entries in (
+            [("../outside.php", 0o100644)],
+            [("folder/../index.php", 0o100644)],
+            [("link.php", 0o120777)],
+            [("Index.php", 0o100644), ("index.php", 0o100644)],
+            [("parent", 0o100644), ("parent/child.php", 0o100644)],
+        ):
+            with self.subTest(entries=entries):
+                package = self.base / "unsafe.zip"
+                with zipfile.ZipFile(package, "w") as archive:
+                    for name, mode in entries:
+                        member = zipfile.ZipInfo(name)
+                        member.create_system = 3
+                        member.external_attr = mode << 16
+                        archive.writestr(member, b"content")
+                info = {"schema": 1, "file_count": len(entries),
+                        "files": {name: hashlib.sha256(b"content").hexdigest() for name, _ in entries}}
+                with self.assertRaises(ValueError):
+                    verify_members(package, info)
+
     def test_distribution_evidence_rejects_symlink(self):
         package = CANDIDATE.build(self.root, self.output, self.manifest)
         sidecar = package.with_suffix(".zip.sha256")
