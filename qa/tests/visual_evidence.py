@@ -35,7 +35,7 @@ class VisualEvidenceTests(unittest.TestCase):
 
     def test_complete_inventory(self):
         receipt = self.verify()
-        self.assertEqual(receipt["screenshot_count"], 64)
+        self.assertEqual(receipt["screenshot_count"], 76)
         self.assertFalse(receipt["reference_comparison"])
         self.assertEqual(receipt["source_sha"], "a" * 40)
 

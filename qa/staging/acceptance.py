@@ -64,6 +64,31 @@ def run():
         ctx=browser.new_context(locale='hr-HR');page=ctx.new_page();page.set_default_timeout(20000)
         # Do not let browser follow external assets or send test data beyond the disposable origin.
         ctx.route('**/*',lambda route: route.continue_() if urlsplit(route.request.url).netloc==u.netloc else route.abort())
+        capture_dir = Path(os.environ['BRENDY_QA_SCREENSHOTS']) if os.environ.get('BRENDY_QA_SCREENSHOTS') else None
+        capture_records = []
+        def capture_access(view, screen, form_selector):
+            if capture_dir is None:
+                return
+            original = view.viewport_size
+            try:
+                for width,height in ((1600,1000),(1280,800),(768,1024),(390,844)):
+                    view.set_viewport_size({'width':width,'height':height})
+                    require(urlsplit(view.url).netloc==u.netloc,'access screenshot stays on disposable origin')
+                    require(view.locator(form_selector).is_visible(),'native access form visible '+screen)
+                    require(view.locator('body.brendy-access').evaluate("(e)=>getComputedStyle(e).backgroundColor==='rgb(11, 23, 36)'"),'dark native access '+screen)
+                    require(view.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'),'access fits viewport '+screen+' '+str(width))
+                    require(view.locator(form_selector+' :is(input[type=submit],button[type=submit])').first.bounding_box()['height']>=44,'access submit touch target '+screen)
+                    require(view.locator(form_selector+' input:not([type=hidden]):not([type=submit]):not([type=checkbox]):not([type=button])').evaluate_all("(nodes)=>nodes.every(e=>e.value==='')"),'access screenshot contains no entered credentials '+screen)
+                    view.evaluate('document.fonts.ready')
+                    data=view.screenshot(animations='disabled',scale='css',timeout=20000)
+                    with Image.open(io.BytesIO(data)) as png:
+                        require(png.format=='PNG' and png.size==(width,height),'actual access screenshot geometry '+screen)
+                        png.verify()
+                    name=f'{screen}-{width}x{height}.png'
+                    with (capture_dir/name).open('xb') as target: target.write(data)
+                    capture_records.append({'file':name,'screen':screen,'width':width,'height':height,'sha256':hashlib.sha256(data).hexdigest()})
+            finally:
+                if original: view.set_viewport_size(original)
         def go(path):
             response=page.goto(urljoin(base,path),wait_until='domcontentloaded',timeout=90000)
             if not response or response.status>=400: raise AssertionError('Unexpected HTTP status')
@@ -209,7 +234,8 @@ def run():
             stage='public homepage';go('');require(page.locator('#content').count()==1 and 'Powered by Brendigo' in page.content(),'installed starter renders real homepage')
             stage='unauthenticated admin';go('admin/');require(page.locator('#loginform').count()==1,'anonymous administrator request redirected to login')
             go('admin/admin.php?page=brendy-notifications');require(page.locator('#loginform').count()==1 and page.locator('.b-app').count()==0,'anonymous notification center requires login')
-            stage='recovery public views';go('login?action=lostpassword');require(page.locator('#lostpasswordform').count()==1,'native recovery request');go('login?action=resetpass');require(page.locator('#lostpasswordform').count()==1,'missing recovery token rejected');go('login?checkemail=confirm');require('Provjerite e-poštu' in page.locator('.brendy-access-title').inner_text(),'native recovery confirmation');go('login');
+            stage='recovery public views';go('login?action=lostpassword');require(page.locator('#lostpasswordform').count()==1,'native recovery request');capture_access(page,'access-recovery','#lostpasswordform');go('login?action=resetpass');require(page.locator('#lostpasswordform').count()==1,'missing recovery token rejected');go('login?checkemail=confirm');require('Provjerite e-poštu' in page.locator('.brendy-access-title').inner_text(),'native recovery confirmation');go('login');
+            capture_access(page,'access-login','#loginform')
             stage='invalid credentials';page.locator('#user_login').fill(user);page.locator('#user_pass').fill('wrong-'+secrets.token_hex(8));page.locator('#brendy-submit, #wp-submit').click();page.wait_for_load_state('domcontentloaded');require(page.locator('#loginform').count()==1,'incorrect password denied')
             stage='valid credentials'
             # The upstream focus callback used to clear retry input after 200 ms.
@@ -289,10 +315,8 @@ def run():
                 require('Paket nije pronađen u ovoj instalaciji' in page.locator('.b-main').inner_text(),'missing package explanation describes current installation')
                 require(page.locator('.b-main form:has(input[name=operation])').count()==0,'no activation action for missing engine')
             stage='workspace views'
-            capture_dir = Path(os.environ['BRENDY_QA_SCREENSHOTS']) if os.environ.get('BRENDY_QA_SCREENSHOTS') else None
             capture_modules = ('overview','studio','pages','posts','media','themes','plugins','shop',
                                'categories','tags','settings','reading','permalinks','seo','security','updates')
-            capture_records = []
             for mod in ('overview','notifications','studio','create','pages','posts','categories','tags','accounts','media','themes','plugins','shop','settings','reading','permalinks','navigation','seo','security','updates'):
                 workspace(mod)
                 require(page.locator('#b-navigation .b-nav-group').count()==6,'all authorized navigation groups present '+mod)
@@ -321,10 +345,6 @@ def run():
                         with (capture_dir/name).open('xb') as target: target.write(image)
                         capture_records.append({'file':name,'screen':mod,'width':width,'height':height,'sha256':hashlib.sha256(image).hexdigest()})
                 page.set_viewport_size({'width':1280,'height':800})
-            if capture_dir is not None:
-                require(len(capture_records)==len(capture_modules)*4,'64 actual screenshots captured for independent comparison')
-                with (capture_dir/'screenshots.json').open('x',encoding='utf-8') as target:
-                    json.dump({'kind':'disposable-real-staging','reference_comparison':False,'screenshots':capture_records},target,indent=2)
             workspace('overview')
             page.set_viewport_size({'width':390,'height':844})
             require(not page.locator('#b-navigation a').first.is_visible(),'closed phone navigation is not visible or keyboard reachable')
@@ -460,7 +480,7 @@ def run():
             go('admin/options-general.php?brendy_advanced=1')
             require(page.locator('#users_can_register').is_checked(),'administrator can enable registration')
             stage='standard registration form'
-            signup=browser.new_context()
+            signup=browser.new_context(locale='hr-HR')
             signup.route('**/*',lambda route: route.continue_() if urlsplit(route.request.url).netloc==u.netloc else route.abort())
             signup_page=signup.new_page()
             signup_page.goto(urljoin(base,'login'),wait_until='domcontentloaded')
@@ -479,6 +499,7 @@ def run():
             require(signup_page.locator('body.brendy-access #registerform').count()==1,'Brendy native registration view')
             require('Izrada računa' in signup_page.title(),'Brendy registration title')
             require(signup_page.locator('#registerform #wp-submit').input_value()=='Izradi račun','Brendy registration submit label')
+            capture_access(signup_page,'access-register','#registerform')
             stage='registration form submission'
             signup_login='qa-member-'+secrets.token_hex(4)
             signup_page.locator('#user_login').fill(signup_login)
@@ -918,6 +939,10 @@ def run():
             stage='old password rejected';go('login');page.locator('#user_login').fill(user);page.locator('#user_pass').fill(password);page.locator('#brendy-submit, #wp-submit').click();page.wait_for_load_state('domcontentloaded');require(page.locator('#loginform').count()==1,'previous password denied')
             stage='new password authentication';submit_exact_login(page,ctx,user,new_password);authenticated_admin_landing();require(any(c['name'].startswith('brendy_session_') for c in ctx.cookies()),'new password creates real administrator session');page.locator('.b-sidefoot a').first.click();page.wait_for_load_state('domcontentloaded');go('admin/');require(page.locator('#loginform').count()==1,'final logout invalidates administrator session')
             stage='email identity';require(sender_branded(raw),'clean installation uses branded default sender')
+            if capture_dir is not None:
+                require(len(capture_records)==(len(capture_modules)+3)*4,'76 actual screenshots captured for independent comparison')
+                with (capture_dir/'screenshots.json').open('x',encoding='utf-8') as target:
+                    json.dump({'kind':'disposable-real-staging','reference_comparison':False,'screenshots':capture_records},target,indent=2)
             print('FUNCTIONAL STAGING SCENARIOS PASSED (not full security acceptance).',flush=True)
             return 0
         except Exception as e:
