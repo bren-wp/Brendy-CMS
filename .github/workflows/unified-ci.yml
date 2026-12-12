@@ -40,6 +40,7 @@ jobs:
       - name: Integrity, syntax and browser regression gates
         run: |
           python3 qa/source_layout.py . "$RUNNER_TEMP/brendy-clean-source"
+          .venv/bin/python qa/tests/visual_evidence.py
           .venv/bin/python qa/run-qa.py "$RUNNER_TEMP/brendy-clean-source" --full-lint --browser
   real-staging:
     needs: source-integrity
@@ -92,6 +93,7 @@ jobs:
           .venv/bin/python qa/run-real.py --candidate "${packages[0]}" --commerce-zip "$BRENDY_QA_COMMERCE_ZIP" --commerce-sha256 "$BRENDY_QA_COMMERCE_SHA256" --original-plugins "$RUNNER_TEMP/brendy-original-plugins.json" --screenshots "$RUNNER_TEMP/brendy-visual-evidence"
           after=$(python3 qa/distribution_evidence.py "$candidate")
           test "$before" = "$after"
+          .venv/bin/python qa/visual_evidence.py "$RUNNER_TEMP/brendy-visual-evidence" "$GITHUB_SHA" "$after"
           printf 'digest=%s\n' "$after" >> "$GITHUB_OUTPUT"
           printf 'Verified staging distribution digest: %s\n' "$after"
 
