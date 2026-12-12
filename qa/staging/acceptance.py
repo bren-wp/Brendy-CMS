@@ -177,6 +177,7 @@ def run():
                 response=ctx.request.post(urljoin(base,'admin/install.php?step=2'),form=dict(valid,**patch))
                 require(response.status==400 and response.headers.get('x-brendy-install-validation')=='rejected','invalid site installer credentials rejected before native rendering')
                 require(sentinel not in response.text(),'failed installation never reflects submitted secret')
+                require('Povratak na instalaciju' in response.text() and 'b-install-main' in response.text() and 'javascript:history.back()' not in response.text(),'branded credential rejection with safe local retry')
             stage='installation';go('admin/install.php?step=1')
             require(page.locator('#setup').count()==1 and page.locator('#brendy-site-install-style').count()==1 and page.locator('#logo').inner_text().strip()=='Brendy:CMS','native site installer with branded presentation')
             icon=page.locator('head link[rel=icon]').get_attribute('href');require(icon.startswith('data:image/svg+xml;base64,') and icon in page.locator('#logo').evaluate('(e)=>getComputedStyle(e).backgroundImage'),'native installer uses canonical Brendy mark and favicon')
@@ -184,6 +185,7 @@ def run():
             for width in (320,390,1280):
                 page.set_viewport_size({'width':width,'height':900})
                 require(page.evaluate('document.documentElement.scrollWidth <= innerWidth'),'native installer responsive '+str(width))
+                require(page.locator('#admin_email').bounding_box()['height']>=44 and page.locator('#submit').bounding_box()['height']>=44,'native installer readable fields and button '+str(width))
             page.wait_for_function("""() => {const p=document.querySelector('#pass1'),m=document.querySelector('#pass-strength-result');return typeof window.zxcvbn==='function' && p && p.value.length>0 && m && ['strong','good','bad','short'].some(c=>m.classList.contains(c));}""",timeout=20000)
             page.wait_for_timeout(200)
             page.locator('#weblog_title').fill('Brendy QA Site');page.locator('#user_login').fill(user)
