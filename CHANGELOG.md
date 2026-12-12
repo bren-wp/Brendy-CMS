@@ -18,6 +18,9 @@
 - CI #134 potvrdio je uklanjanje svih redundantnih korijenskih arhiva, fiksne SHA-256 vrijednosti i instalaciju sva tri službena dodatka.
 - Dodana provjera originalnog Sibeling ZIP-a 1.0.68 i neaktivne instalacije kroz nativno upravljanje temama, uz usporedbu instaliranih datoteka, sadržaja baze, usmjeravanja i stanja importera. Automatska aktivacija i uvoz nisu dopušteni u ovom testu; tema još nije dio instalacijskog kandidata.
 
+- CI #137 potvrdio je standardne native classic/child/block teme, originalne opcionalne dodatke i instalacijski kandidat bez privatne Sibeling ovisnosti.
+- Dodani stvarni HPOS i djelomični ručni refund testovi s neovisnim čitanjem redaka narudžbe i povrata, iznosa, količine i očuvanih zaliha nakon ponovne aktivacije trgovine. Novi testovi čekaju CI verifikaciju; nema stvarne naplate ni povrata preko vanjskog gatewaya.
+
 Ovo nije objava izdanja. Potpuna verifikacija službene jezgre, stvarna kompatibilnost tema/dodataka, sigurnosni audit, multisite i oporavak ostaju otvoreni. Kandidat nije produkcijsko izdanje.
 
 ## 2.0.2 — postojeća razvojna distribucija

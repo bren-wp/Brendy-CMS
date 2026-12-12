@@ -185,8 +185,18 @@ echo json_encode(['active'=>in_array('woocommerce/woocommerce.php',(array)get_op
             customer.close()
         # Real persisted WooCommerce CRUD, stock and order lifecycle; no live payment.
         # All data is generated exclusively in the disposable database.
+        # Select the actual HPOS engine in the fresh disposable database.
+        # Do not toggle storage on installations containing existing orders.
+        hpos=php("""<?php
+require '/var/www/html/wp-load.php';
+if (wc_get_orders(['limit'=>1,'return'=>'ids'])) exit(6);
+update_option('woocommerce_custom_orders_table_enabled','yes');
+echo wp_json_encode(['selected'=>get_option('woocommerce_custom_orders_table_enabled')==='yes']);
+""")
+        require(hpos=={'selected':True},'HPOS selected on empty disposable commerce database')
         records=php("""<?php
 require '/var/www/html/wp-load.php';
+if (!\\Automattic\\WooCommerce\\Utilities\\OrderUtil::custom_orders_table_usage_is_enabled()) exit(7);
 $customer=get_user_by('email','qa-shop@example.invalid');
 if (!$customer || !class_exists('WC_Product_Simple')) exit(2);
 $product=new WC_Product_Simple();
@@ -250,8 +260,62 @@ wc_increase_stock_levels($order_id);
 echo wp_json_encode(['stock'=>(int)wc_get_product($product_id)->get_stock_quantity()]);
 """)
         require(restored.get('stock')==8,'native stock restoration persisted')
+        # Exercise a real manual partial refund without contacting a payment
+        # gateway or changing stock a second time.
+        refund=php("""<?php
+require '/var/www/html/wp-load.php';
+$order=wc_get_order("""+str(records['order'])+""");
+if (!$order || !\\Automattic\\WooCommerce\\Utilities\\OrderUtil::custom_orders_table_usage_is_enabled()) exit(8);
+$items=$order->get_items();
+$item_id=(int)array_key_first($items);
+$refund=wc_create_refund([
+ 'order_id'=>$order->get_id(), 'amount'=>'19.90',
+ 'reason'=>'Brendy QA manual partial refund',
+ 'line_items'=>[$item_id=>['qty'=>1,'refund_total'=>'19.90','refund_tax'=>[]]],
+ 'refund_payment'=>false,'restock_items'=>false,
+]);
+if (is_wp_error($refund) || !$refund->get_id()) exit(9);
+echo wp_json_encode(['id'=>(int)$refund->get_id(),'item'=>$item_id]);
+""")
+        require(isinstance(refund.get('id'),int) and refund['id']>0 and refund.get('item',0)>0,'real manual partial refund created')
+        def refund_state():
+            ids=json.dumps([records['order'],refund['id'],refund['item'],records['product']])
+            return php("""<?php
+require '/var/www/html/wp-load.php';
+global $wpdb;
+$ids=json_decode('"""+ids+"""',true);
+$order=wc_get_order($ids[0]);$refund=wc_get_order($ids[1]);$product=wc_get_product($ids[3]);
+if (!$order || !($refund instanceof WC_Order_Refund) || !$product) exit(10);
+$table=$wpdb->prefix.'wc_orders';
+$rows=$wpdb->get_results($wpdb->prepare("SELECT id,type,parent_order_id FROM ".$table." WHERE id IN (%d,%d) ORDER BY id",$ids[0],$ids[1]),ARRAY_A);
+if ($wpdb->last_error || !is_array($rows)) exit(11);
+$stored=[];
+foreach($rows as $row){$stored[(int)$row['id']]=[$row['type'],(int)$row['parent_order_id']];}
+echo wp_json_encode([
+ 'hpos'=>\\Automattic\\WooCommerce\\Utilities\\OrderUtil::custom_orders_table_usage_is_enabled(),
+ 'order_row'=>($stored[$ids[0]][0]??null)==='shop_order',
+ 'refund_row'=>($stored[$ids[1]]??null)===['shop_order_refund',$ids[0]],
+ 'parent'=>(int)$refund->get_parent_id(),
+ 'amount'=>(float)$refund->get_amount(),
+ 'total_refunded'=>(float)$order->get_total_refunded(),
+ 'remaining'=>(float)$order->get_remaining_refund_amount(),
+ 'quantity'=>abs((int)$order->get_qty_refunded_for_item($ids[2])),
+ 'count'=>count($order->get_refunds()),
+ 'stock'=>(int)$product->get_stock_quantity(),
+ 'reason'=>$refund->get_reason(),
+]);
+""")
+        expected_refund={'hpos':True,'order_row':True,'refund_row':True,
+                         'parent':records['order'],'amount':19.90,'total_refunded':19.90,
+                         'remaining':19.90,'quantity':1,'count':1,'stock':8,
+                         'reason':'Brendy QA manual partial refund'}
+        require(refund_state()==expected_refund,'HPOS order and refund rows, amounts, quantity and unchanged stock independently verified')
         toggle('deactivated')
         require(customer_state().get('exists') is True,'customer remains after second deactivation')
+        toggle('activated')
+        require(refund_state()==expected_refund,'HPOS refund and order survive commerce reactivation without duplicate or stock change')
+        toggle('deactivated')
+        require(customer_state().get('exists') is True,'customer remains after final deactivation')
         completed=True
     finally:
         if not completed:
