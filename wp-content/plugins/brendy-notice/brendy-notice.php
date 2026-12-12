@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Brendy:Obavijesti
  * Description: Istaknute obavijesti na odabranim stranicama.
- * Version: 2.0.2
+ * Version: 2.0.3
  * Author: Brendigo
  * Author URI: https://brendigo.com
  * Plugin URI: https://brendigo.com
