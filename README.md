@@ -16,9 +16,9 @@ Brendy:CMS je sustav za upravljanje sadržajem s originalnim korisničkim iskust
 
 ## Preuzimanje
 
-**v2.0.2-rc.150 — verificirano razvojno predizdanje.** Namijenjeno je isključivo testiranju u odvojenom okruženju, ne produkcijskoj nadogradnji.
+**v2.0.3-rc.167 — verificirano razvojno predizdanje.** Namijenjeno je isključivo testiranju u odvojenom okruženju, ne produkcijskoj nadogradnji.
 
-[Preuzmi instalacijski ZIP](https://github.com/bren-wp/Brendy-CMS/releases/download/v2.0.2-rc.150/Brendy-CMS-2.0.2-development-hr.zip) · [Kontrolne sume i upute](https://github.com/bren-wp/Brendy-CMS/releases/tag/v2.0.2-rc.150) · [Sva izdanja](https://github.com/bren-wp/Brendy-CMS/releases)
+[Preuzmi instalacijski ZIP](https://github.com/bren-wp/Brendy-CMS/releases/download/v2.0.3-rc.167/Brendy-CMS-2.0.3-development-hr.zip) · [Kontrolne sume i upute](https://github.com/bren-wp/Brendy-CMS/releases/tag/v2.0.3-rc.167) · [Sva izdanja](https://github.com/bren-wp/Brendy-CMS/releases)
 
 ## Instalacija
 
