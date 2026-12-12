@@ -796,6 +796,10 @@ def run():
                 stage='real commerce customer acceptance'
                 from commerce_fixture import accept_commerce
                 accept_commerce(browser,page,workspace,require,base,u)
+            if os.environ.get('BRENDY_QA_ORIGINAL_PLUGINS'):
+                stage='original plugin acceptance'
+                from original_plugins import accept_original_plugins
+                accept_original_plugins(page,workspace,go,require,base)
             stage='logout';page.locator('.b-sidefoot a').first.click();page.wait_for_load_state('domcontentloaded');go('admin/');require(page.locator('#loginform').count()==1,'logout invalidates admin session')
             stage='real password reset request';go('login?action=lostpassword');page.locator('#lostpasswordform #user_login').fill(user);page.locator('#lostpasswordform :is(button,input)[type=submit]').click();page.wait_for_load_state('domcontentloaded');require('Provjerite e-poštu' in page.locator('.brendy-access-title').inner_text(),'real recovery request accepted')
             stage='captured recovery message';mail_cmd=json.loads(os.environ['BRENDY_QA_MAIL_COMMAND']);raw=subprocess.run(mail_cmd,check=True,capture_output=True,timeout=20).stdout;link=recovery_link(raw,base,user);require(bool(link),'actual test-only email contains neutral same-origin reset link')

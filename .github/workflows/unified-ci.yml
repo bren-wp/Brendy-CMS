@@ -65,6 +65,15 @@ jobs:
           curl --fail --silent --show-error --location --retry 3 --proto '=https' --proto-redir '=https' --max-time 180 --max-filesize 104857600 "$url" -o "$zip"
           printf '%s  %s\n' "$digest" "$zip" | sha256sum --check
           printf 'BRENDY_QA_COMMERCE_ZIP=%s\nBRENDY_QA_COMMERCE_SHA256=%s\n' "$zip" "$digest" >> "$GITHUB_ENV"
+      - name: Independently verify original optional plugin archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/brendy-official-plugins"
+          for name in classic-editor.1.7.0.zip contact-form-7.6.2.6.zip litespeed-cache.7.9.5.zip; do
+            curl --fail --silent --show-error --location --retry 3 --proto '=https' --proto-redir '=https' --max-time 120 --max-filesize 20971520 "https://downloads.wordpress.org/plugin/$name" -o "$RUNNER_TEMP/brendy-official-plugins/$name"
+          done
+          python3 qa/staging/plugin_provenance.py . "$RUNNER_TEMP/brendy-official-plugins" "$RUNNER_TEMP/brendy-original-plugins.json"
       - name: Generate the installation candidate for real staging
         run: python3 qa/build-release-candidate.py . "$RUNNER_TEMP/brendy-staging-candidate" --commerce-zip "$BRENDY_QA_COMMERCE_ZIP" --commerce-sha256 "$BRENDY_QA_COMMERCE_SHA256"
       - name: Real isolated Apache and MariaDB acceptance from installation ZIP including commerce
@@ -74,7 +83,7 @@ jobs:
           shopt -s nullglob
           packages=("$RUNNER_TEMP/brendy-staging-candidate"/*.zip)
           test "${#packages[@]}" -eq 1
-          .venv/bin/python qa/run-real.py --candidate "${packages[0]}" --commerce-zip "$BRENDY_QA_COMMERCE_ZIP" --commerce-sha256 "$BRENDY_QA_COMMERCE_SHA256"
+          .venv/bin/python qa/run-real.py --candidate "${packages[0]}" --commerce-zip "$BRENDY_QA_COMMERCE_ZIP" --commerce-sha256 "$BRENDY_QA_COMMERCE_SHA256" --original-plugins "$RUNNER_TEMP/brendy-original-plugins.json"
       - name: Retain the exact staging-tested distribution
         uses: actions/upload-artifact@v4
         with:
