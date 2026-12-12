@@ -41,7 +41,10 @@ foreach(['import.php','export.php','export-personal-data.php','erase-personal-da
     $pagenow=$page;$_REQUEST=[];
     check(!in_array($page,$removed,true)&&outcome($gate)==='allowed','core screen preserved '.$page);
 }
-$pagenow='about.php';check(outcome($gate)==='blocked:404','branding-only screen remains hidden');
+foreach (['about.php','credits.php','freedoms.php','privacy.php','contribute.php'] as $page) {
+    $pagenow=$page;$_REQUEST=[];
+    check(in_array($page,$removed,true)&&outcome($gate)==='allowed','upstream information hidden only in menu, direct core access preserved '.$page);
+}
 $pagenow='admin-ajax.php';$ajax=true;
 foreach(['wp-privacy-export-personal-data','wp-privacy-erase-personal-data'] as $action){
     $_REQUEST=['action'=>$action];check(outcome($gate)==='allowed','core privacy dispatcher preserved '.$action);
