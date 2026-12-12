@@ -93,5 +93,18 @@ with sync_playwright() as pw:
  controls.emulate_media(forced_colors='active')
  check(controls.locator('input[type=radio]').evaluate("(e)=>getComputedStyle(e).outlineStyle==='solid'&&parseFloat(getComputedStyle(e).outlineWidth)>=3"),'forced colors retains keyboard outline')
  controls.close()
+ # Presentation-only CSS: keep native commerce form controls and keyboard focus.
+ shop=browser.new_page(viewport={'width':320,'height':844})
+ shop.set_content('<body class="brendy-site"><main class="shell main-content"><article class="entry"><div class="woocommerce"><form><label for="email">Adresa e-pošte</label><input id="email" name="email" type="email" style="width:600px"><button type="submit">Prijavi se</button></form></div></article><section class="entry brendy-shop"><h2 class="woocommerce-loop-product__title">'+('DugačakNazivProizvoda'*12)+'</h2></section></main></body>')
+ shop.add_style_tag(content=(Path(os.environ['BRENDY_ROOT'])/'wp-content/themes/brendy-starter/style.css').read_text())
+ for width in (320,390,768,1280):
+  shop.set_viewport_size({'width':width,'height':844})
+  check(shop.evaluate("document.documentElement.scrollWidth <= innerWidth+1"),'starter commerce long labels and form fit '+str(width))
+  check(shop.locator('[name=email]').evaluate("(e)=>e.getBoundingClientRect().width<=e.closest('form').getBoundingClientRect().width+1"),'starter native email field bounded '+str(width))
+ shop.locator('[name=email]').fill('kupac@example.invalid')
+ shop.keyboard.press('Tab')
+ check(shop.locator('button[type=submit]').evaluate("(e)=>e===document.activeElement&&e.matches(':focus-visible')&&getComputedStyle(e).outlineStyle==='solid'"),'starter commerce retains keyboard focus')
+ check(shop.locator('[name=email]').input_value()=='kupac@example.invalid','starter commerce form value retained')
+ shop.close()
  browser.close()
  print('TOTAL',n)
