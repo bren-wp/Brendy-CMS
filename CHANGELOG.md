@@ -8,6 +8,28 @@
 - Dodano generiranje kandidata instalacijskog ZIP-a s verifikacijom sadržaja, CRC-a i SHA-256, uvjetovano svim Unified CI poslovima.
 - Proširena trajna pravila na 27 kriterija, uključujući obvezno verificirano GitHub izdanje nakon svakog dovršenog razvojnog ciklusa.
 
+- Premještene instalacijske datoteke u korijen repozitorija uz očuvane Git objekte službene jezgre. Dodana verifikacija izdvojenog instalacijskog sadržaja i zaštita razvojnih mapa.
+- Uklonjene redundantne polazne arhive WordPressa i WooCommercea iz aktualnog stabla nakon migracije na neovisno provjerenu službenu jezgru i pinirani WooCommerce ZIP; Git povijest ostaje netaknuta.
+
+- Dodana neovisna usporedba sadržaja zadržanih ZIP paketa Classic Editor, Contact Form 7 i LiteSpeed Cache s verzioniranim službenim distribucijama te stvarna provjera izvornog instalacijskog i aktivacijskog toka (LiteSpeed samo instalacija). CI #132 potvrdio je podudarnost 547 datoteka, stvarni životni ciklus Classic Editora i Contact Form 7 te instalaciju neaktivnog LiteSpeed Cachea.
+
+- Preostale tri polazne ZIP arhive uklonjene su iz aktualnog stabla. CI preuzima službene verzionirane pakete i zahtijeva točan SHA-256 prethodno verificiranih arhiva; promjena bajtova zaustavlja test. Povijest i korisničke instalacije nisu mijenjane.
+
+- CI #134 potvrdio je uklanjanje svih redundantnih korijenskih arhiva, fiksne SHA-256 vrijednosti i instalaciju sva tri službena dodatka.
+- Dodana provjera originalnog Sibeling ZIP-a 1.0.68 i neaktivne instalacije kroz nativno upravljanje temama, uz usporedbu instaliranih datoteka, sadržaja baze, usmjeravanja i stanja importera. Automatska aktivacija i uvoz nisu dopušteni u ovom testu; tema još nije dio instalacijskog kandidata.
+
+- CI #137 potvrdio je standardne native classic/child/block teme, originalne opcionalne dodatke i instalacijski kandidat bez privatne Sibeling ovisnosti.
+- Dodani stvarni HPOS i djelomični ručni refund testovi s neovisnim čitanjem redaka narudžbe i povrata, iznosa, količine i očuvanih zaliha nakon ponovne aktivacije trgovine. Novi testovi čekaju CI verifikaciju; nema stvarne naplate ni povrata preko vanjskog gatewaya.
+
+- CI #138 potvrdio je HPOS i očuvanje djelomičnog povrata nakon ponovne aktivacije trgovine.
+- Poboljšana pristupačnost mobilne Brendy navigacije: fokus aktivne stavke, povrat fokusa tipkom Escape, skrivanje zatvorenog izbornika iz slijeda tipkovnice i reset pri promjeni širine. Zadržani izvorni linkovi, ovlasti i desktop navigacija; dodani stvarni browser regresijski testovi.
+
+- CI #139 potvrdio je mobilnu administracijsku navigaciju, tipkovnički fokus, Escape i prilagodbu širini.
+- Poboljšan Brendy:Starter prikaz dugih naziva stranica i ugniježđene navigacije, kontrast fokusa i vidljivost poveznice za preskakanje na sadržaj. Dodane provjere generiranog izbornika na pet širina, bez promjene WordPress hookova ili korisničkih postavki.
+
+- CI #142 potvrdio je responsive Brendy:Starter provjere na svih pet širina i 43 browser provjere.
+- Ojačana nativna ZIP validacija: neportabilni znakovi, podaci u direktorijskom zapisu i neusklađen Unix tip zapisa odbijaju se prije instalacije. Dodani stvarni ZIP regresijski testovi i negativna browser provjera; Unicode nazivi i standardni direktoriji ostaju podržani. Novi CI tek treba potvrditi izmjene.
+
 Ovo nije objava izdanja. Potpuna verifikacija službene jezgre, stvarna kompatibilnost tema/dodataka, sigurnosni audit, multisite i oporavak ostaju otvoreni. Kandidat nije produkcijsko izdanje.
 
 ## 2.0.2 — postojeća razvojna distribucija

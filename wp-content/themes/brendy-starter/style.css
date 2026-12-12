@@ -63,3 +63,30 @@ body{font-size:var(--font-size,16px)}body[data-font="serif"]{font-family:Georgia
     .entry {margin-bottom:32px}
     .site-footer .shell {gap:16px}
 }
+
+/* Accessible navigation with user-selected header colours and long Croatian labels.
+   Native menus, child themes and disclosure markup keep their original behaviour. */
+.site-header .shell > div {min-width:0;max-width:100%}
+.site-header .site-name {display:inline-block;max-width:100%}
+.site-header .site-nav :is(ul,li,details) {min-width:0;max-width:100%}
+.site-header .site-nav :is(a,summary) {overflow-wrap:anywhere;word-break:normal}
+.site-header :is(a,summary):focus-visible {
+    outline:2px solid currentColor;
+    outline-offset:3px;
+}
+.skip-link:focus {
+    z-index:100001;
+    color:#12243a;
+    background:#fff;
+    outline:2px solid #12243a;
+}
+@media(max-width:600px){
+    .site-header .site-nav {flex:1 1 100%;width:100%}
+    .site-header .site-nav > ul {align-items:flex-start}
+    .site-header .site-nav .sub-menu {min-width:0}
+    .site-header .site-nav .site-branch-links {max-width:100%;padding-inline:clamp(6px,3vw,12px)}
+    .site-header .site-nav :is(a,summary) {display:block;padding-block:6px;min-height:24px}
+}
+@media(forced-colors:active){
+    .site-header :is(a,summary):focus-visible,.skip-link:focus {outline-color:Highlight}
+}

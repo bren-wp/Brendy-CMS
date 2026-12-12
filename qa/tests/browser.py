@@ -30,5 +30,50 @@ with sync_playwright() as pw:
  page.locator('select[name="layout[font]"]').select_option('serif');page.locator('input[name="layout[font_size]"]').fill('20');page.locator('input[name="layout[body_color]"]').fill('#123456');page.locator('input[name="layout[page_color]"]').fill('#ffffff');page.locator('input[name="layout[content_width]"]').fill('1120');check(page.locator('#b-preview').evaluate("el=>getComputedStyle(el).fontSize==='20px'&&getComputedStyle(el).fontFamily.includes('Georgia')"),'live font preview');check(page.locator('.b-preview-body').evaluate("el=>getComputedStyle(el).backgroundColor==='rgb(255, 255, 255)'&&getComputedStyle(el).color==='rgb(18, 52, 86)'"),'live color preview');check(page.locator('#b-preview').evaluate("el=>el.style.getPropertyValue('--preview-width')==='100%'"),'live content width preview')
  check(not errors,'no JS exceptions')
  # Real theme-generated HTML, no JS required for native details
- pub=browser.new_page(viewport={'width':390,'height':844});pub.set_content('<nav class="site-nav">'+(Path(os.environ['BRENDY_QA_OUTPUT'])/'public-nav.html').read_text()+'</nav>');pub.add_style_tag(content=(Path(os.environ['BRENDY_ROOT'])/'wp-content/themes/brendy-starter/style.css').read_text());check(pub.locator('details[open]').count()==0,'collapsed native submenu');pub.locator('summary').first.click();check(pub.locator('details[open]').count()==1,'native submenu opens on mobile');pub.locator('summary').nth(1).click();check(pub.locator('details[open]').count()==2,'second-level submenu opens');check(pub.locator('a[aria-current=page]').count()==1,'current page semantic marker');browser.close()
+ pub=browser.new_page(viewport={'width':390,'height':844});pub.set_content('<nav class="site-nav">'+(Path(os.environ['BRENDY_QA_OUTPUT'])/'public-nav.html').read_text()+'</nav>');pub.add_style_tag(content=(Path(os.environ['BRENDY_ROOT'])/'wp-content/themes/brendy-starter/style.css').read_text());check(pub.locator('details[open]').count()==0,'collapsed native submenu');pub.locator('summary').first.click();check(pub.locator('details[open]').count()==1,'native submenu opens on mobile');pub.locator('summary').nth(1).click();check(pub.locator('details[open]').count()==2,'second-level submenu opens');check(pub.locator('a[aria-current=page]').count()==1,'current page semantic marker')
+ # Preserve generated hierarchy and stress real theme styling at narrow widths.
+ pub.set_content('<body class="brendy-site"><a class="skip-link" href="#content">Preskoči na sadržaj</a><header class="site-header"><div class="shell"><div><a class="site-name" href="#">Brendy test</a></div><nav class="site-nav">'+(Path(os.environ['BRENDY_QA_OUTPUT'])/'public-nav.html').read_text()+'</nav></div></header><main id="content">Sadržaj</main></body>')
+ pub.add_style_tag(content=(Path(os.environ['BRENDY_ROOT'])/'wp-content/themes/brendy-starter/style.css').read_text())
+ pub.locator('.site-name').evaluate("(e)=>e.textContent='DugačakNazivStranice'.repeat(12)")
+ pub.locator('summary').first.evaluate("(e)=>e.textContent='DugačakNazivNavigacije'.repeat(12)")
+ for width in (320,390,600,768,1280):
+  pub.set_viewport_size({'width':width,'height':844})
+  pub.locator('details').evaluate_all("(nodes)=>nodes.forEach(n=>n.open=true)")
+  check(pub.evaluate("document.documentElement.scrollWidth <= innerWidth+1"),'starter nested navigation reflows '+str(width))
+  # Enter keyboard modality with real Tab navigation, not pointer-dependent DOM focus.
+  pub.locator('.skip-link').focus()
+  pub.keyboard.press('Tab')
+  for selector in ('.site-name','summary'):
+   el=pub.locator(selector).first
+   for _ in range(30):
+    if el.evaluate("(e)=>e===document.activeElement"):
+     break
+    pub.keyboard.press('Tab')
+   check(el.evaluate("(e)=>e===document.activeElement&&e.matches(':focus-visible')&&getComputedStyle(e).outlineStyle==='solid'&&getComputedStyle(e).outlineColor===getComputedStyle(e).color&&parseFloat(getComputedStyle(e).outlineWidth)>=2"),'starter visible contrasting focus '+selector+' '+str(width))
+ pub.locator('.skip-link').focus()
+ check(pub.locator('.skip-link').evaluate("(e)=>e.getBoundingClientRect().top>=0&&getComputedStyle(e).zIndex==='100001'"),'starter skip link stays visible above header')
+ # Reproduce a delayed mobile breakpoint notification using the actual workspace handler.
+ menu_page=browser.new_page(viewport={'width':390,'height':844})
+ menu_page.set_content('<body class="b-app"><aside class="b-sidebar" id="b-navigation"><nav><a href="#" aria-current="page">Aktivno</a></nav></aside><button class="b-menu" type="button" aria-controls="b-navigation" aria-expanded="false">Izbornik</button><main id="workspace" tabindex="-1">Sadržaj</main></body>')
+ menu_page.add_style_tag(content=(r/'workspace.css').read_text())
+ menu_page.evaluate("""()=>{const original=window.matchMedia.bind(window);window.matchMedia=(query)=>{const result=original(query);if(query==='(max-width: 760px)')window.brendyQaMobile=result;return result;}}""")
+ menu_page.add_script_tag(content=(r/'workspace.js').read_text())
+ menu=menu_page.locator('.b-menu')
+ menu.focus()
+ menu_page.keyboard.press('Enter')
+ menu_page.evaluate("()=>{const q=window.brendyQaMobile;q.dispatchEvent(new MediaQueryListEvent('change',{matches:true,media:q.media}));}")
+ check(menu.get_attribute('aria-expanded')=='true' and menu_page.locator('#b-navigation').evaluate("(e)=>e.classList.contains('is-open')"),'delayed mobile breakpoint preserves newly opened menu')
+ check(menu_page.locator('#b-navigation a').evaluate("(e)=>e===document.activeElement"),'delayed breakpoint preserves active destination focus')
+ menu_page.keyboard.press('Escape')
+ check(menu.get_attribute('aria-expanded')=='false' and menu.evaluate("(e)=>e===document.activeElement"),'Escape closes mobile menu and restores focus')
+ menu.click()
+ menu_page.locator('#workspace').focus()
+ check(menu.get_attribute('aria-expanded')=='false','focus leaving mobile menu closes it')
+ menu.click()
+ menu_page.set_viewport_size({'width':1280,'height':800})
+ menu_page.wait_for_function("document.querySelector('.b-menu').getAttribute('aria-expanded')==='false'")
+ menu_page.set_viewport_size({'width':390,'height':844})
+ check(not menu_page.locator('#b-navigation a').is_visible(),'desktop resize resets mobile disclosure')
+ menu_page.close()
+ browser.close()
  print('TOTAL',n)

@@ -14,24 +14,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Require complete source migration
+      - name: Verify root repository distribution and clean snapshot
+        shell: bash
         run: |
-          printf 'Tracked CMS files: '
-          git ls-files cms | wc -l
-          printf 'Tracked QA files: '
-          git ls-files qa | wc -l
-          missing=0
-          for path in cms/index.php cms/wp-includes/version.php cms/wp-content/mu-plugins/brendy-cms/workspace.php qa/manifest.json qa/verify.py qa/run-qa.py qa/run-real.py qa/staging/compose.yaml; do
-            if [ ! -f "$path" ]; then
-              echo "::error file=$path::Required source migration file missing: $path"
-              missing=1
-            fi
-          done
-          if [ "$missing" -ne 0 ]; then
-            echo "::error::Incomplete source migration; functional acceptance cannot run."
-            exit 1
-          fi
-          python3 qa/verify.py cms
+          set -euo pipefail
+          test ! -e cms
+          python3 -c 'import subprocess; paths = subprocess.check_output(["git", "ls-files", "-z"]).split(bytes([0])); assert not any(b"/" not in p and p.lower().endswith((b".zip", b".tar.xz", b".tar.gz")) for p in paths), "Root archives are not permitted"'
+          python3 qa/source_layout.py . "$RUNNER_TEMP/brendy-clean-source"
+          python3 qa/verify.py "$RUNNER_TEMP/brendy-clean-source"
   local-qa:
     needs: source-integrity
     runs-on: ubuntu-24.04
@@ -48,7 +38,9 @@ jobs:
           .venv/bin/pip install playwright Pillow
           .venv/bin/python -m playwright install --with-deps chromium
       - name: Integrity, syntax and browser regression gates
-        run: .venv/bin/python qa/run-qa.py cms --full-lint --browser
+        run: |
+          python3 qa/source_layout.py . "$RUNNER_TEMP/brendy-clean-source"
+          .venv/bin/python qa/run-qa.py "$RUNNER_TEMP/brendy-clean-source" --full-lint --browser
   real-staging:
     needs: source-integrity
     runs-on: ubuntu-24.04
@@ -62,7 +54,7 @@ jobs:
           python3 -m venv .venv
           .venv/bin/pip install playwright Pillow
           .venv/bin/python -m playwright install --with-deps chromium
-      - name: Fetch and verify fixed official commerce fixture
+      - name: Fetch and verify pinned official commerce distribution
         shell: bash
         run: |
           set -euo pipefail
@@ -74,8 +66,31 @@ jobs:
           curl --fail --silent --show-error --location --retry 3 --proto '=https' --proto-redir '=https' --max-time 180 --max-filesize 104857600 "$url" -o "$zip"
           printf '%s  %s\n' "$digest" "$zip" | sha256sum --check
           printf 'BRENDY_QA_COMMERCE_ZIP=%s\nBRENDY_QA_COMMERCE_SHA256=%s\n' "$zip" "$digest" >> "$GITHUB_ENV"
-      - name: Real isolated Apache and MariaDB acceptance including commerce
-        run: .venv/bin/python qa/run-real.py --source cms --commerce-zip "$BRENDY_QA_COMMERCE_ZIP" --commerce-sha256 "$BRENDY_QA_COMMERCE_SHA256"
+      - name: Fetch and verify pinned official optional plugin archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/brendy-official-plugins"
+          for name in classic-editor.1.7.0.zip contact-form-7.6.2.6.zip litespeed-cache.7.9.5.zip; do
+            curl --fail --silent --show-error --location --retry 3 --proto '=https' --proto-redir '=https' --max-time 120 --max-filesize 20971520 "https://downloads.wordpress.org/plugin/$name" -o "$RUNNER_TEMP/brendy-official-plugins/$name"
+          done
+          python3 qa/staging/plugin_provenance.py "$RUNNER_TEMP/brendy-official-plugins" "$RUNNER_TEMP/brendy-original-plugins.json"
+      - name: Generate the installation candidate for real staging
+        run: python3 qa/build-release-candidate.py . "$RUNNER_TEMP/brendy-staging-candidate" --commerce-zip "$BRENDY_QA_COMMERCE_ZIP" --commerce-sha256 "$BRENDY_QA_COMMERCE_SHA256"
+      - name: Real isolated Apache and MariaDB acceptance from installation ZIP including commerce
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          packages=("$RUNNER_TEMP/brendy-staging-candidate"/*.zip)
+          test "${#packages[@]}" -eq 1
+          .venv/bin/python qa/run-real.py --candidate "${packages[0]}" --commerce-zip "$BRENDY_QA_COMMERCE_ZIP" --commerce-sha256 "$BRENDY_QA_COMMERCE_SHA256" --original-plugins "$RUNNER_TEMP/brendy-original-plugins.json"
+      - name: Retain the exact staging-tested distribution
+        uses: actions/upload-artifact@v4
+        with:
+          name: brendy-staging-tested-candidate
+          path: ${{ runner.temp }}/brendy-staging-candidate/*
+          if-no-files-found: error
 
   official-core-integrity:
     runs-on: ubuntu-24.04
@@ -88,8 +103,10 @@ jobs:
         run: python3 qa/tests/official_core.py
       - name: Test installation candidate packaging
         run: python3 qa/tests/release_candidate.py
+      - name: Test original plugin archive verification
+        run: python3 qa/tests/plugin_provenance.py
       - name: Compare against official localized release
-        run: python3 qa/verify-official-core.py cms --report-missing-readme
+        run: python3 qa/verify-official-core.py . --report-missing-readme
 
   package-candidate:
     needs: [source-integrity, local-qa, real-staging, official-core-integrity]
@@ -99,11 +116,33 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Fetch and verify pinned official commerce distribution
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Pinned from the official stable release metadata for tag 11.3.2.
+          # The verified ZIP is mandatory; no unauthenticated metadata API request.
+          digest='c319efa148eebc2967dd9d478dc08c8a38cee97dc19baa43b522a8bcb9c0f0f6'
+          url='https://github.com/woocommerce/woocommerce/releases/download/11.3.2/woocommerce.zip'
+          zip="$RUNNER_TEMP/brendy-commerce.zip"
+          curl --fail --silent --show-error --location --retry 3 --proto '=https' --proto-redir '=https' --max-time 180 --max-filesize 104857600 "$url" -o "$zip"
+          printf '%s  %s\n' "$digest" "$zip" | sha256sum --check
+          printf 'BRENDY_QA_COMMERCE_ZIP=%s\nBRENDY_QA_COMMERCE_SHA256=%s\n' "$zip" "$digest" >> "$GITHUB_ENV"
       - name: Build and verify root-installable development candidate
-        run: python3 qa/build-release-candidate.py cms dist
+        run: python3 qa/build-release-candidate.py . "$RUNNER_TEMP/brendy-final-dist" --commerce-zip "$BRENDY_QA_COMMERCE_ZIP" --commerce-sha256 "$BRENDY_QA_COMMERCE_SHA256"
+      - name: Download the exact candidate tested in staging
+        uses: actions/download-artifact@v4
+        with:
+          name: brendy-staging-tested-candidate
+          path: ${{ runner.temp }}/brendy-staging-tested
+      - name: Require byte-identical tested and final distribution
+        shell: bash
+        run: |
+          set -euo pipefail
+          diff -r --no-dereference "$RUNNER_TEMP/brendy-staging-tested" "$RUNNER_TEMP/brendy-final-dist"
       - name: Retain verified candidate and SHA-256 for acceptance
         uses: actions/upload-artifact@v4
         with:
           name: brendy-installation-candidate
-          path: dist/*
+          path: ${{ runner.temp }}/brendy-final-dist/*
           if-no-files-found: error

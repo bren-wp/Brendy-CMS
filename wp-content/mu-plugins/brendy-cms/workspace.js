@@ -2,9 +2,36 @@
 (() => {
   const menu = document.querySelector('.b-menu');
   const nav = document.querySelector('.b-sidebar');
-  const closeMenu = () => { nav?.classList.remove('is-open'); menu?.setAttribute('aria-expanded', 'false'); };
-  menu?.addEventListener('click', () => { const opened = nav.classList.toggle('is-open'); menu.setAttribute('aria-expanded', String(opened)); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
+  if (menu && nav) {
+    const mobile = window.matchMedia('(max-width: 760px)');
+    const closeMenu = (restoreFocus = false) => {
+      nav.classList.remove('is-open');
+      menu.setAttribute('aria-expanded', 'false');
+      if (restoreFocus && mobile.matches) menu.focus();
+    };
+    menu.addEventListener('click', () => {
+      if (!mobile.matches) return;
+      if (nav.classList.contains('is-open')) { closeMenu(true); return; }
+      nav.classList.add('is-open');
+      menu.setAttribute('aria-expanded', 'true');
+      (nav.querySelector('a[aria-current="page"]') || nav.querySelector('a[href]'))?.focus();
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && mobile.matches && nav.classList.contains('is-open')) {
+        e.preventDefault();
+        closeMenu(true);
+      }
+    });
+    document.addEventListener('focusin', e => {
+      if (mobile.matches && nav.classList.contains('is-open') && !nav.contains(e.target) && e.target !== menu) closeMenu();
+    });
+    mobile.addEventListener('change', () => {
+      // A delayed mobile breakpoint notification must not undo a new user opening.
+      if (mobile.matches && nav.classList.contains('is-open')) return;
+      const wasInside = nav.contains(document.activeElement);
+      closeMenu(mobile.matches && wasInside);
+    });
+  }
   const form = document.querySelector('[data-brendy-editor]');
   if (form) {
     const source = form.querySelector('#b-content'); const visual = form.querySelector('#b-visual'); const toolbar = form.querySelector('.b-toolbar');

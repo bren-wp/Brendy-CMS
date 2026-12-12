@@ -20,6 +20,8 @@ def digest(path):
 def import_baseline(archive, root, apply):
     if digest(archive) != EXPECTED:
         raise ValueError('SHA-256 migracijskog paketa ne odgovara provjerenom izvorniku.')
+    if (root / 'wp-includes/version.php').exists():
+        raise ValueError('Povijesni uvoz nije dopušten u migrirani korijen repozitorija.')
     if not (root / '.git').exists():
         raise ValueError('Odredište mora biti lokalna radna kopija Git repozitorija.')
     with tempfile.TemporaryDirectory(prefix='brendy-import-') as tmp:

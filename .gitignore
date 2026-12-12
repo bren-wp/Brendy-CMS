@@ -1,8 +1,12 @@
-/cms/wp-config.php
-/cms/wp-content/uploads/
-/cms/wp-content/cache/
-/cms/wp-content/upgrade/
+/wp-config.php
+/wp-content/uploads/
+/wp-content/cache/
+/wp-content/upgrade/
 /.venv/
 __pycache__/
 *.pyc
 .env
+/wp-content/upgrade-temp-backup/
+/wp-content/debug.log
+/dist/
+/staging-tested/

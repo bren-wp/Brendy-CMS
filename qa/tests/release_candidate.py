@@ -7,6 +7,12 @@ import subprocess
 import tempfile
 import unittest
 import zipfile
+import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).parents[1]))
+from candidate_install import extract_candidate
+from commerce_distribution import commerce_files
+from source_layout import verified_snapshot
 
 SPEC = importlib.util.spec_from_file_location("candidate", pathlib.Path(__file__).parents[1] / "build-release-candidate.py")
 CANDIDATE = importlib.util.module_from_spec(SPEC)
@@ -70,6 +76,109 @@ class CandidateTests(unittest.TestCase):
         subprocess.run(["git", "-C", str(self.base), "add", "cms"], check=True)
         with self.assertRaises(ValueError):
             CANDIDATE.build(self.root, self.output, self.manifest)
+
+    def test_extract_exact_candidate(self):
+        package = CANDIDATE.build(self.root, self.output, self.manifest)
+        destination = self.base / "installed"
+        extract_candidate(package, destination, self.manifest)
+        expected = set(self.manifest["files"]) - {"BRENDY-VERIFIKACIJA.md"}
+        self.assertEqual({p.relative_to(destination).as_posix() for p in destination.rglob("*") if p.is_file()}, expected)
+        for name in expected:
+            self.assertEqual((destination / name).read_bytes(), (self.root / name).read_bytes())
+
+    def test_extract_rejects_tampered_sidecar(self):
+        package = CANDIDATE.build(self.root, self.output, self.manifest)
+        package.with_suffix(".zip.sha256").write_text("wrong")
+        destination = self.base / "installed"
+        with self.assertRaises(ValueError):
+            extract_candidate(package, destination, self.manifest)
+        self.assertFalse(destination.exists())
+
+    def test_extract_rejects_changed_member_even_with_valid_sidecar(self):
+        package = CANDIDATE.build(self.root, self.output, self.manifest)
+        with zipfile.ZipFile(package) as archive:
+            members = {name: archive.read(name) for name in archive.namelist()}
+        members["index.php"] = b"changed"
+        with zipfile.ZipFile(package, "w") as archive:
+            for name, data in members.items():
+                archive.writestr(name, data)
+        package.with_suffix(".zip.sha256").write_text(f"{hashlib.sha256(package.read_bytes()).hexdigest()}  {package.name}\n")
+        destination = self.base / "installed"
+        with self.assertRaises(ValueError):
+            extract_candidate(package, destination, self.manifest)
+        self.assertFalse(destination.exists())
+
+    def test_extract_preserves_existing_destination(self):
+        package = CANDIDATE.build(self.root, self.output, self.manifest)
+        destination = self.base / "installed"
+        destination.mkdir()
+        marker = destination / "user-data"
+        marker.write_bytes(b"keep")
+        with self.assertRaises(FileExistsError):
+            extract_candidate(package, destination, self.manifest)
+        self.assertEqual(marker.read_bytes(), b"keep")
+
+    def commerce_archive(self):
+        archive = self.base / "commerce.zip"
+        with zipfile.ZipFile(archive, "w") as z:
+            z.writestr("woocommerce/woocommerce.php", "<?php\n/*\nVersion: 11.3.2\n*/\n")
+            z.writestr("woocommerce/LICENSE", b"Original upstream license fixture")
+        return archive, hashlib.sha256(archive.read_bytes()).hexdigest()
+
+    def test_exact_bundled_commerce_distribution(self):
+        archive, sha = self.commerce_archive()
+        bundled = commerce_files(archive, sha, self.base / "bundle")
+        package = CANDIDATE.build(self.root, self.output, self.manifest, bundled)
+        destination = self.base / "installed"
+        independent = commerce_files(archive, sha, self.base / "second-bundle")
+        extract_candidate(package, destination, self.manifest, independent)
+        with zipfile.ZipFile(archive) as upstream:
+            for name in upstream.namelist():
+                self.assertEqual((destination / "wp-content/plugins" / name).read_bytes(), upstream.read(name))
+        self.assertFalse((destination / "wp-config.php").exists())
+        with self.assertRaises(ValueError):
+            extract_candidate(package, self.base / "untrusted", self.manifest)
+
+    def test_bundled_commerce_bad_digest_rejected(self):
+        archive, _ = self.commerce_archive()
+        with self.assertRaises(ValueError):
+            commerce_files(archive, "0" * 64, self.base / "bundle")
+
+    def test_bundled_commerce_cannot_overwrite_source(self):
+        archive, sha = self.commerce_archive()
+        bundled = commerce_files(archive, sha, self.base / "bundle")
+        bundled["index.php"] = next(iter(bundled.values()))
+        with self.assertRaises(ValueError):
+            CANDIDATE.build(self.root, self.output, self.manifest, bundled)
+
+    def migrate_fixture_to_root(self):
+        for path in self.root.iterdir():
+            path.rename(self.base / path.name)
+        self.root.rmdir()
+        self.root = self.base
+        (self.root / "qa").mkdir()
+        (self.root / "qa" / "private.php").write_bytes(b"not distribution")
+        (self.root / "README.md").write_bytes(b"repository only")
+        subprocess.run(["git", "-C", str(self.root), "add", "-A"], check=True)
+
+    def test_root_checkout_snapshot_excludes_development_files(self):
+        self.migrate_fixture_to_root()
+        with tempfile.TemporaryDirectory() as output:
+            clean = pathlib.Path(output) / "clean"
+            verified_snapshot(self.root, clean, self.manifest)
+            self.assertEqual({p.relative_to(clean).as_posix() for p in clean.rglob("*") if p.is_file()}, set(self.manifest["files"]))
+            package = CANDIDATE.build(self.root, pathlib.Path(output) / "dist", self.manifest)
+            with zipfile.ZipFile(package) as archive:
+                self.assertNotIn("qa/private.php", archive.namelist())
+                self.assertNotIn("README.md", archive.namelist())
+
+    def test_root_checkout_rejects_unknown_tracked_file(self):
+        self.migrate_fixture_to_root()
+        (self.root / "unknown.php").write_bytes(b"unexpected")
+        subprocess.run(["git", "-C", str(self.root), "add", "unknown.php"], check=True)
+        with tempfile.TemporaryDirectory() as output:
+            with self.assertRaises(ValueError):
+                verified_snapshot(self.root, pathlib.Path(output) / "clean", self.manifest)
 
 
 if __name__ == "__main__":

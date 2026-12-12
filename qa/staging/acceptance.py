@@ -258,7 +258,13 @@ def run():
             require(page.locator('form.wp-upload-form input[name="_wpnonce"]').count()==1,'native theme ZIP nonce retained')
             require('action=upload-theme' in page.locator('form.wp-upload-form').get_attribute('action'),'native theme ZIP action retained')
             require(page.locator('.wrap > .theme-browser:visible,.wrap > .wp-filter:visible').count()==0,'stock theme catalogue hidden')
-            stage='optional shop absence';workspace('shop');require('Trgovina nije instalirana.' in page.locator('.b-main').inner_text(),'missing optional commerce engine reported honestly');require(page.locator('.b-main form:has(input[name=operation])').count()==0,'no activation action for missing engine')
+            stage='optional shop initial state';workspace('shop')
+            if os.environ.get('BRENDY_QA_COMMERCE_BUNDLED')=='1':
+                require('Trgovina je isključena.' in page.locator('.b-main').inner_text(),'bundled commerce inactive after fresh installation')
+                require(page.locator('.b-main form:has(input[name=operation][value=activate])').count()==1,'bundled commerce requires explicit activation')
+            else:
+                require('Trgovina nije instalirana.' in page.locator('.b-main').inner_text(),'missing optional commerce engine reported honestly')
+                require(page.locator('.b-main form:has(input[name=operation])').count()==0,'no activation action for missing engine')
             stage='workspace views'
             for mod in ('overview','notifications','studio','create','pages','posts','categories','tags','accounts','media','themes','plugins','shop','settings','reading','permalinks','navigation','seo','security','updates'):
                 workspace(mod)
@@ -272,10 +278,24 @@ def run():
                 page.set_viewport_size({'width':1280,'height':800})
             workspace('overview')
             page.set_viewport_size({'width':390,'height':844})
-            page.locator('.b-menu').click()
-            require(page.locator('.b-menu').get_attribute('aria-expanded')=='true' and page.locator('#b-navigation').evaluate("(e)=>e.classList.contains('is-open')"),'phone opens grouped navigation')
+            require(not page.locator('#b-navigation a').first.is_visible(),'closed phone navigation is not visible or keyboard reachable')
+            page.locator('.b-menu').focus()
+            page.keyboard.press('Enter')
+            require(page.locator('.b-menu').get_attribute('aria-expanded')=='true' and page.locator('#b-navigation').evaluate("(e)=>e.classList.contains('is-open')"),'phone opens grouped navigation with keyboard')
+            require(page.locator('#b-navigation a[aria-current=page]').evaluate('(e)=>document.activeElement===e'),'phone navigation focuses active destination')
             page.keyboard.press('Escape')
             require(page.locator('.b-menu').get_attribute('aria-expanded')=='false','phone closes grouped navigation with Escape')
+            require(page.locator('.b-menu').evaluate('(e)=>document.activeElement===e'),'Escape restores focus to phone menu')
+            require(not page.locator('#b-navigation a').first.is_visible(),'closed phone menu hides navigation links')
+            page.locator('.b-menu').click()
+            page.locator('#workspace').focus()
+            require(page.locator('.b-menu').get_attribute('aria-expanded')=='false','moving focus into workspace closes phone navigation')
+            page.locator('.b-menu').click()
+            page.set_viewport_size({'width':1280,'height':800})
+            require(page.locator('#b-navigation a').first.is_visible(),'desktop navigation remains available')
+            page.wait_for_function("document.querySelector('.b-menu').getAttribute('aria-expanded') === 'false'")
+            page.set_viewport_size({'width':390,'height':844})
+            require(page.locator('.b-menu').get_attribute('aria-expanded')=='false' and not page.locator('#b-navigation a').first.is_visible(),'responsive resize resets mobile disclosure')
             page.set_viewport_size({'width':1280,'height':800})
             workspace('updates')
             require(page.locator('#brendy-system-notices').count()==1,'native Brendy system notices available in update center')
@@ -686,9 +706,39 @@ def run():
             stage='native admin fallback identity'
             go('admin/index.php?brendy_advanced=1')
             require(page.locator('head link[rel="icon"][href*="/brendy-cms/mark.svg"]').count()==1,'native compatibility dashboard has Brendy fallback favicon')
+            stage='package archive security acceptance'
+            workspace('plugins')
+            archive=io.BytesIO()
+            with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED) as z:
+                z.writestr('brendy-qa-unsafe/fixture.php','<?php /* Plugin Name: Brendy QA Unsafe Fixture */')
+                z.writestr('brendy-qa-unsafe/nonportable?.txt','test only')
+            upload=page.locator('form:has(input[name=operation][value=upload])')
+            upload.locator('input[type=file]').set_input_files({'name':'brendy-qa-unsafe.zip','mimeType':'application/zip','buffer':archive.getvalue()})
+            upload.locator('button[type=submit]').click(timeout=90000)
+            page.wait_for_load_state('domcontentloaded',timeout=90000)
+            require(parse_qs(urlsplit(page.url).query).get('package_status')==['failed'],'native uploader refuses nonportable ZIP before installation')
+            require(page.locator('.b-package-library tbody tr').filter(has_text='Brendy QA Unsafe Fixture').count()==0,'rejected package absent from native library')
             stage='package lifecycle'
             for kind,key in [('plugins','brendy-qa-fixture/fixture.php'),('themes','brendy-qa-theme')]:
+                if kind=='themes':
+                    go('?page_id='+qid)
+                    content_before_theme=page.locator('#entry-content').inner_text()
+                    require(marker+' sadržaj' in content_before_theme,'existing published content before theme installation')
                 workspace(kind);f=page.locator('form:has(input[name=operation][value=upload])');f.locator('input[type=file]').set_input_files({'name':'brendy-qa.zip','mimeType':'application/zip','buffer':fixture(kind)});f.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded',timeout=90000);require('package_status=installed' in page.url,'real ZIP install '+kind)
+                if kind=='themes':
+                    require(page.locator('form:has(input[name=package_id][value="brendy-qa-theme"]) input[name=operation]').input_value()=='activate','uploaded classic theme remains inactive')
+                    require(page.locator('.b-package-library tbody tr').filter(has_text='Brendy:Starter').locator('.b-package-state.is-active').count()==1,'default theme remains active after upload')
+                    go('?page_id='+qid)
+                    require(page.locator('#entry-content').inner_text()==content_before_theme,'inactive theme upload preserves published page')
+                    workspace('themes')
+                    f=page.locator('form:has(input[name=operation][value=upload])')
+                    f.locator('input[type=file]').set_input_files({'name':'brendy-qa.zip','mimeType':'application/zip','buffer':fixture(kind)})
+                    f.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded',timeout=90000)
+                    require(parse_qs(urlsplit(page.url).query).get('package_status')==['failed'],'duplicate inactive classic theme upload rejected')
+                    require(page.locator('form:has(input[name=package_id][value="brendy-qa-theme"]) input[name=operation]').input_value()=='activate','duplicate upload leaves theme inactive')
+                    go('?page_id='+qid)
+                    require(page.locator('#entry-content').inner_text()==content_before_theme,'duplicate theme upload preserves published page')
+                    workspace('themes')
                 f=page.locator(f'form:has(input[name=package_id][value="{key}"])');f.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded');require('package_status=activated' in page.url,'real activation '+kind)
                 require(page.locator('#brendy-package-library-title svg').count()==1,'native package brand icon '+kind)
                 require(page.locator('#brendy-package-upload-title svg').count()==1,'native package upload brand icon '+kind)
@@ -786,10 +836,18 @@ def run():
                     go('')
                     require(page.get_by_role('heading',name='Brendy QA Block Theme').count()==1,'site editor branding preserves public block theme')
                 workspace('themes');f=page.locator('form:has(input[name=package_id][value="brendy-starter"])');f.locator('button[type=submit]').click();page.wait_for_load_state('domcontentloaded');require('package_status=activated' in page.url,'restore Brendy:Starter after '+kind)
-            if os.environ.get('BRENDY_QA_COMMERCE_COPY'):
+            if os.environ.get('BRENDY_QA_COMMERCE_COPY') or os.environ.get('BRENDY_QA_COMMERCE_BUNDLED')=='1':
                 stage='real commerce customer acceptance'
                 from commerce_fixture import accept_commerce
                 accept_commerce(browser,page,workspace,require,base,u)
+            if os.environ.get('BRENDY_QA_ORIGINAL_PLUGINS'):
+                stage='original plugin acceptance'
+                from original_plugins import accept_original_plugins
+                accept_original_plugins(page,workspace,go,require,base)
+            if os.environ.get('BRENDY_QA_SIBELING_ZIP'):
+                stage='original Sibeling inactive installation acceptance'
+                from sibeling_fixture import accept_sibeling
+                accept_sibeling(page,workspace,go,require,base)
             stage='logout';page.locator('.b-sidefoot a').first.click();page.wait_for_load_state('domcontentloaded');go('admin/');require(page.locator('#loginform').count()==1,'logout invalidates admin session')
             stage='real password reset request';go('login?action=lostpassword');page.locator('#lostpasswordform #user_login').fill(user);page.locator('#lostpasswordform :is(button,input)[type=submit]').click();page.wait_for_load_state('domcontentloaded');require('Provjerite e-poštu' in page.locator('.brendy-access-title').inner_text(),'real recovery request accepted')
             stage='captured recovery message';mail_cmd=json.loads(os.environ['BRENDY_QA_MAIL_COMMAND']);raw=subprocess.run(mail_cmd,check=True,capture_output=True,timeout=20).stdout;link=recovery_link(raw,base,user);require(bool(link),'actual test-only email contains neutral same-origin reset link')

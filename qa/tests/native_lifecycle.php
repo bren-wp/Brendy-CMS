@@ -51,6 +51,32 @@ check(brendy_package_candidate_target('themes','brendy-starter')===null,'distrib
 function is_php_version_compatible($v){return $v===''||version_compare(PHP_VERSION,$v,'>=');}
 function is_wp_version_compatible($v){return $v===''||version_compare('7.1',$v,'>=');}
 function candidate_zip($entries){$path=tempnam(sys_get_temp_dir(),'brendy-candidate-');$zip=new ZipArchive();if(true!==$zip->open($path,ZipArchive::OVERWRITE))throw new RuntimeException('fixture ZIP');foreach($entries as $name=>$content)$zip->addFromString($name,$content);$zip->close();return $path;}
+// Real ZIP objects: a portable archive must not rely on platform-specific names or entry types.
+foreach (['package/a<b.txt','package/a>b.txt','package/a"b.txt','package/a|b.txt','package/a?b.txt','package/a*b.txt'] as $name) {
+    check(!brendy_zip_entry_safe($name),'nonportable ZIP path rejected');
+    $archive=candidate_zip(['package/main.php'=>'<?php // fixture',$name=>'text']);
+    try {$refused=false;try {brendy_zip_check($archive);}catch(RuntimeException $e){$refused=true;}check($refused,'nonportable ZIP archive rejected');}finally{unlink($archive);}
+}
+foreach ([['package/file.txt',0040755],['package/folder/',0100644],['package/link',0120777]] as [$name,$mode]) {
+    $archive=candidate_zip(['package/main.php'=>'<?php // fixture',$name=>'']);
+    try {
+        $zip=new ZipArchive();check($zip->open($archive)===true,'fixture ZIP opened');
+        check($zip->setExternalAttributesName($name,ZipArchive::OPSYS_UNIX,$mode << 16),'fixture type assigned');
+        $zip->close();
+        $refused=false;try {brendy_zip_check($archive);}catch(RuntimeException $e){$refused=true;}check($refused,'inconsistent or special ZIP entry refused');
+    } finally {unlink($archive);}
+}
+$archive=candidate_zip(['package/main.php'=>'<?php // fixture','package/folder/'=>'unexpected bytes']);
+try {$refused=false;try{brendy_zip_check($archive);}catch(RuntimeException $e){$refused=true;}check($refused,'ZIP directory payload refused');}finally{unlink($archive);}
+// A valid directory must carry directory metadata, unlike the malformed fixtures above.
+$archive=candidate_zip(['package/main.php'=>'<?php // fixture','package/članak.txt'=>'tekst']);
+try {
+    $zip=new ZipArchive();check($zip->open($archive)===true,'portable fixture ZIP opened');
+    check($zip->addEmptyDir('package/folder'),'valid empty directory added');
+    check($zip->setExternalAttributesName('package/folder/',ZipArchive::OPSYS_UNIX,0040755 << 16),'valid directory type assigned');
+    check($zip->close(),'portable fixture ZIP closed');
+    brendy_zip_check($archive);check(true,'portable Unicode filename and empty directory accepted');
+}finally{unlink($archive);}
 function inspect_candidate($entries,$kind,$key,$version,$template=''){$path=candidate_zip($entries);try{return brendy_package_candidate_inspect($path,$kind,$key,$version,$template);}finally{unlink($path);}}
 $header="<?php\n/* Plugin Name: Test\nVersion: 2.0.0\n*/";
 $valid=['example/main.php'=>$header,'example/readme.txt'=>'hello'];
