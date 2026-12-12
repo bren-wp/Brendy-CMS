@@ -2,6 +2,8 @@
 
 ## Neobjavljeno — cilj v2.0.3
 
+- Brendy:Shop stanje opcionalnog mehanizma prikazuje eksplicitnu hrvatsku oznaku i originalne dizajnerske tokene. Ispravljen opis nedostajućeg paketa: odnosi se na aktualnu instalaciju, ne na sadržaj svih distribucija. Brendy:Starter poboljšava prikaz dugih naziva proizvoda, obrazaca i vidljivog tipkovničkog fokusa u trgovini, bez promjena WooCommerce koda, akcija ili podataka. Dodane stvarne staging provjere stanja, kompatibilnosti obrazaca i browser regresije na četiri širine. Novi CI tek treba potvrditi izmjene.
+
 - Neovisna distribucijska provjera sada uspoređuje shemu manifesta, stvarni broj i jedinstvenost članova ZIP-a te SHA-256 svakog člana s manifestom. Dodane negativne regresije za netočne metapodatke s ponovno izračunatim kontrolnim sumama. Dodatno se odbijaju duplicirani JSON ključevi, neispravne putanje, simboličke poveznice, kolizije naziva i sukobi datoteka/direktorija; dodane zasebne negativne regresije. Bez izmjena jezgre, vanjskih paketa ili podataka. Verifikacija novog CI-ja tek slijedi.
 
 - Poboljšani kontrast tipkovničkog fokusa u Brendy radnom prostoru, izvorna geometrija checkbox/radio kontrola, mobilne dodirne površine akcija i alatne trake te podrška za prisilne boje. Zadržani izvorni obrasci, akcije i WordPress jezgra. Dodane browser regresije na četiri širine; verifikacija novog CI-ja tek slijedi.
