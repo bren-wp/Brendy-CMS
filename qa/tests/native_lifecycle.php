@@ -68,8 +68,15 @@ foreach ([['package/file.txt',0040755],['package/folder/',0100644],['package/lin
 }
 $archive=candidate_zip(['package/main.php'=>'<?php // fixture','package/folder/'=>'unexpected bytes']);
 try {$refused=false;try{brendy_zip_check($archive);}catch(RuntimeException $e){$refused=true;}check($refused,'ZIP directory payload refused');}finally{unlink($archive);}
-$archive=candidate_zip(['package/main.php'=>'<?php // fixture','package/članak.txt'=>'tekst','package/folder/'=>'']);
-try {brendy_zip_check($archive);check(true,'portable Unicode filename and empty directory accepted');}finally{unlink($archive);}
+// A valid directory must carry directory metadata, unlike the malformed fixtures above.
+$archive=candidate_zip(['package/main.php'=>'<?php // fixture','package/članak.txt'=>'tekst']);
+try {
+    $zip=new ZipArchive();check($zip->open($archive)===true,'portable fixture ZIP opened');
+    check($zip->addEmptyDir('package/folder'),'valid empty directory added');
+    check($zip->setExternalAttributesName('package/folder/',ZipArchive::OPSYS_UNIX,0040755 << 16),'valid directory type assigned');
+    check($zip->close(),'portable fixture ZIP closed');
+    brendy_zip_check($archive);check(true,'portable Unicode filename and empty directory accepted');
+}finally{unlink($archive);}
 function inspect_candidate($entries,$kind,$key,$version,$template=''){$path=candidate_zip($entries);try{return brendy_package_candidate_inspect($path,$kind,$key,$version,$template);}finally{unlink($path);}}
 $header="<?php\n/* Plugin Name: Test\nVersion: 2.0.0\n*/";
 $valid=['example/main.php'=>$header,'example/readme.txt'=>'hello'];
